@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-playfair: 'Playfair Display', Georgia, Cambria, serif;
+}
+
+@layer base {
+  html {
+    background-color: #F5F2EB;
+    color: #10211B;
+    color-scheme: light;
+    font-feature-settings: 'cv01', 'ss03';
+  }
+
+  body {
+    background-color: #F5F2EB;
+    background-image: radial-gradient(rgba(11, 37, 31, 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: #10211B;
+    font-feature-settings: 'cv01', 'ss03';
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dossier-sheet {
+  background-color: #FFFFFF;
+  border: 1px solid #DFD9CC;
+  box-shadow: 0 1px 2px rgba(11, 37, 31, 0.04), 0 10px 28px -16px rgba(11, 37, 31, 0.08);
+}
+
+.forest-panel {
+  background-color: #0B251F;
+  color: #F5F2EB;
+  border: 1px solid #173F35;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #EDE8DC;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4BBA8;
+  border-radius: 4px;
+}
