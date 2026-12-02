@@ -1211,7 +1211,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       {/* MAIN INSTITUTIONAL WORKSPACE CANVAS                                 */}
       {/* =================================================================== */}
-      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-24">
         {activeView === 'guide' && (
           <HowToUseView
             firmIdentity={firmIdentity}

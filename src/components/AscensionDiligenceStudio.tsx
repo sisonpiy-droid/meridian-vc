@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -9,12 +9,14 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileCheck2,
   FileSpreadsheet,
   FileText,
   FlaskConical,
   GitBranch,
   History,
   Info,
+  Loader2,
   Plus,
   RefreshCw,
   Scale,
@@ -24,7 +26,9 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import type { UxLayer } from '@/lib/platform/types';
+import { openEvidenceInspector } from '@/components/platform/AscensionPlatformDock';
+import { FinancialLabVisualCharts } from '@/components/FinancialLabCharts';
+import type { EvidenceRecord, UxLayer } from '@/lib/platform/types';
 import type { FinancialLabResult } from '@/lib/vc/financials';
 import type { SectorFrameworkAuditResult, SectorId } from '@/lib/vc/frameworks';
 import type {
@@ -294,6 +298,105 @@ export function AscensionDiligenceStudio({
   const [fbWebhookUrl, setFbWebhookUrl] = useState('');
   const [fbDryRun, setFbDryRun] = useState(true);
 
+  // ---------------- ORG EVIDENCE PROVENANCE LEDGER ----------------
+  const [orgEvidence, setOrgEvidence] = useState<EvidenceRecord[]>([]);
+  const hasMountedFinRef = useRef(false);
+  const autoHydratedIcKeyRef = useRef<string | null>(null);
+
+  const loadOrgEvidence = useCallback(async () => {
+    try {
+      const res = await fetch('/api/evidence');
+      if (res.ok) {
+        const data = (await res.json()) as { items?: EvidenceRecord[] };
+        if (Array.isArray(data.items)) {
+          setOrgEvidence(data.items);
+        }
+      }
+    } catch {
+      // Non-blocking
+    }
+  }, []);
+
+  const resolveEvidenceRef = useCallback(
+    (
+      keywords: string[],
+      preferredDocTitle?: string,
+      preferredClassification?: 'verified_fact' | 'founder_provided'
+    ): { evId: string | null; query: string } => {
+      const nameLower = companyName.trim().toLowerCase();
+      const firstToken = nameLower.split(/\s+/)[0] || '';
+      const companyMatches = orgEvidence.filter((e) => {
+        if (activeEntityId && e.entityId === activeEntityId) return true;
+        if (!firstToken) return false;
+        return (
+          e.claim.toLowerCase().includes(firstToken) ||
+          e.documentRef.toLowerCase().includes(firstToken) ||
+          e.excerpt.toLowerCase().includes(firstToken)
+        );
+      });
+
+      const docLower = preferredDocTitle?.trim().toLowerCase();
+      if (docLower) {
+        const byDoc = companyMatches.find(
+          (e) =>
+            e.documentRef.toLowerCase().includes(docLower) &&
+            (keywords.length === 0 ||
+              keywords.some((kw) => {
+                const k = kw.toLowerCase();
+                return (
+                  e.claim.toLowerCase().includes(k) || e.excerpt.toLowerCase().includes(k)
+                );
+              }))
+        );
+        if (byDoc) return { evId: byDoc.id, query: byDoc.id };
+
+        const byDocAny = companyMatches.find((e) =>
+          e.documentRef.toLowerCase().includes(docLower)
+        );
+        if (byDocAny) return { evId: byDocAny.id, query: byDocAny.id };
+      }
+
+      const byKeyword = companyMatches.find((e) => {
+        if (preferredClassification && e.classification !== preferredClassification) {
+          return false;
+        }
+        return keywords.some((kw) => {
+          const k = kw.toLowerCase();
+          return (
+            e.claim.toLowerCase().includes(k) ||
+            e.excerpt.toLowerCase().includes(k) ||
+            e.documentRef.toLowerCase().includes(k)
+          );
+        });
+      });
+      if (byKeyword) return { evId: byKeyword.id, query: byKeyword.id };
+
+      const byKeywordAnyClass = companyMatches.find((e) =>
+        keywords.some((kw) => {
+          const k = kw.toLowerCase();
+          return (
+            e.claim.toLowerCase().includes(k) ||
+            e.excerpt.toLowerCase().includes(k) ||
+            e.documentRef.toLowerCase().includes(k)
+          );
+        })
+      );
+      if (byKeywordAnyClass) return { evId: byKeywordAnyClass.id, query: byKeywordAnyClass.id };
+
+      if (preferredClassification) {
+        const byClass = companyMatches.find((e) => e.classification === preferredClassification);
+        if (byClass) return { evId: byClass.id, query: byClass.id };
+      }
+
+      if (companyMatches[0]) {
+        return { evId: companyMatches[0].id, query: companyMatches[0].id };
+      }
+
+      return { evId: null, query: firstToken || '' };
+    },
+    [orgEvidence, activeEntityId, companyName]
+  );
+
   const loadHypothesesAndOps = useCallback(async () => {
     try {
       const res = await fetch('/api/hypotheses');
@@ -418,9 +521,15 @@ export function AscensionDiligenceStudio({
   useEffect(() => {
     void loadHypothesesAndOps();
     void loadHandoffInbox();
-  }, [loadHypothesesAndOps, loadHandoffInbox]);
+    void loadOrgEvidence();
+  }, [loadHypothesesAndOps, loadHandoffInbox, loadOrgEvidence]);
 
   useEffect(() => {
+    if (!hasMountedFinRef.current) {
+      hasMountedFinRef.current = true;
+      void runFinancialModel(false);
+      return;
+    }
     const t = setTimeout(() => {
       void runFinancialModel(false);
     }, 180);
@@ -456,6 +565,7 @@ export function AscensionDiligenceStudio({
       setIntakeSectorAudit(data.sectorAudit as SectorFrameworkAuditResult);
       setActiveEntityId(data.entity?.id);
       setPersistedEvidenceCount(data.persistedEvidenceIds?.length ?? 0);
+      await loadOrgEvidence();
       onNotify(
         data.conflicts.length > 0
           ? `Detected ${data.conflicts.length} cross-document conflict(s) & persisted ${data.persistedEvidenceIds.length} evidence records.`
@@ -532,41 +642,70 @@ export function AscensionDiligenceStudio({
     }
   };
 
-  const handleGenerateVirtualIc = async () => {
-    setIcLoading(true);
-    try {
-      const res = await fetch('/api/ic-studio', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'generate',
-          companyName,
-          sector,
-          stage,
-          geography,
-          fundName: fundProfile.fundName,
-          entityId: activeEntityId,
-          financialLab: finModel,
-          sectorAudit: finSectorAudit ?? intakeSectorAudit,
-          conflicts: reconciliation?.conflicts ?? [],
-          exportFormat: selectedExportFormat,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Virtual IC generation failed.');
-      setVirtualIc(data.virtualIc as VirtualIcPanelResult);
-      setMemoSections(data.sections as MemoSection[]);
-      setExportPreview(data.activeExport);
-      onNotify(
-        `Generated 6 AI-Simulated Virtual IC perspectives & 8-section editable Memo Studio.`,
-        'success'
-      );
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Virtual IC generation failed.', 'warn');
-    } finally {
-      setIcLoading(false);
-    }
-  };
+  const handleGenerateVirtualIc = useCallback(
+    async (options?: { silent?: boolean }) => {
+      setIcLoading(true);
+      try {
+        const res = await fetch('/api/ic-studio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'generate',
+            companyName,
+            sector,
+            stage,
+            geography,
+            fundName: fundProfile.fundName,
+            entityId: activeEntityId,
+            financialLab: finModel,
+            sectorAudit: finSectorAudit ?? intakeSectorAudit,
+            conflicts: reconciliation?.conflicts ?? [],
+            exportFormat: selectedExportFormat,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Virtual IC generation failed.');
+        setVirtualIc(data.virtualIc as VirtualIcPanelResult);
+        setMemoSections(data.sections as MemoSection[]);
+        setExportPreview(data.activeExport);
+        if (!options?.silent) {
+          onNotify(
+            `Generated 6 AI-Simulated Virtual IC perspectives & 8-section editable Memo Studio.`,
+            'success'
+          );
+        }
+      } catch (err) {
+        onNotify(err instanceof Error ? err.message : 'Virtual IC generation failed.', 'warn');
+      } finally {
+        setIcLoading(false);
+      }
+    },
+    [
+      companyName,
+      sector,
+      stage,
+      geography,
+      fundProfile.fundName,
+      activeEntityId,
+      finModel,
+      finSectorAudit,
+      intakeSectorAudit,
+      reconciliation?.conflicts,
+      selectedExportFormat,
+      onNotify,
+    ]
+  );
+
+  // Auto-hydrate Tab 3 (6-Lens Virtual IC & 8-Section Memo Studio) on first open when virtualIc is null
+  useEffect(() => {
+    if (activeTab !== 'ic_memo') return;
+    if (virtualIc || icLoading) return;
+    if (finLoading && !finModel) return;
+    const dealKey = `${companyName.trim().toLowerCase()}|${sector.trim().toLowerCase()}`;
+    if (autoHydratedIcKeyRef.current === dealKey) return;
+    autoHydratedIcKeyRef.current = dealKey;
+    void handleGenerateVirtualIc({ silent: true });
+  }, [activeTab, virtualIc, icLoading, finLoading, finModel, companyName, sector, handleGenerateVirtualIc]);
 
   const handleRegenerateSection = async (sectionId: MemoSectionId) => {
     setRegenLoadingId(sectionId);
@@ -731,6 +870,7 @@ export function AscensionDiligenceStudio({
     }
     await loadHandoffInbox();
     await loadHypothesesAndOps();
+    await loadOrgEvidence();
     onNotify(
       data.deduplicated
         ? `Packet ${data.record.packet.packetId} already imported (idempotent dedup).`
@@ -1059,37 +1199,89 @@ export function AscensionDiligenceStudio({
               {/* Explicit Conflicts */}
               {reconciliation.conflicts.length > 0 && (
                 <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#991B1B]">
-                    <ShieldAlert className="h-4 w-4" />
-                    Cross-Document Discrepancies Flagged ({reconciliation.conflicts.length})
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#991B1B]">
+                      <ShieldAlert className="h-4 w-4" />
+                      Cross-Document Discrepancies Flagged ({reconciliation.conflicts.length})
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
+                    >
+                      <FileCheck2 className="h-3 w-3" />
+                      Inspect Provenance
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {reconciliation.conflicts.map((c) => (
-                      <div key={c.id} className="rounded-xl border border-[#FCA5A5] bg-white p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#10211B]">{c.metricLabel}</span>
-                          <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#B91C1C]">
-                            {c.severity} · Δ {c.deltaAbs} ({c.deltaPct}%)
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-[11px]">
-                          <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5">
-                            <div className="font-mono text-[10px] text-[#6B7A74] truncate">{c.docA.title}</div>
-                            <div className="text-sm font-bold font-mono text-[#10211B] mt-0.5">{c.docA.formatted}</div>
-                            <div className="text-[10px] text-[#8E6923] font-mono">{c.docA.provenance.replace(/_/g, ' ')}</div>
+                    {reconciliation.conflicts.map((c) => {
+                      const evA = resolveEvidenceRef(
+                        [c.metricLabel, c.metricKey, c.docA.formatted],
+                        c.docA.title,
+                        'founder_provided'
+                      );
+                      const evB = resolveEvidenceRef(
+                        [c.metricLabel, c.metricKey, c.docB.formatted],
+                        c.docB.title,
+                        'verified_fact'
+                      );
+                      return (
+                        <div key={c.id} className="rounded-xl border border-[#FCA5A5] bg-white p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#10211B]">{c.metricLabel}</span>
+                            <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#B91C1C]">
+                              {c.severity} · Δ {c.deltaAbs} ({c.deltaPct}%)
+                            </span>
                           </div>
-                          <div className="rounded-lg bg-[#EBF7F5] border border-[#99D5CE] p-2.5">
-                            <div className="font-mono text-[10px] text-[#0F766E] truncate">{c.docB.title}</div>
-                            <div className="text-sm font-bold font-mono text-[#0B251F] mt-0.5">{c.docB.formatted}</div>
-                            <div className="text-[10px] text-[#0F766E] font-mono">{c.docB.provenance.replace(/_/g, ' ')}</div>
+                          <div className="grid grid-cols-2 gap-2 text-[11px]">
+                            <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5 space-y-1">
+                              <div className="font-mono text-[10px] text-[#6B7A74] truncate">{c.docA.title}</div>
+                              <div className="text-sm font-bold font-mono text-[#10211B] tabular-nums">{c.docA.formatted}</div>
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] text-[#8E6923] font-mono truncate">{c.docA.provenance.replace(/_/g, ' ')}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => openEvidenceInspector(evA.query)}
+                                  className="shrink-0 rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
+                                  title="Inspect claim provenance in Evidence Drawer"
+                                >
+                                  {evA.evId ? `[${evA.evId}]` : 'Inspect'}
+                                </button>
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-[#EBF7F5] border border-[#99D5CE] p-2.5 space-y-1">
+                              <div className="font-mono text-[10px] text-[#0F766E] truncate">{c.docB.title}</div>
+                              <div className="text-sm font-bold font-mono text-[#0B251F] tabular-nums">{c.docB.formatted}</div>
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] text-[#0F766E] font-mono truncate">{c.docB.provenance.replace(/_/g, ' ')}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => openEvidenceInspector(evB.query)}
+                                  className="shrink-0 rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
+                                  title="Inspect verified truth source in Evidence Drawer"
+                                >
+                                  {evB.evId ? `[${evB.evId}]` : 'Inspect'}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[#475852] leading-snug">{c.explanation}</p>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#0B251F] bg-[#FBF6EA] border border-[#E5D2A3] rounded px-2.5 py-1.5">
+                            <span>
+                              Truth Anchor: <strong>{c.recommendedTruthSource}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openEvidenceInspector(evB.query)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 text-[9.5px] font-semibold transition-colors"
+                            >
+                              <FileCheck2 className="h-2.5 w-2.5" />
+                              Inspect Provenance
+                            </button>
                           </div>
                         </div>
-                        <p className="text-xs text-[#475852] leading-snug">{c.explanation}</p>
-                        <div className="text-[11px] font-mono text-[#0B251F] bg-[#FBF6EA] border border-[#E5D2A3] rounded px-2.5 py-1.5">
-                          Truth Anchor: <strong>{c.recommendedTruthSource}</strong>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1111,35 +1303,51 @@ export function AscensionDiligenceStudio({
                         </tr>
                       </thead>
                       <tbody>
-                        {Object.values(reconciliation.normalizedMetrics).map((m) => (
-                          <tr key={m.key} className="border-b border-[#EFECE3]">
-                            <td className="py-2 pr-3 font-medium text-[#10211B]">{m.label}</td>
-                            <td className="py-2 pr-3 font-mono font-bold tabular-nums">
-                              {m.formatted}
-                              {m.hasConflict && (
-                                <span className="ml-1.5 rounded bg-[#FEF2F2] px-1.5 py-0.5 text-[9px] text-[#B91C1C]">
-                                  CONFLICT
+                        {Object.values(reconciliation.normalizedMetrics).map((m) => {
+                          const evRef = resolveEvidenceRef(
+                            [m.label, m.key],
+                            m.truthSourceDocTitle ?? undefined,
+                            m.provenance === 'independently_calculated' ? 'verified_fact' : 'founder_provided'
+                          );
+                          return (
+                            <tr key={m.key} className="border-b border-[#EFECE3]">
+                              <td className="py-2 pr-3 font-medium text-[#10211B]">{m.label}</td>
+                              <td className="py-2 pr-3 font-mono font-bold tabular-nums">
+                                {m.formatted}
+                                {m.hasConflict && (
+                                  <span className="ml-1.5 rounded bg-[#FEF2F2] px-1.5 py-0.5 text-[9px] text-[#B91C1C]">
+                                    CONFLICT
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 pr-3">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                                    m.provenance === 'independently_calculated'
+                                      ? 'bg-[#EBF7F5] text-[#0F766E]'
+                                      : m.provenance === 'company_reported'
+                                        ? 'bg-[#FBF6EA] text-[#8E6923]'
+                                        : 'bg-[#F3F4F6] text-[#6B7280]'
+                                  }`}
+                                >
+                                  {m.provenance.replace(/_/g, ' ')}
                                 </span>
-                              )}
-                            </td>
-                            <td className="py-2 pr-3">
-                              <span
-                                className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
-                                  m.provenance === 'independently_calculated'
-                                    ? 'bg-[#EBF7F5] text-[#0F766E]'
-                                    : m.provenance === 'company_reported'
-                                      ? 'bg-[#FBF6EA] text-[#8E6923]'
-                                      : 'bg-[#F3F4F6] text-[#6B7280]'
-                                }`}
-                              >
-                                {m.provenance.replace(/_/g, ' ')}
-                              </span>
-                            </td>
-                            <td className="py-2 font-mono text-[11px] text-[#52655E]">
-                              {m.truthSourceDocTitle || 'Undisclosed'}
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td className="py-2 font-mono text-[11px] text-[#52655E]">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <span>{m.truthSourceDocTitle || 'Undisclosed'}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEvidenceInspector(evRef.query)}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#8E6923] transition-colors"
+                                  >
+                                    {evRef.evId ? `[${evRef.evId}]` : 'Inspect Provenance'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1262,16 +1470,73 @@ export function AscensionDiligenceStudio({
             <>
               {/* Reported vs Calculated Variance Banner */}
               {finModel.variances.length > 0 && (
-                <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
-                    <AlertTriangle className="h-4 w-4" />
-                    Company-Reported vs Independently-Calculated Discrepancy Detected
+                <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#991B1B]">
+                      <AlertTriangle className="h-4 w-4" />
+                      Company-Reported vs Independently-Calculated Discrepancy Detected
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
+                    >
+                      <FileCheck2 className="h-3 w-3" />
+                      Inspect Provenance
+                    </button>
                   </div>
-                  {finModel.variances.map((v) => (
-                    <p key={v.metricKey} className="text-xs text-[#7F1D1D]">
-                      {v.explanation}
-                    </p>
-                  ))}
+                  <div className="space-y-1.5">
+                    {finModel.variances.map((v) => {
+                      const reportedRef = resolveEvidenceRef(
+                        [v.metricLabel, 'gross margin', 'deck'],
+                        undefined,
+                        'founder_provided'
+                      );
+                      const verifiedRef = resolveEvidenceRef(
+                        [v.metricLabel, 'cogs', 'pnl', 'arr'],
+                        undefined,
+                        'verified_fact'
+                      );
+                      return (
+                        <div
+                          key={v.metricKey}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-[#FECACA] px-3 py-2"
+                        >
+                          <p className="text-xs text-[#7F1D1D] flex-1 min-w-[220px]">{v.explanation}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {reportedRef.evId && (
+                              <button
+                                type="button"
+                                onClick={() => openEvidenceInspector(reportedRef.query)}
+                                className="rounded-full border border-[#E5D2A3] bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#8E6923] transition-colors"
+                                title="Inspect company-reported claim in Evidence Drawer"
+                              >
+                                [{reportedRef.evId}]
+                              </button>
+                            )}
+                            {verifiedRef.evId && verifiedRef.evId !== reportedRef.evId && (
+                              <button
+                                type="button"
+                                onClick={() => openEvidenceInspector(verifiedRef.query)}
+                                className="rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-bold transition-colors"
+                                title="Inspect verified P&L record in Evidence Drawer"
+                              >
+                                [{verifiedRef.evId}]
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openEvidenceInspector(verifiedRef.query)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#991B1B] transition-colors"
+                            >
+                              <FileCheck2 className="h-2.5 w-2.5" />
+                              Inspect Provenance
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -1279,28 +1544,48 @@ export function AscensionDiligenceStudio({
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 {finModel.metricList.map((m) => {
                   const selected = inspectedMetricKey === m.key;
+                  const metricKeywords: string[] = [m.label, m.key];
+                  if (/grossMargin/i.test(m.key)) metricKeywords.push('gross margin', 'cogs', 'inference');
+                  if (/revenueGrowth|breakEven/i.test(m.key)) metricKeywords.push('arr', 'revenue');
+                  if (/burn|runway/i.test(m.key)) metricKeywords.push('burn', 'cash');
+                  if (/nrr|grr/i.test(m.key)) metricKeywords.push('nrr', 'retention');
+                  const evRef = resolveEvidenceRef(
+                    metricKeywords,
+                    undefined,
+                    m.provenance === 'company_reported' ? 'founder_provided' : 'verified_fact'
+                  );
+
                   return (
-                    <button
+                    <div
                       key={m.key}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setInspectedMetricKey(m.key)}
-                      className={`text-left rounded-xl border p-3.5 transition ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setInspectedMetricKey(m.key);
+                        }
+                      }}
+                      className={`text-left rounded-xl border p-3.5 transition cursor-pointer flex flex-col justify-between gap-2 ${
                         selected
                           ? 'bg-[#0B251F] text-[#FAF8F3] border-[#B68D40]'
                           : 'dossier-sheet hover:border-[#B68D40]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`text-[10px] font-mono uppercase truncate ${
-                            selected ? 'text-[#A6BCB4]' : 'text-[#6B7A74]'
-                          }`}
-                        >
-                          {m.label}
-                        </span>
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`text-[10px] font-mono uppercase truncate ${
+                              selected ? 'text-[#A6BCB4]' : 'text-[#6B7A74]'
+                            }`}
+                          >
+                            {m.label}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-lg font-bold font-mono tabular-nums">{m.formatted}</div>
                       </div>
-                      <div className="mt-1 text-lg font-bold font-mono tabular-nums">{m.formatted}</div>
-                      <div className="mt-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
                         <span
                           className={`inline-block rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${
                             m.provenance === 'independently_calculated'
@@ -1318,35 +1603,87 @@ export function AscensionDiligenceStudio({
                               ? 'Reported'
                               : 'Unknown'}
                         </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEvidenceInspector(evRef.query);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors ${
+                            selected
+                              ? 'border-[#B68D40] bg-[#13382F] text-[#E5D2A3] hover:bg-[#B68D40] hover:text-[#0B251F]'
+                              : 'border-[#DFD9CC] bg-[#FAF8F3] text-[#0B251F] hover:border-[#B68D40] hover:bg-[#0B251F] hover:text-[#E5D2A3]'
+                          }`}
+                          title="Inspect supporting evidence in Provenance Drawer"
+                        >
+                          <FileCheck2 className="h-2.5 w-2.5 shrink-0" />
+                          <span>{evRef.evId ? `[${evRef.evId}]` : 'Provenance'}</span>
+                        </button>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
 
               {/* Formula Inspector Box */}
-              {inspectedMetricKey && finModel.metrics[inspectedMetricKey] && (
-                <div className="rounded-xl border border-[#E5D2A3] bg-[#FBF6EA] p-4 flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#0B251F]">
-                      <Info className="h-4 w-4 text-[#8E6923]" />
-                      Formula Inspector: {finModel.metrics[inspectedMetricKey].label} (
-                      {finModel.metrics[inspectedMetricKey].formatted})
-                    </div>
-                    <div className="font-mono text-xs text-[#10211B]">
-                      {finModel.metrics[inspectedMetricKey].formula}
-                    </div>
-                    {finModel.metrics[inspectedMetricKey].note && (
-                      <div className="text-xs text-[#52655E]">
-                        {finModel.metrics[inspectedMetricKey].note}
+              {inspectedMetricKey && finModel.metrics[inspectedMetricKey] && (() => {
+                const inspectedMetric = finModel.metrics[inspectedMetricKey];
+                const inspKeywords: string[] = [inspectedMetric.label, inspectedMetric.key];
+                if (/grossMargin/i.test(inspectedMetric.key)) inspKeywords.push('gross margin', 'cogs', 'inference');
+                if (/revenueGrowth|breakEven/i.test(inspectedMetric.key)) inspKeywords.push('arr', 'revenue');
+                if (/burn|runway/i.test(inspectedMetric.key)) inspKeywords.push('burn', 'cash');
+                if (/nrr|grr/i.test(inspectedMetric.key)) inspKeywords.push('nrr', 'retention');
+                const inspectedEvRef = resolveEvidenceRef(
+                  inspKeywords,
+                  undefined,
+                  inspectedMetric.provenance === 'company_reported' ? 'founder_provided' : 'verified_fact'
+                );
+                return (
+                  <div className="rounded-xl border border-[#E5D2A3] bg-[#FBF6EA] p-4 flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#0B251F]">
+                        <Info className="h-4 w-4 text-[#8E6923]" />
+                        <span>
+                          Formula Inspector: {inspectedMetric.label} ({inspectedMetric.formatted})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEvidenceInspector(inspectedEvRef.query)}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
+                        >
+                          <FileCheck2 className="h-2.5 w-2.5" />
+                          {inspectedEvRef.evId ? `[${inspectedEvRef.evId}] · Inspect Provenance` : 'Inspect Provenance'}
+                        </button>
                       </div>
-                    )}
+                      <div className="font-mono text-xs text-[#10211B]">
+                        {inspectedMetric.formula}
+                      </div>
+                      {inspectedMetric.note && (
+                        <div className="text-xs text-[#52655E]">
+                          {inspectedMetric.note}
+                        </div>
+                      )}
+                    </div>
+                    <div className="font-mono text-[11px] text-[#52655E] bg-white rounded-lg border border-[#DFD9CC] px-3 py-2">
+                      Inputs: {JSON.stringify(inspectedMetric.inputsUsed)}
+                    </div>
                   </div>
-                  <div className="font-mono text-[11px] text-[#52655E] bg-white rounded-lg border border-[#DFD9CC] px-3 py-2">
-                    Inputs: {JSON.stringify(finModel.metrics[inspectedMetricKey].inputsUsed)}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
+
+              {/* Institutional SVG Return Waterfall & Dilution Bridge Visual (Above 5x5 Heatmap) */}
+              {(() => {
+                const capEvRef = resolveEvidenceRef(['arr', 'pnl', 'cogs'], undefined, 'verified_fact');
+                return (
+                  <FinancialLabVisualCharts
+                    capTable={finModel.capTable}
+                    scenarios={finModel.scenarios}
+                    horizonYears={finModel.sensitivityMatrix.horizonYears}
+                    provenanceLabel={capEvRef.evId ? `[${capEvRef.evId}]` : 'Inspect Provenance'}
+                    onInspectProvenance={() => openEvidenceInspector(capEvRef.query)}
+                  />
+                );
+              })()}
 
               {/* 5x5 Sensitivity Matrix Heatmap + Bottom-Up vs Top-Down TAM */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -1611,11 +1948,19 @@ export function AscensionDiligenceStudio({
               <button
                 type="button"
                 disabled={icLoading}
-                onClick={() => void handleGenerateVirtualIc()}
+                onClick={() => void handleGenerateVirtualIc({ silent: false })}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold border border-[#B68D40]"
               >
-                <Sparkles className="h-4 w-4 text-[#D4AF37]" />
-                {icLoading ? 'Simulating 6-Lens IC...' : 'Run 6-Perspective Virtual IC & Memo Studio'}
+                {icLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" />
+                ) : (
+                  <Sparkles className="h-4 w-4 text-[#D4AF37]" />
+                )}
+                {icLoading
+                  ? 'Simulating 6-Lens IC...'
+                  : virtualIc
+                    ? 'Refresh 6-Perspective Virtual IC & Memo Studio'
+                    : 'Run 6-Perspective Virtual IC & Memo Studio'}
               </button>
             </div>
 
@@ -1719,6 +2064,26 @@ export function AscensionDiligenceStudio({
             </form>
           </div>
 
+          {/* Auto-Hydrating State for 6-Perspective Virtual IC & Memo Studio */}
+          {icLoading && !virtualIc && (
+            <div className="rounded-2xl border-2 border-[#B68D40] bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <Loader2 className="h-5 w-5 animate-spin text-[#D4AF37] shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#E5D2A3]">
+                    Hydrating 6-Lens Virtual IC &amp; 8-Section Memo Studio
+                  </div>
+                  <p className="text-xs text-[#D3DED9] mt-0.5">
+                    Generating Growth, Downside, Technical, Market, Portfolio Construction &amp; Commercial Operator critiques for <strong>{companyName}</strong>…
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-[#13382F] border border-[#B68D40]/60 px-3 py-1 font-mono text-[10px] text-[#E5D2A3]">
+                AI-Simulated · Human Gate Enforced
+              </span>
+            </div>
+          )}
+
           {/* 6-Perspective Adversarial Virtual IC */}
           {virtualIc && (
             <div className="space-y-4">
@@ -1732,42 +2097,81 @@ export function AscensionDiligenceStudio({
                     <p className="text-xs text-[#D3DED9] mt-0.5">{virtualIc.governanceBanner}</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-[#13382F] border border-[#B68D40] px-3 py-1 font-mono text-[10px] font-bold text-[#E5D2A3]">
-                  GATE: {virtualIc.humanApprovalGate.status.replace(/_/g, ' ')}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F3] hover:bg-[#B68D40] text-[#0B251F] px-2.5 py-1 font-mono text-[10px] font-bold transition-colors"
+                  >
+                    <FileCheck2 className="h-3 w-3" />
+                    Inspect Provenance
+                  </button>
+                  <span className="rounded-full bg-[#13382F] border border-[#B68D40] px-3 py-1 font-mono text-[10px] font-bold text-[#E5D2A3]">
+                    GATE: {virtualIc.humanApprovalGate.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {virtualIc.perspectives.map((p) => (
-                  <div key={p.id} className="dossier-sheet rounded-2xl p-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-[#FBF6EA] border border-[#E5D2A3] px-2 py-0.5 font-mono text-[9px] font-bold text-[#8E6923]">
-                        {p.badge}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                          p.stance === 'SUPPORTIVE'
-                            ? 'bg-[#EBF7F5] text-[#0F766E]'
-                            : p.stance === 'CONCERNED'
-                              ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                              : 'bg-[#FBF6EA] text-[#8E6923]'
-                        }`}
-                      >
-                        {p.stance} · {p.convictionScore}/100
-                      </span>
-                    </div>
-                    <h3 className="font-serif text-base font-semibold text-[#10211B]">{p.title}</h3>
-                    <p className="text-xs text-[#475852]">{p.thesisSummary}</p>
-                    <ul className="space-y-1 text-[11px] text-[#10211B] list-disc pl-4">
-                      {p.keyPoints.map((pt, i) => (
-                        <li key={i}>{pt}</li>
-                      ))}
-                    </ul>
-                    <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5 text-[11px]">
-                      <div className="font-mono text-[9px] uppercase text-[#8E6923] font-bold">
-                        Challenge Question
+                  <div key={p.id} className="dossier-sheet rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded bg-[#FBF6EA] border border-[#E5D2A3] px-2 py-0.5 font-mono text-[9px] font-bold text-[#8E6923]">
+                          {p.badge}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                            p.stance === 'SUPPORTIVE'
+                              ? 'bg-[#EBF7F5] text-[#0F766E]'
+                              : p.stance === 'CONCERNED'
+                                ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                : 'bg-[#FBF6EA] text-[#8E6923]'
+                          }`}
+                        >
+                          {p.stance} · {p.convictionScore}/100
+                        </span>
                       </div>
-                      <div className="text-[#10211B] mt-0.5">{p.challengeQuestions[0]}</div>
+                      <h3 className="font-serif text-base font-semibold text-[#10211B]">{p.title}</h3>
+                      <p className="text-xs text-[#475852]">{p.thesisSummary}</p>
+                      <ul className="space-y-1 text-[11px] text-[#10211B] list-disc pl-4">
+                        {p.keyPoints.map((pt, i) => (
+                          <li key={i}>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5 text-[11px]">
+                        <div className="font-mono text-[9px] uppercase text-[#8E6923] font-bold">
+                          Challenge Question
+                        </div>
+                        <div className="text-[#10211B] mt-0.5">{p.challengeQuestions[0]}</div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {p.citedEvidenceIds.length > 0 ? (
+                          p.citedEvidenceIds.map((evId) => (
+                            <button
+                              key={evId}
+                              type="button"
+                              onClick={() => openEvidenceInspector(evId)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
+                              title="Inspect cited evidence in Provenance Drawer"
+                            >
+                              <FileCheck2 className="h-2.5 w-2.5" />
+                              [{evId}]
+                            </button>
+                          ))
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#52655E] transition-colors"
+                          >
+                            <FileCheck2 className="h-2.5 w-2.5" />
+                            Inspect Provenance
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -2232,6 +2636,10 @@ export function AscensionDiligenceStudio({
                           setActiveEntityId(item.entityId);
                           setFbPacketId(item.packet.packetId);
                           setFbCompanyName(item.packet.companyName);
+                          setVirtualIc(null);
+                          setMemoSections([]);
+                          setExportPreview(null);
+                          autoHydratedIcKeyRef.current = null;
                           onNotify(`Switched studio focus to ${item.packet.companyName}.`, 'info');
                         }}
                         className="rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#B68D40]"

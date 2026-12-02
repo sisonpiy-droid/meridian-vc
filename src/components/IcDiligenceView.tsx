@@ -12,6 +12,7 @@ import {
   ChevronUp,
   Copy,
   Download,
+  FileCheck2,
   FileJson,
   FileSpreadsheet,
   FileText,
@@ -55,6 +56,7 @@ import {
   SAMPLE_DEAL_CSV,
 } from './formatters';
 import { PartnerIcVotingCard } from './PartnerIcVotingCard';
+import { openEvidenceInspector } from './platform/AscensionPlatformDock';
 import {
   FundReturnerWaterfallChart,
   IcConvictionRadarChart,
@@ -1068,6 +1070,271 @@ export function IcDiligenceView({
       )}
 
       {/* =================================================================== */}
+      {/* IMMEDIATELY ENGAGING 1-CLICK DEAL SCREENING DESK (WHEN NO DOSSIER)  */}
+      {/* =================================================================== */}
+      {!activeResult && (
+        <div className="space-y-6">
+          {running && (
+            <section className="rounded-2xl border-2 border-[#B68D40] bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
+              <div className="flex items-start gap-3">
+                <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3] font-semibold">
+                    Executing 6-Node Institutional IC Pipeline
+                  </p>
+                  <h3 className="font-serif text-lg font-semibold text-[#FAF8F3] mt-0.5">
+                    Auditing {form.companyName || 'Selected Deal'} against {fundProfile.fundName} Mandate…
+                  </h3>
+                  <p className="text-xs text-[#B8CBC3] mt-0.5">
+                    Running live URL grounding, bottom-up TAM check, GMV trap detection, fund-returner waterfall, 3-partner adversarial debate, and red-team critic.
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-[#13382F] border border-[#B68D40]/60 px-3 py-1 font-mono text-[10px] text-[#E5D2A3]">
+                6-Node Trace Active
+              </span>
+            </section>
+          )}
+
+          {/* 4-Card 1-Click Reference Deal Screening Deck */}
+          <section className="space-y-3.5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                  1-Click Institutional Deal Screening Deck
+                </p>
+                <h2 className="font-serif text-2xl font-semibold text-[#10211B] mt-0.5">
+                  Launch a Reference IC Dossier in One Click
+                </h2>
+                <p className="text-xs text-[#475852] mt-0.5">
+                  Select any calibrated deal archetype below to stress-test MeridianVC&apos;s live URL grounding, TAM inflation detector, GMV aggregator trap guard, and 3-partner IC debate.
+                </p>
+              </div>
+              <span className="rounded-full bg-white border border-[#DFD9CC] px-3 py-1 font-mono text-[10px] text-[#475852]">
+                4 Calibrated Archetypes · Live Quant + Trace
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {STARTER_DEALS.map((deal) => {
+                const archetype =
+                  deal.id === 'deal-vericlaim'
+                    ? {
+                        label: 'High-Margin AI Lead',
+                        badgeCls: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+                        accentCls: 'border-t-[#0F766E]',
+                      }
+                    : deal.id === 'deal-bazaarkart'
+                      ? {
+                          label: 'GMV Aggregator Trap',
+                          badgeCls: 'bg-[#FEF2F2] text-[#9E3B2B] border-[#FECACA]',
+                          accentCls: 'border-t-[#9E3B2B]',
+                        }
+                      : deal.id === 'deal-kintoy'
+                        ? {
+                            label: 'Architected Repeat',
+                            badgeCls: 'bg-[#FBF6EA] text-[#8E6923] border-[#E5D2A3]',
+                            accentCls: 'border-t-[#B68D40]',
+                          }
+                        : {
+                            label: 'Pricing-Wall Hardware',
+                            badgeCls: 'bg-[#FEF2F2] text-[#9E3B2B] border-[#FECACA]',
+                            accentCls: 'border-t-[#9E3B2B]',
+                          };
+
+                return (
+                  <div
+                    key={deal.id}
+                    className={`dossier-sheet rounded-2xl p-4 border-t-4 ${archetype.accentCls} flex flex-col justify-between gap-3.5 hover:border-[#B68D40] transition-colors`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase ${archetype.badgeCls}`}
+                        >
+                          {archetype.label}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#6B7A74]">{deal.stage}</span>
+                      </div>
+
+                      <div>
+                        <h3 className="font-serif text-lg font-semibold text-[#10211B] leading-snug">
+                          {deal.companyName}
+                        </h3>
+                        <p className="text-[11px] font-mono text-[#6B7A74] truncate" title={`${deal.sector} · ${deal.geography}`}>
+                          {deal.sector} · {deal.geography}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums">
+                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
+                          <span className="block text-[9px] uppercase text-[#6B7A74]">Ask / Pre</span>
+                          <span className="font-bold text-[#10211B]">
+                            {formatMoneyM(deal.askAmountM, fundProfile.currency, 1)} /{' '}
+                            {formatMoneyM(deal.preMoneyValuationM, fundProfile.currency, 0)}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
+                          <span className="block text-[9px] uppercase text-[#6B7A74]">
+                            {deal.gmvM ? 'Net ARR (GMV)' : 'Net ARR'}
+                          </span>
+                          <span className="font-bold text-[#0B251F]">
+                            {formatMoneyM(deal.arrM, fundProfile.currency, 2)}
+                            {deal.gmvM ? ` (${formatMoneyM(deal.gmvM, fundProfile.currency, 0)})` : ''}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
+                          <span className="block text-[9px] uppercase text-[#6B7A74]">GM / Net CM</span>
+                          <span
+                            className={`font-bold ${
+                              deal.netContributionMarginPct <= 0
+                                ? 'text-[#9E3B2B]'
+                                : deal.grossMarginPct >= 70
+                                  ? 'text-[#0F766E]'
+                                  : 'text-[#8E6923]'
+                            }`}
+                          >
+                            {deal.grossMarginPct}% / {deal.netContributionMarginPct}%
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
+                          <span className="block text-[9px] uppercase text-[#6B7A74]">Claimed TAM</span>
+                          <span className="font-bold text-[#10211B]">
+                            {formatTamB(deal.claimedTamB, fundProfile.currency)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#475852] leading-relaxed line-clamp-3">
+                        {deal.pitchSummary}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={running}
+                      onClick={() => handleSelectStarter(deal)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B251F] hover:bg-[#13382F] disabled:opacity-55 text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold border border-[#B68D40]/50 transition-colors"
+                    >
+                      <Play className="w-3 h-3 text-[#D4AF37]" />
+                      Run Full IC Audit
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Armed IC Underwriting Mandate & Live Portfolio Precedents Strip */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="dossier-sheet rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                    Active Fund Mandate
+                  </p>
+                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                    {fundProfile.fundName}
+                  </h3>
+                </div>
+                <span className="rounded-full bg-[#0B251F] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+                  {fundProfile.stageFocus}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#6B7A74]">Fund Size</span>
+                  <span className="font-bold text-[#10211B]">
+                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#6B7A74]">Target Check</span>
+                  <span className="font-bold text-[#0B251F]">
+                    {formatMoneyM(fundProfile.targetCheckM, fundProfile.currency, 1)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#6B7A74]">Own / TVPI</span>
+                  <span className="font-bold text-[#8E6923]">
+                    {fundProfile.targetOwnershipPct}% · {fundProfile.targetTvpi}x
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-[#475852] leading-relaxed">{fundProfile.investmentThesis}</p>
+            </div>
+
+            <div className="dossier-sheet rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#9E3B2B] font-semibold">
+                    Auto-Block Screening Rules
+                  </p>
+                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                    Armed Negative Thesis ({fundProfile.negativeThesis.length})
+                  </h3>
+                </div>
+                <ShieldAlert className="w-4 h-4 text-[#9E3B2B]" />
+              </div>
+              <ul className="space-y-1.5 text-xs text-[#475852]">
+                {fundProfile.negativeThesis.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2 rounded-lg bg-[#FEF2F2]/60 border border-[#FECACA]/70 px-2.5 py-1.5">
+                    <span className="font-mono text-[10px] font-bold text-[#9E3B2B] mt-0.5">0{idx + 1}</span>
+                    <span className="leading-snug text-[#7F1D1D]">{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="dossier-sheet rounded-2xl p-5 flex flex-col justify-between gap-3">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0F766E] font-semibold">
+                      Closed-Loop Portfolio Memory
+                    </p>
+                    <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                      Live Precedent Lessons ({activePortfolioLessons.length})
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEvidenceInspector('')}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#8E6923] transition-colors"
+                  >
+                    <FileCheck2 className="w-3 h-3" />
+                    Inspect Provenance
+                  </button>
+                </div>
+
+                {activePortfolioLessons.length > 0 ? (
+                  <ul className="space-y-2 text-xs text-[#475852]">
+                    {activePortfolioLessons.slice(0, 3).map((lesson, idx) => (
+                      <li
+                        key={idx}
+                        className="rounded-lg bg-[#FBF6EA] border border-[#E5D2A3] px-3 py-2 text-[#5B4314] leading-snug"
+                      >
+                        {lesson}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-3 text-xs text-[#52655E]">
+                    Monitoring {portfolio.length} active holdings — portfolio underwriting drift alerts automatically inject as E6 evidence on every IC screen.
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-[#EFECE3] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#6B7A74]">
+                <span>IC Quorum: {firmIdentity.icQuorumRequired} Strong Yes</span>
+                <span>{teamRoster.length} Voting Partners</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* =================================================================== */}
       {/* EXECUTIVE IC DOSSIER                                                */}
       {/* =================================================================== */}
       {activeResult && (
@@ -1457,12 +1724,15 @@ export function IcDiligenceView({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-[10px] font-mono text-[#6B7A74]">Cites:</span>
                         {voice.citedEvidenceIds.map((eid) => (
-                          <span
+                          <button
                             key={eid}
-                            className="rounded bg-[#0B251F] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono"
+                            type="button"
+                            onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
+                            className="rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
+                            title="Inspect provenance in Evidence Drawer"
                           >
-                            {eid}
-                          </span>
+                            [{eid}]
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -1701,15 +1971,30 @@ export function IcDiligenceView({
                 )}
 
                 <div className="rounded-xl border border-[#EAE4D7] bg-[#FAF8F3] p-4 space-y-2 max-h-[220px] overflow-y-auto">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
-                    Grounded Evidence Graph ({activeResult.evidence.length} Nodes)
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
+                      Grounded Evidence Graph ({activeResult.evidence.length} Nodes)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#8E6923] transition-colors"
+                    >
+                      <FileCheck2 className="w-2.5 h-2.5" />
+                      Inspect Provenance
+                    </button>
                   </div>
                   {activeResult.evidence.map((ev) => (
                     <div key={ev.id} className="text-xs border-b border-[#EAE4D7] pb-2 last:border-b-0 last:pb-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-[#0B251F] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono">
-                          {ev.id}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
+                          className="rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
+                          title="Open Evidence Provenance Inspector"
+                        >
+                          [{ev.id}]
+                        </button>
                         <span className="font-semibold text-[#10211B]">{ev.label}</span>
                       </div>
                       <p className="text-[11px] text-[#475852] mt-0.5">{ev.quote}</p>

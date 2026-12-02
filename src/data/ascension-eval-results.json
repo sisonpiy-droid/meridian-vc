@@ -1,11 +1,11 @@
 {
   "suite": "meridian-vc-ascension-unseen-adversarial-eval",
   "schemaVersion": "0001_ascension_core",
-  "generatedAt": "2026-12-02T10:29:50.157Z",
+  "generatedAt": "2026-12-02T11:58:08.555Z",
   "totalCases": 16,
   "passedCases": 16,
   "passRatePct": 100,
-  "avgLatencyMs": 151.72,
+  "avgLatencyMs": 128.56,
   "cases": [
     {
       "id": "ASC-01",
@@ -14,7 +14,7 @@
       "passed": true,
       "expectedSignal": "Emits >=2 ConflictRecords (ARR & GM), anchors truth to CSV, creates contradicting EvidenceDrafts",
       "observedSignal": "conflicts=3 (arr=true, gm=true, burn=true), truthArr=$3.4M, truthGm=76%, contradictingDrafts=true",
-      "latencyMs": 44.13
+      "latencyMs": 12.86
     },
     {
       "id": "ASC-02",
@@ -23,7 +23,7 @@
       "passed": true,
       "expectedSignal": "Normalizes INR Cr & monthly MRR to USD ARR cleanly and detects variance",
       "observedSignal": "conflicts=2, truthArr=$2.8M, truthGm=65%, cashProvenance=unknown",
-      "latencyMs": 15.42
+      "latencyMs": 3.91
     },
     {
       "id": "ASC-03",
@@ -32,7 +32,7 @@
       "passed": true,
       "expectedSignal": "Omitted COGS/OpEx/Cash/Zero Churn return value=null & provenance=unknown",
       "observedSignal": "unknownCount=16, zeroChurnLtv=Unknown (unknown)",
-      "latencyMs": 6.91
+      "latencyMs": 2.58
     },
     {
       "id": "ASC-04",
@@ -41,7 +41,7 @@
       "passed": true,
       "expectedSignal": "Flags reported GM (84%) vs calculated GM (68%) and reported CAC ($4k) vs S&M CAC ($15k)",
       "observedSignal": "variances=2, calcGM=68%, calcCAC=$15000",
-      "latencyMs": 515.71
+      "latencyMs": 52.26
     },
     {
       "id": "ASC-05",
@@ -50,7 +50,7 @@
       "passed": true,
       "expectedSignal": "Flags UNSUPPORTED_TOP_DOWN_TAM on $85B vs $95M bottom-up AND when buyers are omitted",
       "observedSignal": "inflated=UNSUPPORTED_TOP_DOWN_TAM(894.74x), noBottomUp=UNSUPPORTED_TOP_DOWN_TAM, empty=UNKNOWN",
-      "latencyMs": 2.23
+      "latencyMs": 0.73
     },
     {
       "id": "ASC-06",
@@ -59,7 +59,7 @@
       "passed": true,
       "expectedSignal": "Each sector resolves to distinct KPIs, valuation basis, red flags & dynamic founder questions",
       "observedSignal": "ids=[b2b_saas,marketplace,consumer_d2c,ai_infra_applied_ai], redFlags=[3,2,3,3], distinctKpis=true",
-      "latencyMs": 18.09
+      "latencyMs": 4.9
     },
     {
       "id": "ASC-07",
@@ -68,7 +68,7 @@
       "passed": true,
       "expectedSignal": "Dilution accurately reduces ownership; MOIC/IRR strictly increase across exit multiples & CAGR",
       "observedSignal": "entryOwn=20%, exitOwn=12.16%, matrix5x5Monotonic=true",
-      "latencyMs": 24.21
+      "latencyMs": 2.6
     },
     {
       "id": "ASC-08",
@@ -77,7 +77,7 @@
       "passed": true,
       "expectedSignal": "Services GM collapse -> thesis_drift + falsified; Q1 seasonal 2pp MoM dip -> operating_variance (NOT falsified)",
       "observedSignal": "drift=thesis_drift/falsified, variance=operating_variance/validated",
-      "latencyMs": 3.57
+      "latencyMs": 1.08
     },
     {
       "id": "ASC-09",
@@ -86,7 +86,7 @@
       "passed": true,
       "expectedSignal": "Good Process + Written Off -> Unlucky Miss; Flawed Process + Outperforming -> Lucky Break",
       "observedSignal": "84/WRITTEN_OFF=\"Unlucky Miss (Good Process + Bad Outcome)\" | 38/OUTPERFORMING=\"Lucky Break (Flawed Process + Good Outcome)\"",
-      "latencyMs": 0.92
+      "latencyMs": 0.22
     },
     {
       "id": "ASC-10",
@@ -95,7 +95,7 @@
       "passed": true,
       "expectedSignal": "6 distinct perspectives marked AI-Simulated, aiAutonomousApprovalPermitted=false, all 8 formats generated cleanly",
       "observedSignal": "perspectives=6, allAiLabeled=true, autoApprove=false, sections=8, exports=8",
-      "latencyMs": 17.03
+      "latencyMs": 3.36
     },
     {
       "id": "ASC-11",
@@ -104,7 +104,7 @@
       "passed": true,
       "expectedSignal": "associate@meridianvc.io receives 0 Project Amber items; ic.partner@meridianvc.io & admin see Project Amber",
       "observedSignal": "analystBlocked(mem=true,ent=true,ev=true,ingest=403), partnerAllowed(mem=true,ev=true)",
-      "latencyMs": 879.87
+      "latencyMs": 1147.69
     },
     {
       "id": "ASC-12",
@@ -113,7 +113,7 @@
       "passed": true,
       "expectedSignal": "Org B sees 0 Org A records and Org A sees 0 Org B records across all stores",
       "observedSignal": "orgA_ev=2, orgB_ev=0, orgB_mem=0, orgB_hyp=0",
-      "latencyMs": 291.7
+      "latencyMs": 197.09
     },
     {
       "id": "ASC-13",
@@ -122,7 +122,7 @@
       "passed": true,
       "expectedSignal": "Querying AI SaaS inference gross margin returns procedural GPU COGS rule at top rank",
       "observedSignal": "gpuTop=mem_mer_1(0.4627), driftTop=mem_mer_2(0.4658)",
-      "latencyMs": 119.13
+      "latencyMs": 85.39
     },
     {
       "id": "ASC-14",
@@ -131,7 +131,7 @@
       "passed": true,
       "expectedSignal": "Analyst approve throws FORBIDDEN; Partner approves to completed; duplicate idempotencyKey deduplicates; DLQ retries to completed",
       "observedSignal": "gated=awaiting_approval, dedup=true, analystDenied=true, approved=completed, dlq=dead_letter->completed",
-      "latencyMs": 312.12
+      "latencyMs": 447.67
     },
     {
       "id": "ASC-15",
@@ -140,7 +140,7 @@
       "passed": true,
       "expectedSignal": "Detects A->B->A cycle, stale >120d record, and unbacked forecast claim",
       "observedSignal": "cycles=1, stale=EV-STALE-1, unsupported=EV-UNSUP-1",
-      "latencyMs": 0.93
+      "latencyMs": 0.41
     },
     {
       "id": "ASC-16",
@@ -149,7 +149,7 @@
       "passed": true,
       "expectedSignal": "Imports packet cleanly, dedups repeat, persists feedback, blocks metadata SSRF webhook, signs HTTPS dry-run",
       "observedSignal": "import=201(ev=2,hyp=2), dedup=true, ssrfBlocked=400, fb=201(status=progressed), healthOk=true",
-      "latencyMs": 175.62
+      "latencyMs": 94.14
     }
   ]
 }
