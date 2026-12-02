@@ -20,6 +20,18 @@ export const metadata: Metadata = {
   title: 'MeridianVC — Institutional VC Operating System',
   description:
     'Closed-loop venture capital operating system uniting live IC deal diligence, adversarial partner debate, underwriting-to-portfolio thesis drift detection, and follow-on reserve optimization.',
+  openGraph: {
+    title: 'MeridianVC — Institutional VC Operating System',
+    description:
+      'Multi-fund VC SaaS combining 7-node IC diligence, Partner IC voting, underwriting-to-portfolio thesis drift detection, and power-law follow-on reserve optimization.',
+    type: 'website',
+    siteName: 'MeridianVC',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MeridianVC — Closed-Loop Institutional VC Operating System',
+    description: 'From live IC underwriting to portfolio thesis drift and quarterly LP reporting in one OS.',
+  },
 };
 
 export default function RootLayout({

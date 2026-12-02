@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BusinessImpactCard } from './BusinessImpactCard';
 import {
   ArrowRight,
   BarChart3,
@@ -1010,6 +1011,8 @@ export function HowToUseView({
           </div>
         </div>
       </section>
+
+      <BusinessImpactCard />
     </div>
   );
 }
