@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertOctagon,
@@ -22,18 +22,25 @@ import {
   Play,
   Scale,
   ShieldAlert,
+  Sliders,
   Sparkles,
   Upload,
   Webhook,
+  Zap,
 } from 'lucide-react';
 import { animateStaggerEntrance } from '@/lib/gsap';
+import { normalizeDealVoteKey } from '@/lib/storage';
+import { extractDealMetricsFromPitch, QUICK_PITCH_SAMPLES } from '@/lib/vc/pitchParser';
 import { STARTER_DEALS } from '@/lib/vc/presets';
 import type {
   DealInput,
   DiligenceResult,
+  FirmIdentity,
   FundProfile,
   FundStage,
+  PartnerIcVote,
   PortfolioCompany,
+  TeamMember,
   TraceSpan,
 } from '@/lib/vc/types';
 import {
@@ -47,6 +54,7 @@ import {
   parseDealCsv,
   SAMPLE_DEAL_CSV,
 } from './formatters';
+import { PartnerIcVotingCard } from './PartnerIcVotingCard';
 import {
   FundReturnerWaterfallChart,
   IcConvictionRadarChart,
@@ -54,10 +62,13 @@ import {
 } from './VcCharts';
 
 interface IcDiligenceViewProps {
+  firmIdentity: FirmIdentity;
+  teamRoster: TeamMember[];
   fundProfile: FundProfile;
   portfolio: PortfolioCompany[];
   activePortfolioLessons: string[];
   diligenceHistory: DiligenceResult[];
+  icVotesByDeal: Record<string, PartnerIcVote[]>;
   activeResult: DiligenceResult | null;
   pendingDealInput: DealInput | null;
   running: boolean;
@@ -66,6 +77,8 @@ interface IcDiligenceViewProps {
   onRunDiligence: (deal: DealInput) => Promise<DiligenceResult | null>;
   onSelectResult: (result: DiligenceResult) => void;
   onCommitToPortfolio: (result: DiligenceResult) => void;
+  onCastIcVote: (dealKey: string, vote: PartnerIcVote) => void;
+  onClearIcVote: (dealKey: string, partnerId: string) => void;
   onOpenIntegrations: () => void;
   onNotify: (msg: string, tone?: 'success' | 'info' | 'warn') => void;
 }
@@ -103,10 +116,13 @@ interface BatchRow {
 }
 
 export function IcDiligenceView({
+  firmIdentity,
+  teamRoster,
   fundProfile,
   portfolio,
   activePortfolioLessons,
   diligenceHistory,
+  icVotesByDeal,
   activeResult,
   pendingDealInput,
   running,
@@ -115,14 +131,20 @@ export function IcDiligenceView({
   onRunDiligence,
   onSelectResult,
   onCommitToPortfolio,
+  onCastIcVote,
+  onClearIcVote,
   onOpenIntegrations,
   onNotify,
 }: IcDiligenceViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const csvFileRef = useRef<HTMLInputElement>(null);
 
+  const [intakeMode, setIntakeMode] = useState<'quick' | 'full'>('quick');
   const [form, setForm] = useState<DealInput>(pendingDealInput || STARTER_DEALS[0]);
-  const [showAdvancedFinancials, setShowAdvancedFinancials] = useState(true);
+  const [quickPitchNotes, setQuickPitchNotes] = useState<string>(
+    (pendingDealInput || STARTER_DEALS[0]).pitchSummary
+  );
+  const [showCustomizeAssumptions, setShowCustomizeAssumptions] = useState(false);
   const [showBatchCsv, setShowBatchCsv] = useState(false);
   const [csvText, setCsvText] = useState('');
   const [batchRows, setBatchRows] = useState<BatchRow[]>([]);
@@ -135,6 +157,7 @@ export function IcDiligenceView({
   useEffect(() => {
     if (pendingDealInput) {
       setForm(pendingDealInput);
+      setQuickPitchNotes(pendingDealInput.pitchSummary || '');
       onClearPendingDeal();
     }
   }, [pendingDealInput, onClearPendingDeal]);
@@ -151,6 +174,53 @@ export function IcDiligenceView({
     });
   }, [activeResult?.runId]);
 
+  // Live auto-extraction preview when in Quick Mode
+  const quickParsed = useMemo(() => {
+    if (!quickPitchNotes.trim()) return null;
+    return extractDealMetricsFromPitch({
+      companyName: form.companyName,
+      companyUrl: form.companyUrl,
+      rawPitchText: quickPitchNotes,
+      fundProfile,
+      baseDeal: form,
+    });
+  }, [quickPitchNotes, form, fundProfile]);
+
+  const handleQuickPitchChange = (text: string) => {
+    setQuickPitchNotes(text);
+    if (!text.trim()) {
+      setForm((prev) => ({ ...prev, pitchSummary: '' }));
+      return;
+    }
+    const parsed = extractDealMetricsFromPitch({
+      companyName: form.companyName,
+      companyUrl: form.companyUrl,
+      rawPitchText: text,
+      fundProfile,
+      baseDeal: form,
+    });
+    setForm((prev) => ({
+      ...parsed.deal,
+      companyName: prev.companyName || parsed.deal.companyName,
+      companyUrl: prev.companyUrl || parsed.deal.companyUrl,
+    }));
+  };
+
+  const handleLoadQuickSample = (sample: (typeof QUICK_PITCH_SAMPLES)[number]) => {
+    const parsed = extractDealMetricsFromPitch({
+      companyName: sample.companyName,
+      companyUrl: sample.companyUrl,
+      rawPitchText: sample.rawPitch,
+      fundProfile,
+    });
+    setForm(parsed.deal);
+    setQuickPitchNotes(sample.rawPitch);
+    onNotify(
+      `Auto-extracted ${parsed.extractedFields.length} metrics from ${sample.companyName} pitch notes.`,
+      'info'
+    );
+  };
+
   const handleSubmitSingle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.companyName.trim()) {
@@ -163,18 +233,25 @@ export function IcDiligenceView({
         : `https://${form.companyUrl.trim()}`
       : 'https://stripe.com';
 
-    await onRunDiligence({
+    const payloadDeal: DealInput = {
       ...form,
       companyName: form.companyName.trim(),
       companyUrl: cleanUrl,
       pitchSummary:
-        form.pitchSummary.trim() ||
-        `${form.companyName.trim()} (${form.sector}) raising ${formatMoneyM(form.askAmountM, fundProfile.currency, 1)} at ${formatMoneyM(form.preMoneyValuationM, fundProfile.currency, 1)} pre-money.`,
-    });
+        (intakeMode === 'quick' ? quickPitchNotes.trim() : form.pitchSummary.trim()) ||
+        `${form.companyName.trim()} (${form.sector}) raising ${formatMoneyM(
+          form.askAmountM,
+          fundProfile.currency,
+          1
+        )} at ${formatMoneyM(form.preMoneyValuationM, fundProfile.currency, 1)} pre-money.`,
+    };
+
+    await onRunDiligence(payloadDeal);
   };
 
   const handleSelectStarter = (deal: DealInput) => {
     setForm({ ...deal });
+    setQuickPitchNotes(deal.pitchSummary);
     void onRunDiligence({ ...deal });
   };
 
@@ -469,10 +546,10 @@ export function IcDiligenceView({
         </section>
       )}
 
-      {/* Single-Deal Diligence Launcher */}
+      {/* Single-Deal Diligence Launcher (2-Mode Intake: Quick Mode vs Full Financial Model) */}
       <form onSubmit={handleSubmitSingle} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-4">
-          <div>
+          <div className="space-y-1">
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
               Single-Deal Underwriting Desk
             </p>
@@ -481,8 +558,41 @@ export function IcDiligenceView({
             </h2>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* 2-Mode Deal Intake Toggle */}
+            <div className="inline-flex rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setIntakeMode('quick')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  intakeMode === 'quick'
+                    ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
+                    : 'text-[#475852] hover:text-[#10211B]'
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5 text-[#D4AF37]" />
+                Quick Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setIntakeMode('full')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                  intakeMode === 'full'
+                    ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
+                    : 'text-[#475852] hover:text-[#10211B]'
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5 text-[#D4AF37]" />
+                Full Financial Model
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 1-Click Reference Deal Cases Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-[#6B7A74] mr-1">Reference cases:</span>
+            <span className="text-[11px] text-[#6B7A74] mr-1">1-Click Reference Deals:</span>
             {STARTER_DEALS.map((d) => (
               <button
                 key={d.id}
@@ -500,264 +610,405 @@ export function IcDiligenceView({
             ))}
             <button
               type="button"
-              onClick={() => setForm({ ...EMPTY_DEAL, stage: fundProfile.stageFocus })}
+              onClick={() => {
+                setForm({ ...EMPTY_DEAL, stage: fundProfile.stageFocus });
+                setQuickPitchNotes('');
+              }}
               className="rounded-full border border-dashed border-[#C4BBA8] px-2.5 py-1 text-[11px] text-[#6B7A74] hover:text-[#10211B]"
             >
               + Blank
             </button>
           </div>
-        </div>
 
-        {/* Core Identity Inputs */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-          <div className="md:col-span-3">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
-              Company Name
-            </label>
-            <input
-              type="text"
-              required
-              value={form.companyName}
-              onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-              placeholder="e.g., VeriClaim AI"
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-4">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
-              Live Company URL
-            </label>
-            <input
-              type="text"
-              value={form.companyUrl}
-              onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
-              placeholder="https://company.com"
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
-              Sector
-            </label>
-            <input
-              type="text"
-              value={form.sector}
-              onChange={(e) => setForm({ ...form, sector: e.target.value })}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-1">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
-              Stage
-            </label>
-            <select
-              value={form.stage}
-              onChange={(e) => setForm({ ...form, stage: e.target.value as FundStage })}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            >
-              {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
+          {intakeMode === 'quick' && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-[#6B7A74]">Sample blurbs:</span>
+              {QUICK_PITCH_SAMPLES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleLoadQuickSample(s)}
+                  className="rounded-full border border-[#E5D2A3] bg-[#FBF6EA] hover:bg-[#F5E9CE] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]"
+                >
+                  {s.companyName.split(' ')[0]}
+                </button>
               ))}
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
-              Geography
-            </label>
-            <input
-              type="text"
-              value={form.geography}
-              onChange={(e) => setForm({ ...form, geography: e.target.value })}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Toggle Structured Underwriting Financials */}
-        <div className="border-t border-[#EFECE3] pt-3">
-          <button
-            type="button"
-            onClick={() => setShowAdvancedFinancials((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475852] hover:text-[#0B251F]"
-          >
-            {showAdvancedFinancials ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            Structured Financials, Bottom-Up TAM &amp; Moat Claim
-          </button>
-
-          {showAdvancedFinancials && (
-            <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Ask ($M)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={form.askAmountM}
-                    onChange={(e) => setForm({ ...form, askAmountM: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pre-Money ($M)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={form.preMoneyValuationM}
-                    onChange={(e) => setForm({ ...form, preMoneyValuationM: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net ARR ($M)</label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={form.arrM}
-                    onChange={(e) => setForm({ ...form, arrM: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">GMV ($M opt)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={form.gmvM ?? ''}
-                    onChange={(e) =>
-                      setForm({ ...form, gmvM: e.target.value === '' ? undefined : Number(e.target.value) })
-                    }
-                    placeholder="—"
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Gross Margin %</label>
-                  <input
-                    type="number"
-                    step="1"
-                    value={form.grossMarginPct}
-                    onChange={(e) => setForm({ ...form, grossMarginPct: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net Contrib. %</label>
-                  <input
-                    type="number"
-                    step="1"
-                    value={form.netContributionMarginPct}
-                    onChange={(e) => setForm({ ...form, netContributionMarginPct: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">CAC ($)</label>
-                  <input
-                    type="number"
-                    value={form.cacUsd}
-                    onChange={(e) => setForm({ ...form, cacUsd: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">LTV ($)</label>
-                  <input
-                    type="number"
-                    value={form.ltvUsd}
-                    onChange={(e) => setForm({ ...form, ltvUsd: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Burn ($K/mo)</label>
-                  <input
-                    type="number"
-                    value={form.monthlyBurnK}
-                    onChange={(e) => setForm({ ...form, monthlyBurnK: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Cash ($M)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={form.cashOnHandM}
-                    onChange={(e) => setForm({ ...form, cashOnHandM: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Claimed TAM ($B)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={form.claimedTamB}
-                    onChange={(e) => setForm({ ...form, claimedTamB: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Retention Model</label>
-                  <select
-                    value={form.retentionModel}
-                    onChange={(e) =>
-                      setForm({ ...form, retentionModel: e.target.value as DealInput['retentionModel'] })
-                    }
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-1.5 text-xs text-[#10211B]"
-                  >
-                    <option value="saas-recurring">SaaS Recurring</option>
-                    <option value="consumable-repeat">Consumable Repeat</option>
-                    <option value="marketplace-habit">Marketplace Habit</option>
-                    <option value="one-off-hardware">One-Off Hardware</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Target Buyers (#)</label>
-                  <input
-                    type="number"
-                    value={form.targetBuyersCount}
-                    onChange={(e) => setForm({ ...form, targetBuyersCount: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Annual ACV ($)</label>
-                  <input
-                    type="number"
-                    value={form.acvUsd}
-                    onChange={(e) => setForm({ ...form, acvUsd: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
-                  />
-                </div>
-                <div className="md:col-span-4">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Founder Claimed Moat</label>
-                  <input
-                    type="text"
-                    value={form.claimedMoat}
-                    onChange={(e) => setForm({ ...form, claimedMoat: e.target.value })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
-                  />
-                </div>
-                <div className="md:col-span-4">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pitch Summary</label>
-                  <input
-                    type="text"
-                    value={form.pitchSummary}
-                    onChange={(e) => setForm({ ...form, pitchSummary: e.target.value })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
-                  />
-                </div>
-              </div>
             </div>
           )}
         </div>
+
+        {/* QUICK MODE (DEFAULT — SUPER CLEAN) */}
+        {intakeMode === 'quick' ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+              <div className="md:col-span-5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                  Startup Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.companyName}
+                  onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                  placeholder="e.g., VeriClaim AI or LedgerPulse"
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="md:col-span-5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                  Live Company URL (SSRF-Safe Grounding)
+                </label>
+                <input
+                  type="text"
+                  value={form.companyUrl}
+                  onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
+                  placeholder="https://company.com"
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                  Stage
+                </label>
+                <select
+                  value={form.stage}
+                  onChange={(e) => setForm({ ...form, stage: e.target.value as FundStage })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                >
+                  {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Raw Pitch / Founder Email Notes (Auto-Populates ARR, Ask, Valuation, Margin, Burn &amp; Claimed TAM)
+              </label>
+              <textarea
+                rows={3}
+                value={quickPitchNotes}
+                onChange={(e) => handleQuickPitchChange(e.target.value)}
+                placeholder='Paste raw founder pitch blurb or intro email, e.g. "Raising $2.5M Seed at $16M pre-money. At $1.85M ARR with 83% gross margin, $115k monthly burn, $2.4M cash, targeting $6.5B TAM..."'
+                className="w-full rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-xs text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none leading-relaxed"
+              />
+            </div>
+
+            {/* Live Auto-Populated Financial Snapshot Bar */}
+            <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+                <span className="text-[10px] uppercase tracking-wider text-[#0F766E] font-bold">
+                  Parsed Assumptions:
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  ARR <strong>{formatMoneyM(form.arrM, fundProfile.currency, 2)}</strong>
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  Ask <strong>{formatMoneyM(form.askAmountM, fundProfile.currency, 1)}</strong>
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  Pre <strong>{formatMoneyM(form.preMoneyValuationM, fundProfile.currency, 1)}</strong>
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  GM <strong>{form.grossMarginPct}%</strong>
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  Burn <strong>${form.monthlyBurnK}K/mo</strong>
+                </span>
+                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                  TAM <strong>{formatTamB(form.claimedTamB, fundProfile.currency)}</strong>
+                </span>
+                {quickParsed && quickParsed.extractedFields.length > 0 && (
+                  <span className="text-[10px] text-[#0F766E]">
+                    ({quickParsed.extractedFields.length} auto-detected)
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowCustomizeAssumptions((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B251F] hover:text-[#B68D40] shrink-0"
+              >
+                {showCustomizeAssumptions ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+                Customize Financial Assumptions
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* FULL FINANCIAL MODEL MODE — CORE IDENTITY ROW */
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <div className="md:col-span-3">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Company Name
+              </label>
+              <input
+                type="text"
+                required
+                value={form.companyName}
+                onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                placeholder="e.g., VeriClaim AI"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-4">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Live Company URL
+              </label>
+              <input
+                type="text"
+                value={form.companyUrl}
+                onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
+                placeholder="https://company.com"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Sector
+              </label>
+              <input
+                type="text"
+                value={form.sector}
+                onChange={(e) => setForm({ ...form, sector: e.target.value })}
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Stage
+              </label>
+              <select
+                value={form.stage}
+                onChange={(e) => setForm({ ...form, stage: e.target.value as FundStage })}
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              >
+                {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Geography
+              </label>
+              <input
+                type="text"
+                value={form.geography}
+                onChange={(e) => setForm({ ...form, geography: e.target.value })}
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Granular Financial Assumptions Grid (Shown always in Full Mode, or on-demand in Quick Mode) */}
+        {(intakeMode === 'full' || showCustomizeAssumptions) && (
+          <div className="border-t border-[#EFECE3] pt-4 space-y-4">
+            {intakeMode === 'quick' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Sector</label>
+                  <input
+                    type="text"
+                    value={form.sector}
+                    onChange={(e) => setForm({ ...form, sector: e.target.value })}
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Geography</label>
+                  <input
+                    type="text"
+                    value={form.geography}
+                    onChange={(e) => setForm({ ...form, geography: e.target.value })}
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Ask ($M)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={form.askAmountM}
+                  onChange={(e) => setForm({ ...form, askAmountM: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pre-Money ($M)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={form.preMoneyValuationM}
+                  onChange={(e) => setForm({ ...form, preMoneyValuationM: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net ARR ($M)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={form.arrM}
+                  onChange={(e) => setForm({ ...form, arrM: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">GMV ($M opt)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={form.gmvM ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, gmvM: e.target.value === '' ? undefined : Number(e.target.value) })
+                  }
+                  placeholder="—"
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Gross Margin %</label>
+                <input
+                  type="number"
+                  step="1"
+                  value={form.grossMarginPct}
+                  onChange={(e) => setForm({ ...form, grossMarginPct: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net Contrib. %</label>
+                <input
+                  type="number"
+                  step="1"
+                  value={form.netContributionMarginPct}
+                  onChange={(e) => setForm({ ...form, netContributionMarginPct: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">CAC ($)</label>
+                <input
+                  type="number"
+                  value={form.cacUsd}
+                  onChange={(e) => setForm({ ...form, cacUsd: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">LTV ($)</label>
+                <input
+                  type="number"
+                  value={form.ltvUsd}
+                  onChange={(e) => setForm({ ...form, ltvUsd: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Burn ($K/mo)</label>
+                <input
+                  type="number"
+                  value={form.monthlyBurnK}
+                  onChange={(e) => setForm({ ...form, monthlyBurnK: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Cash ($M)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={form.cashOnHandM}
+                  onChange={(e) => setForm({ ...form, cashOnHandM: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Claimed TAM ($B)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={form.claimedTamB}
+                  onChange={(e) => setForm({ ...form, claimedTamB: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Retention Model</label>
+                <select
+                  value={form.retentionModel}
+                  onChange={(e) =>
+                    setForm({ ...form, retentionModel: e.target.value as DealInput['retentionModel'] })
+                  }
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-1.5 text-xs text-[#10211B]"
+                >
+                  <option value="saas-recurring">SaaS Recurring</option>
+                  <option value="consumable-repeat">Consumable Repeat</option>
+                  <option value="marketplace-habit">Marketplace Habit</option>
+                  <option value="one-off-hardware">One-Off Hardware</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-2">
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Target Buyers (#)</label>
+                <input
+                  type="number"
+                  value={form.targetBuyersCount}
+                  onChange={(e) => setForm({ ...form, targetBuyersCount: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Annual ACV ($)</label>
+                <input
+                  type="number"
+                  value={form.acvUsd}
+                  onChange={(e) => setForm({ ...form, acvUsd: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                />
+              </div>
+              <div className="md:col-span-4">
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Founder Claimed Moat</label>
+                <input
+                  type="text"
+                  value={form.claimedMoat}
+                  onChange={(e) => setForm({ ...form, claimedMoat: e.target.value })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                />
+              </div>
+              <div className="md:col-span-4">
+                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pitch Summary</label>
+                <input
+                  type="text"
+                  value={form.pitchSummary}
+                  onChange={(e) => {
+                    setForm({ ...form, pitchSummary: e.target.value });
+                    setQuickPitchNotes(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EFECE3]">
           <div className="text-xs text-[#475852] flex flex-wrap items-center gap-2">
@@ -882,35 +1133,61 @@ export function IcDiligenceView({
               </div>
             </div>
 
-            {/* Killer Closed-Loop CTA + Export Ribbon */}
-            <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#EAE4D7] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={alreadyCommitted}
-                  onClick={() => onCommitToPortfolio(activeResult)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold shadow-sm transition-all ${
-                    alreadyCommitted
-                      ? 'bg-[#EBF7F5] border border-[#99D5CE] text-[#0F766E] cursor-default'
-                      : 'bg-[#B68D40] hover:bg-[#A07A33] text-white'
-                  }`}
-                >
-                  {alreadyCommitted ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      Committed to Portfolio Ledger ✓
-                    </>
-                  ) : (
-                    <>
-                      <Award className="w-4 h-4" />
-                      Commit Check &amp; Onboard to Portfolio ({formatMoneyM(activeResult.proposedBaseline.checkSizeM, fundProfile.currency, 1)})
-                    </>
-                  )}
-                </button>
-                <span className="text-[11px] text-[#6B7A74] hidden xl:inline">
-                  Locks UnderwritingBaseline, deducts fund cash &amp; enables live thesis-drift tracking
-                </span>
-              </div>
+            {/* Live Partner IC Voting & Decision Ledger right above Commit Check CTA */}
+            {(() => {
+              const dealVoteKey = normalizeDealVoteKey(activeResult.deal.companyName);
+              const dealVotes = icVotesByDeal[dealVoteKey] || [];
+              const quorumReq = Math.min(
+                Math.max(1, teamRoster.length),
+                Math.max(1, firmIdentity.icQuorumRequired || 2)
+              );
+              const strongYesVotes = dealVotes.filter((v) => v.vote === 'STRONG_YES').length;
+              const quorumMet = strongYesVotes >= quorumReq;
+
+              return (
+                <>
+                  <PartnerIcVotingCard
+                    dealKey={dealVoteKey}
+                    companyName={activeResult.deal.companyName}
+                    teamRoster={teamRoster}
+                    firmIdentity={firmIdentity}
+                    votes={dealVotes}
+                    onCastVote={onCastIcVote}
+                    onClearVote={onClearIcVote}
+                  />
+
+                  {/* Killer Closed-Loop CTA + Export Ribbon */}
+                  <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#EAE4D7] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={alreadyCommitted}
+                        onClick={() => onCommitToPortfolio(activeResult)}
+                        className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold shadow-sm transition-all ${
+                          alreadyCommitted
+                            ? 'bg-[#EBF7F5] border border-[#99D5CE] text-[#0F766E] cursor-default'
+                            : quorumMet
+                            ? 'bg-[#0F766E] hover:bg-[#0B5D56] text-white'
+                            : 'bg-[#B68D40] hover:bg-[#A07A33] text-white'
+                        }`}
+                      >
+                        {alreadyCommitted ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            Committed to Portfolio Ledger ✓
+                          </>
+                        ) : (
+                          <>
+                            <Award className="w-4 h-4" />
+                            {quorumMet ? 'Quorum Met · ' : ''}Commit Check &amp; Onboard to Portfolio (
+                            {formatMoneyM(activeResult.proposedBaseline.checkSizeM, fundProfile.currency, 1)})
+                          </>
+                        )}
+                      </button>
+                      <span className="text-[11px] text-[#6B7A74] hidden xl:inline">
+                        Locks UnderwritingBaseline, assigns Partner Lead &amp; enables live thesis-drift tracking
+                      </span>
+                    </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -976,6 +1253,9 @@ export function IcDiligenceView({
                 </button>
               </div>
             </div>
+                </>
+              );
+            })()}
 
             {/* Warning & Live Portfolio Precedent Banners */}
             {(activeResult.unitEconomics.aggregatorTrapDetected ||

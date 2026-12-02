@@ -13,11 +13,13 @@ import {
   Loader2,
   Mail,
   PhoneCall,
+  Plus,
   Sliders,
   Sparkles,
   Trash2,
   TrendingUp,
   Upload,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { animateStaggerEntrance } from '@/lib/gsap';
@@ -28,7 +30,9 @@ import type {
   PortfolioAnalysisResult,
   PortfolioCompany,
   ReserveRecommendation,
+  TeamMember,
 } from '@/lib/vc/types';
+import { AddPortfolioCompanyModal } from './AddPortfolioCompanyModal';
 import {
   copyToClipboard,
   downloadTextFile,
@@ -43,6 +47,7 @@ import { PortfolioQuadrantChart, ReserveTvpiSimulatorChart } from './VcCharts';
 
 interface PortfolioReserveViewProps {
   fundProfile: FundProfile;
+  teamRoster: TeamMember[];
   portfolio: PortfolioCompany[];
   analysis: PortfolioAnalysisResult | null;
   loading: boolean;
@@ -52,6 +57,8 @@ interface PortfolioReserveViewProps {
   openUpdateDrawerToken: number;
   onChangeWinnerWeight: (weight: number) => void;
   onSelectCompany: (companyId: string) => void;
+  onAddPortfolioCompany: (company: PortfolioCompany) => void;
+  onAssignPartnerLead: (companyId: string, partnerId: string) => void;
   onIngestFounderUpdate: (companyId: string, rawEmailText: string) => Promise<void>;
   onImportPortfolioCompanies: (companies: PortfolioCompany[]) => void;
   onRemoveCompany: (companyId: string) => void;
@@ -99,6 +106,7 @@ const HEALTH_BADGE: Record<CompanyHealthAssessment['healthStatus'], { label: str
 
 export function PortfolioReserveView({
   fundProfile,
+  teamRoster,
   portfolio,
   analysis,
   loading,
@@ -108,6 +116,8 @@ export function PortfolioReserveView({
   openUpdateDrawerToken,
   onChangeWinnerWeight,
   onSelectCompany,
+  onAddPortfolioCompany,
+  onAssignPartnerLead,
   onIngestFounderUpdate,
   onImportPortfolioCompanies,
   onRemoveCompany,
@@ -117,6 +127,7 @@ export function PortfolioReserveView({
   const containerRef = useRef<HTMLDivElement>(null);
   const csvFileRef = useRef<HTMLInputElement>(null);
 
+  const [showAddCompanyModal, setShowAddCompanyModal] = useState(false);
   const [showEmailDrawer, setShowEmailDrawer] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
   const [emailCompanyId, setEmailCompanyId] = useState(portfolio[0]?.id || '');
@@ -236,6 +247,15 @@ export function PortfolioReserveView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAddCompanyModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B68D40] hover:bg-[#A07A33] text-white px-3.5 py-2 text-xs font-bold shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Portfolio Company
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -721,111 +741,168 @@ export function PortfolioReserveView({
         </div>
 
         <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
-              <tr>
-                <th className="px-4 py-3">Company</th>
-                <th className="px-3 py-3">Health</th>
-                <th className="px-3 py-3 text-right">ARR</th>
-                <th className="px-3 py-3 text-right">Runway</th>
-                <th className="px-3 py-3 text-right">Burn Mult.</th>
-                <th className="px-3 py-3 text-right">Drift Score</th>
-                <th className="px-3 py-3">Follow-On Call</th>
-                <th className="px-3 py-3 text-right">Rec. Check</th>
-                <th className="px-4 py-3 text-right">Proj. MOIC</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#EFECE3]">
-              {sortedAssessments.map((a) => {
-                const comp = portfolio.find((c) => c.id === a.companyId);
-                const isSelected = a.companyId === activeCompanyId;
-                const hBadge = HEALTH_BADGE[a.healthStatus];
-                const rBadge = RECOMMENDATION_BADGE[a.recommendation];
-                return (
-                  <tr
-                    key={a.companyId}
-                    onClick={() => onSelectCompany(a.companyId)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-[#FBF6EA]/80' : 'bg-white hover:bg-[#FAF8F3]'
-                    }`}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-1.5 h-6 rounded-full ${
-                            isSelected ? 'bg-[#B68D40]' : 'bg-transparent'
-                          }`}
-                        />
-                        <div>
-                          <div className="font-semibold text-[#10211B] flex items-center gap-1.5">
-                            {a.companyName}
-                            {comp?.source === 'ic-committed' && (
-                              <span className="rounded bg-[#0B251F] text-[#D4AF37] px-1.5 py-0.5 text-[9px] font-mono uppercase">
-                                IC Committed
-                              </span>
-                            )}
+          {portfolio.length === 0 ? (
+            <div className="p-8 text-center space-y-3 bg-[#FAF8F3]">
+              <p className="font-serif text-lg font-semibold text-[#10211B]">
+                No portfolio companies in {fundProfile.fundName} yet.
+              </p>
+              <p className="text-xs text-[#475852] max-w-md mx-auto">
+                Add your first portfolio holding in 15 seconds, upload a Carta CSV, or commit a deal directly from IC
+                Diligence.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAddCompanyModal(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  Add First Portfolio Company
+                </button>
+                <button
+                  type="button"
+                  onClick={onNavigateToIc}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white px-4 py-2 text-xs font-semibold text-[#10211B]"
+                >
+                  Screen &amp; Commit from IC Desk
+                </button>
+              </div>
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
+                <tr>
+                  <th className="px-4 py-3">Company</th>
+                  <th className="px-3 py-3">Partner Lead</th>
+                  <th className="px-3 py-3">Health</th>
+                  <th className="px-3 py-3 text-right">ARR</th>
+                  <th className="px-3 py-3 text-right">Runway</th>
+                  <th className="px-3 py-3 text-right">Burn Mult.</th>
+                  <th className="px-3 py-3 text-right">Drift Score</th>
+                  <th className="px-3 py-3">Follow-On Call</th>
+                  <th className="px-3 py-3 text-right">Rec. Check</th>
+                  <th className="px-4 py-3 text-right">Proj. MOIC</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE3]">
+                {sortedAssessments.map((a) => {
+                  const comp = portfolio.find((c) => c.id === a.companyId);
+                  const leadMember =
+                    teamRoster.find((m) => m.id === comp?.partnerLeadId) ||
+                    teamRoster.find((m) => m.name === comp?.partnerLeadName);
+                  const leadLabel = leadMember?.name || comp?.partnerLeadName || 'Unassigned';
+                  const leadInitials =
+                    leadMember?.initials ||
+                    (comp?.partnerLeadName
+                      ? comp.partnerLeadName
+                          .split(/\s+/)
+                          .map((p) => p[0])
+                          .join('')
+                          .slice(0, 2)
+                          .toUpperCase()
+                      : '—');
+                  const isSelected = a.companyId === activeCompanyId;
+                  const hBadge = HEALTH_BADGE[a.healthStatus];
+                  const rBadge = RECOMMENDATION_BADGE[a.recommendation];
+                  return (
+                    <tr
+                      key={a.companyId}
+                      onClick={() => onSelectCompany(a.companyId)}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected ? 'bg-[#FBF6EA]/80' : 'bg-white hover:bg-[#FAF8F3]'
+                      }`}
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-1.5 h-6 rounded-full ${
+                              isSelected ? 'bg-[#B68D40]' : 'bg-transparent'
+                            }`}
+                          />
+                          <div>
+                            <div className="font-semibold text-[#10211B] flex items-center gap-1.5">
+                              {a.companyName}
+                              {comp?.source === 'ic-committed' && (
+                                <span className="rounded bg-[#0B251F] text-[#D4AF37] px-1.5 py-0.5 text-[9px] font-mono uppercase">
+                                  IC Committed
+                                </span>
+                              )}
+                              {comp?.source === 'manual' && (
+                                <span className="rounded bg-[#FBF6EA] border border-[#E5D2A3] text-[#8E6923] px-1.5 py-0.5 text-[9px] font-mono uppercase">
+                                  Direct Add
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#6B7A74]">{a.sector}</div>
                           </div>
-                          <div className="text-[11px] text-[#6B7A74]">{a.sector}</div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${hBadge.cls}`}>
-                        {hBadge.label}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#10211B]">
-                      <div>{formatMoneyM(a.arrM, fundProfile.currency, 2)}</div>
-                      <div className="text-[10px] text-[#6B7A74]">{a.annualizedGrowthPct.toFixed(0)}%/yr</div>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <div
-                        className={`font-semibold ${
-                          a.runwayMonths < 9
-                            ? 'text-[#B91C1C]'
-                            : a.runwayMonths < 14
-                            ? 'text-[#9A6B16]'
-                            : 'text-[#0F766E]'
-                        }`}
-                      >
-                        {a.runwayMonths.toFixed(1)} mo
-                      </div>
-                      <div className="text-[10px] text-[#6B7A74]">{a.cashOutDate}</div>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#10211B]">
-                      {a.burnMultiple.toFixed(2)}x
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums">
-                      <span
-                        className={`font-bold ${
-                          a.thesisDriftScore >= 60
-                            ? 'text-[#B91C1C]'
-                            : a.thesisDriftScore >= 30
-                            ? 'text-[#9A6B16]'
-                            : 'text-[#0F766E]'
-                        }`}
-                      >
-                        {a.thesisDriftScore}/100
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-mono font-semibold ${rBadge.cls}`}>
-                        {rBadge.label}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#0B251F]">
-                      {a.recommendedFollowOnM > 0
-                        ? formatMoneyM(a.recommendedFollowOnM, fundProfile.currency, 1)
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#0F766E]">
-                      {formatMoic(a.projectedExitMoic)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="w-6 h-6 rounded-full bg-[#0B251F] text-[#E5D2A3] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                            {leadInitials}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#10211B]">{leadLabel}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${hBadge.cls}`}>
+                          {hBadge.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#10211B]">
+                        <div>{formatMoneyM(a.arrM, fundProfile.currency, 2)}</div>
+                        <div className="text-[10px] text-[#6B7A74]">{a.annualizedGrowthPct.toFixed(0)}%/yr</div>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                        <div
+                          className={`font-semibold ${
+                            a.runwayMonths < 9
+                              ? 'text-[#B91C1C]'
+                              : a.runwayMonths < 14
+                              ? 'text-[#9A6B16]'
+                              : 'text-[#0F766E]'
+                          }`}
+                        >
+                          {a.runwayMonths.toFixed(1)} mo
+                        </div>
+                        <div className="text-[10px] text-[#6B7A74]">{a.cashOutDate}</div>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#10211B]">
+                        {a.burnMultiple.toFixed(2)}x
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums">
+                        <span
+                          className={`font-bold ${
+                            a.thesisDriftScore >= 60
+                              ? 'text-[#B91C1C]'
+                              : a.thesisDriftScore >= 30
+                              ? 'text-[#9A6B16]'
+                              : 'text-[#0F766E]'
+                          }`}
+                        >
+                          {a.thesisDriftScore}/100
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-mono font-semibold ${rBadge.cls}`}>
+                          {rBadge.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#0B251F]">
+                        {a.recommendedFollowOnM > 0
+                          ? formatMoneyM(a.recommendedFollowOnM, fundProfile.currency, 1)
+                          : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#0F766E]">
+                        {formatMoic(a.projectedExitMoic)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
 
@@ -863,7 +940,25 @@ export function PortfolioReserveView({
               </h3>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1">
+                <UserCheck className="w-3.5 h-3.5 text-[#B68D40]" />
+                <span className="text-[10px] font-mono uppercase text-[#6B7A74]">Lead:</span>
+                <select
+                  value={activeCompany.partnerLeadId || ''}
+                  onChange={(e) => onAssignPartnerLead(activeCompany.id, e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-[#10211B] focus:outline-none cursor-pointer"
+                  aria-label="Assign Partner Lead"
+                >
+                  <option value="">Unassigned</option>
+                  {teamRoster.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1051,6 +1146,14 @@ export function PortfolioReserveView({
           </div>
         </section>
       )}
+
+      <AddPortfolioCompanyModal
+        open={showAddCompanyModal}
+        fundProfile={fundProfile}
+        teamRoster={teamRoster}
+        onClose={() => setShowAddCompanyModal(false)}
+        onAddCompany={onAddPortfolioCompany}
+      />
     </div>
   );
 }

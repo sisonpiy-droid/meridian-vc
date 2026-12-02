@@ -33,10 +33,9 @@ export async function POST(req: Request) {
         : DEFAULT_FUND_PROFILE.negativeThesis,
     };
 
-    const companies: PortfolioCompany[] =
-      Array.isArray(body.companies) && body.companies.length > 0
-        ? body.companies
-        : SEEDED_PORTFOLIO;
+    const companies: PortfolioCompany[] = Array.isArray(body.companies)
+      ? body.companies
+      : SEEDED_PORTFOLIO;
 
     let updatedCompany: PortfolioCompany | undefined;
     if (body.rawUpdateEmail && body.rawUpdateEmail.trim().length > 0) {

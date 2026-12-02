@@ -5,38 +5,49 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Command,
   Cpu,
   GitCompareArrows,
   Info,
+  Layers,
   Menu,
+  Plus,
   Settings,
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Users,
   Webhook,
   X,
 } from 'lucide-react';
 import {
-  DEFAULT_FUND_PROFILE,
+  buildDefaultFundWorkspaces,
+  DEFAULT_FIRM_IDENTITY,
+  DEFAULT_TEAM_ROSTER,
   DEFAULT_WEBHOOK_CONFIG,
-  SEEDED_PORTFOLIO,
 } from '@/lib/vc/presets';
 import {
-  loadDiligenceHistory,
-  loadFundProfile,
+  loadActiveWorkspaceId,
+  loadFirmIdentity,
+  loadFundWorkspaces,
   loadHasWorked,
-  loadPortfolio,
+  loadOnboardingMeta,
   loadSessionLlmConfig,
+  loadTeamRoster,
   loadWebhookConfig,
   loadWebhookLogs,
+  normalizeDealVoteKey,
   resetAllWorkspaceData,
-  saveDiligenceHistory,
-  saveFundProfile,
+  saveActiveWorkspaceId,
+  saveFirmIdentity,
+  saveFundWorkspaces,
   saveHasWorked,
-  savePortfolio,
+  saveOnboardingMeta,
   saveSessionLlmConfig,
+  saveTeamRoster,
   saveWebhookConfig,
   saveWebhookLogs,
 } from '@/lib/storage';
@@ -44,15 +55,21 @@ import type {
   DealInput,
   DiligenceResult,
   EvalReport,
+  FirmIdentity,
   FundProfile,
+  FundWorkspace,
   LlmConfig,
+  OnboardingProgressMeta,
+  PartnerIcVote,
   PortfolioAnalysisResult,
   PortfolioCompany,
+  TeamMember,
   WebhookConfig,
   WebhookDeliveryLog,
 } from '@/lib/vc/types';
 import { ArchitectureView } from './ArchitectureView';
 import { CommandPalette } from './CommandPalette';
+import { CreateFundModal } from './CreateFundModal';
 import { formatMoneyM } from './formatters';
 import { HowToUseView } from './HowToUseView';
 import { IcDiligenceView } from './IcDiligenceView';
@@ -60,7 +77,7 @@ import { IntegrationsView } from './IntegrationsView';
 import type { WorkspaceView } from './navTypes';
 import { PortfolioReserveView } from './PortfolioReserveView';
 import { ResearchEvalsView } from './ResearchEvalsView';
-import { SettingsView } from './SettingsView';
+import { type SettingsSubTab, SettingsView } from './SettingsView';
 
 interface MeridianAppProps {
   evalReport: EvalReport;
@@ -78,23 +95,32 @@ const NAV_ITEMS: Array<{
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'guide', label: 'Home', shortLabel: 'Home', icon: BookOpen },
+  { id: 'guide', label: 'How to Use', shortLabel: 'How to Use', icon: BookOpen },
   { id: 'ic', label: 'IC Diligence', shortLabel: 'IC Diligence', icon: ShieldCheck },
   { id: 'portfolio', label: 'Portfolio & Reserves', shortLabel: 'Portfolio', icon: Briefcase },
   { id: 'integrations', label: 'Integrations', shortLabel: 'Integrations', icon: Webhook },
-  { id: 'evals', label: 'Research & Evals', shortLabel: 'Evals', icon: BarChart3 },
+  { id: 'evals', label: 'AI Trust & Evals', shortLabel: 'AI Evals', icon: BarChart3 },
   { id: 'architecture', label: 'Architecture', shortLabel: 'Arch', icon: Cpu },
-  { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
+  { id: 'settings', label: 'Settings & Team', shortLabel: 'Settings', icon: Settings },
 ];
 
 export function MeridianApp({ evalReport }: MeridianAppProps) {
+  const initialDefaults = useMemo(() => buildDefaultFundWorkspaces(), []);
+
   const [hydrated, setHydrated] = useState(false);
   const [activeView, setActiveView] = useState<WorkspaceView>('guide');
   const [hasWorked, setHasWorked] = useState(false);
+  const [onboardingMeta, setOnboardingMeta] = useState<OnboardingProgressMeta>({
+    brandedFund: false,
+    invitedTeamOrSlack: false,
+  });
 
-  const [fundProfile, setFundProfile] = useState<FundProfile>(DEFAULT_FUND_PROFILE);
-  const [portfolio, setPortfolio] = useState<PortfolioCompany[]>(SEEDED_PORTFOLIO);
-  const [diligenceHistory, setDiligenceHistory] = useState<DiligenceResult[]>([]);
+  // Multi-Fund SaaS State
+  const [workspaces, setWorkspaces] = useState<FundWorkspace[]>(initialDefaults);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(initialDefaults[0].id);
+  const [firmIdentity, setFirmIdentity] = useState<FirmIdentity>(DEFAULT_FIRM_IDENTITY);
+  const [teamRoster, setTeamRoster] = useState<TeamMember[]>(DEFAULT_TEAM_ROSTER);
+
   const [activeDiligence, setActiveDiligence] = useState<DiligenceResult | null>(null);
   const [pendingDealInput, setPendingDealInput] = useState<DealInput | null>(null);
 
@@ -104,7 +130,6 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const [portfolioAnalysis, setPortfolioAnalysis] = useState<PortfolioAnalysisResult | null>(null);
   const [portfolioLoading, setPortfolioLoading] = useState(false);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
-  const [winnerWeightPct, setWinnerWeightPct] = useState(75);
   const [selectedPortfolioCompanyId, setSelectedPortfolioCompanyId] = useState<string | null>(null);
   const [openUpdateDrawerToken, setOpenUpdateDrawerToken] = useState(0);
 
@@ -112,10 +137,27 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const [webhookLogs, setWebhookLogs] = useState<WebhookDeliveryLog[]>([]);
   const [llmConfig, setLlmConfig] = useState<LlmConfig>({ provider: 'local', apiKey: '', model: '' });
 
+  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('fund');
+  const [fundDropdownOpen, setFundDropdownOpen] = useState(false);
+  const [createFundOpen, setCreateFundOpen] = useState(false);
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fundDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Derived active workspace slices
+  const activeWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0],
+    [workspaces, activeWorkspaceId]
+  );
+
+  const fundProfile = activeWorkspace.fundProfile;
+  const portfolio = activeWorkspace.portfolio;
+  const diligenceHistory = activeWorkspace.diligenceHistory;
+  const icVotes = activeWorkspace.icVotes;
+  const winnerWeightPct = activeWorkspace.winnerWeightPct;
 
   const notify = useCallback((message: string, tone: 'success' | 'info' | 'warn' = 'info') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -128,29 +170,72 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     saveHasWorked(true);
   }, []);
 
-  // Hydrate persisted workspace from localStorage / sessionStorage
+  const markOnboardingFlag = useCallback((patch: Partial<OnboardingProgressMeta>) => {
+    setOnboardingMeta((prev) => {
+      const next = { ...prev, ...patch };
+      saveOnboardingMeta(next);
+      return next;
+    });
+  }, []);
+
+  const updateActiveWorkspace = useCallback(
+    (updater: (ws: FundWorkspace) => FundWorkspace) => {
+      setWorkspaces((prev) => {
+        const next = prev.map((ws) => (ws.id === activeWorkspaceId ? updater(ws) : ws));
+        saveFundWorkspaces(next);
+        return next;
+      });
+    },
+    [activeWorkspaceId]
+  );
+
+  // Hydrate persisted multi-fund workspace from localStorage / sessionStorage
   useEffect(() => {
     const worked = loadHasWorked();
-    const fp = loadFundProfile();
-    const port = loadPortfolio();
-    const hist = loadDiligenceHistory();
+    const loadedWorkspaces = loadFundWorkspaces();
+    const loadedActiveId = loadActiveWorkspaceId(loadedWorkspaces);
+    const loadedFirm = loadFirmIdentity();
+    const loadedTeam = loadTeamRoster();
+    const loadedMeta = loadOnboardingMeta();
     const whCfg = loadWebhookConfig();
     const whLogs = loadWebhookLogs();
     const llm = loadSessionLlmConfig();
 
+    const activeWs = loadedWorkspaces.find((w) => w.id === loadedActiveId) || loadedWorkspaces[0];
+
     setHasWorked(worked);
-    // Strict Default Home Page logic: stay on 'guide' until user actually works on something;
-    // returning activated users open directly to 'ic'.
     setActiveView(worked ? 'ic' : 'guide');
-    setFundProfile(fp);
-    setPortfolio(port);
-    setDiligenceHistory(hist);
-    setActiveDiligence(hist[0] || null);
+    setWorkspaces(loadedWorkspaces);
+    setActiveWorkspaceId(activeWs.id);
+    setFirmIdentity(loadedFirm);
+    setTeamRoster(loadedTeam);
+    setOnboardingMeta(loadedMeta);
+    setActiveDiligence(activeWs.diligenceHistory[0] || null);
+    setSelectedPortfolioCompanyId(activeWs.portfolio[0]?.id || null);
     setWebhookConfig(whCfg);
     setWebhookLogs(whLogs);
     setLlmConfig(llm);
     setHydrated(true);
   }, []);
+
+  // Close fund dropdown on click outside / Escape
+  useEffect(() => {
+    if (!fundDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (fundDropdownRef.current && !fundDropdownRef.current.contains(e.target as Node)) {
+        setFundDropdownOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFundDropdownOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fundDropdownOpen]);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -208,7 +293,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     []
   );
 
-  // Debounced auto-refresh of portfolio analysis whenever fund, portfolio, or winner slider changes
+  // Debounced auto-refresh of portfolio analysis whenever active fund, portfolio, or winner slider changes
   useEffect(() => {
     if (!hydrated) return;
     const t = setTimeout(() => {
@@ -220,7 +305,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       });
     }, 120);
     return () => clearTimeout(t);
-  }, [hydrated, fundProfile, portfolio, winnerWeightPct, llmConfig, fetchPortfolioAnalysis]);
+  }, [hydrated, activeWorkspaceId, fundProfile, portfolio, winnerWeightPct, llmConfig, fetchPortfolioAnalysis]);
 
   const activePortfolioLessons = useMemo(
     () => portfolioAnalysis?.activePortfolioLessons || [],
@@ -233,6 +318,99 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     }
     return Number(((fundProfile.fundSizeM * fundProfile.reserveRatioPct) / 100).toFixed(1));
   }, [portfolioAnalysis, fundProfile.fundSizeM, fundProfile.reserveRatioPct]);
+
+  const checklistStatus = useMemo(
+    () => ({
+      brandedFund:
+        onboardingMeta.brandedFund ||
+        workspaces.length > 2 ||
+        firmIdentity.firmName !== DEFAULT_FIRM_IDENTITY.firmName ||
+        firmIdentity.monogram !== DEFAULT_FIRM_IDENTITY.monogram,
+      ranFirstWork: hasWorked || workspaces.some((w) => w.diligenceHistory.length > 0),
+      teamOrSlackReady:
+        onboardingMeta.invitedTeamOrSlack ||
+        teamRoster.length !== DEFAULT_TEAM_ROSTER.length ||
+        webhookLogs.length > 0 ||
+        webhookConfig.url !== DEFAULT_WEBHOOK_CONFIG.url,
+    }),
+    [
+      onboardingMeta,
+      workspaces,
+      firmIdentity,
+      hasWorked,
+      teamRoster.length,
+      webhookLogs.length,
+      webhookConfig.url,
+    ]
+  );
+
+  // Switch Fund Workspace cleanly
+  const handleSwitchWorkspace = useCallback(
+    (workspaceId: string) => {
+      const target = workspaces.find((w) => w.id === workspaceId);
+      if (!target) return;
+      setActiveWorkspaceId(target.id);
+      saveActiveWorkspaceId(target.id);
+      setActiveDiligence(target.diligenceHistory[0] || null);
+      setSelectedPortfolioCompanyId(target.portfolio[0]?.id || null);
+      setFundDropdownOpen(false);
+      notify(
+        `Switched active fund to ${target.fundProfile.fundName} (${formatMoneyM(
+          target.fundProfile.fundSizeM,
+          target.fundProfile.currency,
+          0
+        )} · ${target.portfolio.length} holdings).`,
+        'info'
+      );
+    },
+    [workspaces, notify]
+  );
+
+  const handleCreateFund = useCallback(
+    (newWorkspace: FundWorkspace) => {
+      markOnboardingFlag({ brandedFund: true });
+      setWorkspaces((prev) => {
+        const next = [newWorkspace, ...prev];
+        saveFundWorkspaces(next);
+        return next;
+      });
+      setActiveWorkspaceId(newWorkspace.id);
+      saveActiveWorkspaceId(newWorkspace.id);
+      setActiveDiligence(null);
+      setSelectedPortfolioCompanyId(newWorkspace.portfolio[0]?.id || null);
+      notify(
+        `Created isolated workspace "${newWorkspace.fundProfile.fundName}" (${formatMoneyM(
+          newWorkspace.fundProfile.fundSizeM,
+          newWorkspace.fundProfile.currency,
+          0
+        )}).`,
+        'success'
+      );
+    },
+    [markOnboardingFlag, notify]
+  );
+
+  const handleDeleteWorkspace = useCallback(
+    (workspaceId: string) => {
+      if (workspaces.length <= 1) {
+        notify('At least one active fund workspace is required.', 'warn');
+        return;
+      }
+      const target = workspaces.find((w) => w.id === workspaceId);
+      const remaining = workspaces.filter((w) => w.id !== workspaceId);
+      setWorkspaces(remaining);
+      saveFundWorkspaces(remaining);
+
+      if (activeWorkspaceId === workspaceId && remaining[0]) {
+        setActiveWorkspaceId(remaining[0].id);
+        saveActiveWorkspaceId(remaining[0].id);
+        setActiveDiligence(remaining[0].diligenceHistory[0] || null);
+        setSelectedPortfolioCompanyId(remaining[0].portfolio[0]?.id || null);
+      }
+      notify(`Removed fund workspace "${target?.fundProfile.fundName || 'Fund'}".`, 'info');
+    },
+    [workspaces, activeWorkspaceId, notify]
+  );
 
   // Run single IC Diligence via POST /api/diligence
   const handleRunDiligence = useCallback(
@@ -257,11 +435,13 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         }
         const result = (await res.json()) as DiligenceResult;
         setActiveDiligence(result);
-        setDiligenceHistory((prev) => {
-          const next = [result, ...prev.filter((r) => r.runId !== result.runId)].slice(0, 20);
-          saveDiligenceHistory(next);
-          return next;
-        });
+        updateActiveWorkspace((ws) => ({
+          ...ws,
+          diligenceHistory: [
+            result,
+            ...ws.diligenceHistory.filter((r) => r.runId !== result.runId),
+          ].slice(0, 20),
+        }));
         notify(
           `IC Dossier ready: ${result.deal.companyName} (${result.scores.compositeScore}/100 · ${result.icDecision.replace(/_/g, ' ')})`,
           'success'
@@ -276,7 +456,49 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         setDiligenceRunning(false);
       }
     },
-    [fundProfile, activePortfolioLessons, llmConfig, markActivated, notify]
+    [fundProfile, activePortfolioLessons, llmConfig, markActivated, updateActiveWorkspace, notify]
+  );
+
+  // Partner IC Voting handlers (persisted per deal per fund workspace)
+  const handleCastIcVote = useCallback(
+    (dealKey: string, vote: PartnerIcVote) => {
+      markActivated();
+      updateActiveWorkspace((ws) => {
+        const existing = ws.icVotes[dealKey] || [];
+        const updated = [
+          ...existing.filter((v) => v.partnerId !== vote.partnerId),
+          vote,
+        ];
+        return {
+          ...ws,
+          icVotes: {
+            ...ws.icVotes,
+            [dealKey]: updated,
+          },
+        };
+      });
+      notify(
+        `${vote.partnerName} voted ${vote.vote.replace(/_/g, ' ')} on IC Ledger.`,
+        vote.vote === 'STRONG_YES' ? 'success' : vote.vote === 'PASS' ? 'warn' : 'info'
+      );
+    },
+    [markActivated, updateActiveWorkspace, notify]
+  );
+
+  const handleClearIcVote = useCallback(
+    (dealKey: string, partnerId: string) => {
+      updateActiveWorkspace((ws) => {
+        const existing = ws.icVotes[dealKey] || [];
+        return {
+          ...ws,
+          icVotes: {
+            ...ws.icVotes,
+            [dealKey]: existing.filter((v) => v.partnerId !== partnerId),
+          },
+        };
+      });
+    },
+    [updateActiveWorkspace]
   );
 
   // Killer Closed-Loop CTA: Commit Check & Onboard to Portfolio
@@ -287,6 +509,13 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       const deal = result.deal;
       const newId = `port-ic-${Date.now()}`;
       const mrrK = Math.max(10, Math.round((deal.arrM * 1000) / 12));
+
+      // Auto-assign Partner Lead from first Strong Yes voter or Managing Partner
+      const dealKey = normalizeDealVoteKey(deal.companyName);
+      const votes = icVotes[dealKey] || [];
+      const championVote = votes.find((v) => v.vote === 'STRONG_YES');
+      const assignedLead =
+        teamRoster.find((m) => m.id === championVote?.partnerId) || teamRoster[0];
 
       const onboarded: PortfolioCompany = {
         id: newId,
@@ -303,41 +532,49 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         netContributionMarginPct: deal.netContributionMarginPct,
         monthlyBurnK: deal.monthlyBurnK,
         cashOnHandM: Number((deal.cashOnHandM + base.checkSizeM).toFixed(2)),
-        nrrPct: deal.retentionModel === 'saas-recurring' ? 122 : deal.retentionModel === 'consumable-repeat' ? 112 : 102,
+        nrrPct:
+          deal.retentionModel === 'saas-recurring'
+            ? 122
+            : deal.retentionModel === 'consumable-repeat'
+            ? 112
+            : 102,
         headcount: Math.max(8, Math.round(deal.monthlyBurnK / 8)),
+        partnerLeadId: assignedLead?.id,
+        partnerLeadName: assignedLead?.name,
         latestUpdateText: `IC Committed (${new Date().toISOString().slice(0, 10)}): Check ${formatMoneyM(
           base.checkSizeM,
           fundProfile.currency,
           1
         )} at ${formatMoneyM(deal.preMoneyValuationM, fundProfile.currency, 1)} pre-money (${base.entryOwnershipPct.toFixed(
           1
-        )}% ownership). Baseline locked: GM ${base.targetGrossMarginPct}%, Net CM ${
-          base.targetNetContributionPct
-        }%, Burn Multiple <= ${base.targetBurnMultiple}x.`,
+        )}% ownership). Lead: ${assignedLead?.name || 'IC'}. Baseline locked: GM ${
+          base.targetGrossMarginPct
+        }%, Net CM ${base.targetNetContributionPct}%, Burn Multiple <= ${base.targetBurnMultiple}x.`,
         lastUpdatedAt: new Date().toISOString(),
         source: 'ic-committed',
         underwriting: base,
       };
 
-      const nextPortfolio = [onboarded, ...portfolio];
-      const nextFund: FundProfile = {
-        ...fundProfile,
-        deployedCapitalM: Number((fundProfile.deployedCapitalM + base.checkSizeM).toFixed(2)),
-      };
+      updateActiveWorkspace((ws) => ({
+        ...ws,
+        portfolio: [onboarded, ...ws.portfolio],
+        fundProfile: {
+          ...ws.fundProfile,
+          deployedCapitalM: Number((ws.fundProfile.deployedCapitalM + base.checkSizeM).toFixed(2)),
+        },
+      }));
 
-      setPortfolio(nextPortfolio);
-      savePortfolio(nextPortfolio);
-      setFundProfile(nextFund);
-      saveFundProfile(nextFund);
       setSelectedPortfolioCompanyId(newId);
       setActiveView('portfolio');
 
       notify(
-        `Committed ${formatMoneyM(base.checkSizeM, fundProfile.currency, 1)} to ${deal.companyName} — UnderwritingBaseline locked & onboarded to Portfolio!`,
+        `Committed ${formatMoneyM(base.checkSizeM, fundProfile.currency, 1)} to ${deal.companyName} (Lead: ${
+          assignedLead?.name || 'Partner'
+        }) — UnderwritingBaseline locked!`,
         'success'
       );
     },
-    [portfolio, fundProfile, markActivated, notify]
+    [icVotes, teamRoster, fundProfile.currency, markActivated, updateActiveWorkspace, notify]
   );
 
   // Ingest Messy Founder Update Email
@@ -355,9 +592,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
       if (res?.updatedCompany) {
         const updated = res.updatedCompany;
-        const nextPortfolio = portfolio.map((c) => (c.id === updated.id ? updated : c));
-        setPortfolio(nextPortfolio);
-        savePortfolio(nextPortfolio);
+        updateActiveWorkspace((ws) => ({
+          ...ws,
+          portfolio: ws.portfolio.map((c) => (c.id === updated.id ? updated : c)),
+        }));
         setSelectedPortfolioCompanyId(updated.id);
 
         const missingCount = res.extractedUpdate?.missingDisclosures.length ?? 0;
@@ -369,41 +607,63 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         );
       }
     },
-    [fetchPortfolioAnalysis, fundProfile, portfolio, winnerWeightPct, llmConfig, markActivated, notify]
+    [fetchPortfolioAnalysis, fundProfile, portfolio, winnerWeightPct, llmConfig, markActivated, updateActiveWorkspace, notify]
+  );
+
+  // Manual 1-Click Add Portfolio Company
+  const handleAddPortfolioCompany = useCallback(
+    (company: PortfolioCompany) => {
+      markActivated();
+      updateActiveWorkspace((ws) => ({
+        ...ws,
+        portfolio: [company, ...ws.portfolio],
+        fundProfile: {
+          ...ws.fundProfile,
+          deployedCapitalM: Number((ws.fundProfile.deployedCapitalM + company.investedM).toFixed(2)),
+        },
+      }));
+      setSelectedPortfolioCompanyId(company.id);
+      notify(
+        `Added ${company.companyName} to ${fundProfile.fundName} (Lead: ${company.partnerLeadName || 'Assigned'}).`,
+        'success'
+      );
+    },
+    [markActivated, updateActiveWorkspace, fundProfile.fundName, notify]
+  );
+
+  // Reassign Partner Lead on any portfolio company
+  const handleAssignPartnerLead = useCallback(
+    (companyId: string, partnerId: string) => {
+      const member = teamRoster.find((m) => m.id === partnerId);
+      updateActiveWorkspace((ws) => ({
+        ...ws,
+        portfolio: ws.portfolio.map((c) =>
+          c.id === companyId
+            ? {
+                ...c,
+                partnerLeadId: member?.id,
+                partnerLeadName: member?.name,
+              }
+            : c
+        ),
+      }));
+      notify(
+        member ? `Assigned ${member.name} as Partner Lead.` : 'Cleared Partner Lead assignment.',
+        'info'
+      );
+    },
+    [teamRoster, updateActiveWorkspace, notify]
   );
 
   // Home Quick-Launch handlers (always mark activated immediately!)
   const handleQuickLaunchCustomDeal = useCallback(
-    (name: string, url: string, sector: string) => {
+    (deal: DealInput) => {
       markActivated();
-      const customDeal: DealInput = {
-        id: `deal-custom-${Date.now()}`,
-        companyName: name,
-        companyUrl: url,
-        sector: sector || fundProfile.targetSectors[0] || 'Vertical AI SaaS',
-        stage: fundProfile.stageFocus,
-        geography: fundProfile.currency === 'INR' ? 'India & Global' : 'US & Global',
-        askAmountM: fundProfile.targetCheckM,
-        preMoneyValuationM: Number(((fundProfile.targetCheckM / Math.max(0.05, fundProfile.targetOwnershipPct / 100)) - fundProfile.targetCheckM).toFixed(1)),
-        arrM: 1.35,
-        grossMarginPct: 79,
-        netContributionMarginPct: 64,
-        cacUsd: 7800,
-        ltvUsd: 52000,
-        monthlyBurnK: 115,
-        cashOnHandM: 2.1,
-        claimedTamB: 9.5,
-        targetBuyersCount: 24000,
-        acvUsd: 38000,
-        retentionModel: 'saas-recurring',
-        claimedMoat: 'Workflow system-of-record with proprietary data graph and deep enterprise integrations.',
-        pitchSummary: `${name} (${url}) live prospect submitted via MeridianVC Home quick-launcher.`,
-      };
-      setPendingDealInput(customDeal);
+      setPendingDealInput({ ...deal });
       setActiveView('ic');
-      void handleRunDiligence(customDeal);
+      void handleRunDiligence({ ...deal });
     },
-    [fundProfile, markActivated, handleRunDiligence]
+    [markActivated, handleRunDiligence]
   );
 
   const handleQuickLaunchStarterDeal = useCallback(
@@ -423,10 +683,38 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   }, [markActivated]);
 
   // Settings & Workspace Mutations
-  const handleUpdateFundProfile = useCallback((next: FundProfile) => {
-    setFundProfile(next);
-    saveFundProfile(next);
-  }, []);
+  const handleUpdateFundProfile = useCallback(
+    (next: FundProfile) => {
+      markOnboardingFlag({ brandedFund: true });
+      updateActiveWorkspace((ws) => ({ ...ws, fundProfile: next }));
+    },
+    [markOnboardingFlag, updateActiveWorkspace]
+  );
+
+  const handleUpdateFirmIdentity = useCallback(
+    (next: FirmIdentity) => {
+      markOnboardingFlag({ brandedFund: true });
+      setFirmIdentity(next);
+      saveFirmIdentity(next);
+    },
+    [markOnboardingFlag]
+  );
+
+  const handleUpdateTeamRoster = useCallback(
+    (next: TeamMember[]) => {
+      markOnboardingFlag({ invitedTeamOrSlack: true });
+      setTeamRoster(next);
+      saveTeamRoster(next);
+    },
+    [markOnboardingFlag]
+  );
+
+  const handleChangeWinnerWeight = useCallback(
+    (weight: number) => {
+      updateActiveWorkspace((ws) => ({ ...ws, winnerWeightPct: weight }));
+    },
+    [updateActiveWorkspace]
+  );
 
   const handleUpdateLlmConfig = useCallback((next: LlmConfig) => {
     setLlmConfig(next);
@@ -436,26 +724,33 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const handleImportPortfolioCompanies = useCallback(
     (imported: PortfolioCompany[]) => {
       markActivated();
-      const next = [...imported, ...portfolio];
-      setPortfolio(next);
-      savePortfolio(next);
-      if (imported[0]) setSelectedPortfolioCompanyId(imported[0].id);
+      const lead = teamRoster[0];
+      const enriched = imported.map((c) => ({
+        ...c,
+        partnerLeadId: c.partnerLeadId || lead?.id,
+        partnerLeadName: c.partnerLeadName || lead?.name,
+      }));
+      updateActiveWorkspace((ws) => ({
+        ...ws,
+        portfolio: [...enriched, ...ws.portfolio],
+      }));
+      if (enriched[0]) setSelectedPortfolioCompanyId(enriched[0].id);
     },
-    [portfolio, markActivated]
+    [teamRoster, markActivated, updateActiveWorkspace]
   );
 
   const handleRemoveCompany = useCallback(
     (companyId: string) => {
-      const next = portfolio.filter((c) => c.id !== companyId);
-      if (next.length === 0) return;
-      setPortfolio(next);
-      savePortfolio(next);
-      if (selectedPortfolioCompanyId === companyId) {
-        setSelectedPortfolioCompanyId(next[0].id);
-      }
+      updateActiveWorkspace((ws) => {
+        const next = ws.portfolio.filter((c) => c.id !== companyId);
+        if (selectedPortfolioCompanyId === companyId) {
+          setSelectedPortfolioCompanyId(next[0]?.id || null);
+        }
+        return { ...ws, portfolio: next };
+      });
       notify('Removed company from portfolio ledger.', 'info');
     },
-    [portfolio, selectedPortfolioCompanyId, notify]
+    [selectedPortfolioCompanyId, updateActiveWorkspace, notify]
   );
 
   const handleImportWorkspace = useCallback(
@@ -463,57 +758,87 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       fundProfile?: FundProfile;
       portfolio?: PortfolioCompany[];
       webhookConfig?: WebhookConfig;
+      firmIdentity?: FirmIdentity;
+      teamRoster?: TeamMember[];
+      workspaces?: FundWorkspace[];
     }) => {
-      if (data.fundProfile) {
-        setFundProfile(data.fundProfile);
-        saveFundProfile(data.fundProfile);
+      if (data.firmIdentity) {
+        setFirmIdentity(data.firmIdentity);
+        saveFirmIdentity(data.firmIdentity);
       }
-      if (data.portfolio && data.portfolio.length > 0) {
-        setPortfolio(data.portfolio);
-        savePortfolio(data.portfolio);
+      if (data.teamRoster && data.teamRoster.length > 0) {
+        setTeamRoster(data.teamRoster);
+        saveTeamRoster(data.teamRoster);
+      }
+      if (data.workspaces && data.workspaces.length > 0) {
+        setWorkspaces(data.workspaces);
+        saveFundWorkspaces(data.workspaces);
+        setActiveWorkspaceId(data.workspaces[0].id);
+        saveActiveWorkspaceId(data.workspaces[0].id);
+        setActiveDiligence(data.workspaces[0].diligenceHistory[0] || null);
+        setSelectedPortfolioCompanyId(data.workspaces[0].portfolio[0]?.id || null);
+      } else if (data.fundProfile || data.portfolio) {
+        updateActiveWorkspace((ws) => ({
+          ...ws,
+          fundProfile: data.fundProfile || ws.fundProfile,
+          portfolio: data.portfolio && data.portfolio.length > 0 ? data.portfolio : ws.portfolio,
+        }));
       }
       if (data.webhookConfig) {
         setWebhookConfig(data.webhookConfig);
         saveWebhookConfig(data.webhookConfig);
       }
     },
-    []
+    [updateActiveWorkspace]
   );
 
   const handleResetOnboarding = useCallback(() => {
     setHasWorked(false);
     saveHasWorked(false);
+    setOnboardingMeta({ brandedFund: false, invitedTeamOrSlack: false });
+    saveOnboardingMeta({ brandedFund: false, invitedTeamOrSlack: false });
     setActiveView('guide');
-    notify('Onboarding reset — Home guide is now your default landing page.', 'info');
+    notify('Onboarding reset — How to Use is now your default landing page.', 'info');
   }, [notify]);
 
   const handleResetDefaults = useCallback(() => {
     resetAllWorkspaceData();
+    const freshWorkspaces = buildDefaultFundWorkspaces();
     setHasWorked(false);
-    setFundProfile(DEFAULT_FUND_PROFILE);
-    setPortfolio(SEEDED_PORTFOLIO);
-    setDiligenceHistory([]);
+    setOnboardingMeta({ brandedFund: false, invitedTeamOrSlack: false });
+    setWorkspaces(freshWorkspaces);
+    setActiveWorkspaceId(freshWorkspaces[0].id);
+    setFirmIdentity(DEFAULT_FIRM_IDENTITY);
+    setTeamRoster(DEFAULT_TEAM_ROSTER);
     setActiveDiligence(null);
+    setSelectedPortfolioCompanyId(freshWorkspaces[0].portfolio[0]?.id || null);
     setWebhookConfig(DEFAULT_WEBHOOK_CONFIG);
     setWebhookLogs([]);
     setLlmConfig({ provider: 'local', apiKey: '', model: '' });
-    setWinnerWeightPct(75);
     setActiveView('guide');
-    notify('Workspace reset to default Meridian Capital Fund II profile.', 'info');
+    notify('Workspace reset to default Multi-Fund MeridianVC setup.', 'info');
   }, [notify]);
 
-  const handleUpdateWebhookConfig = useCallback((cfg: WebhookConfig) => {
-    setWebhookConfig(cfg);
-    saveWebhookConfig(cfg);
-  }, []);
+  const handleUpdateWebhookConfig = useCallback(
+    (cfg: WebhookConfig) => {
+      markOnboardingFlag({ invitedTeamOrSlack: true });
+      setWebhookConfig(cfg);
+      saveWebhookConfig(cfg);
+    },
+    [markOnboardingFlag]
+  );
 
-  const handleAppendWebhookLog = useCallback((log: WebhookDeliveryLog) => {
-    setWebhookLogs((prev) => {
-      const next = [log, ...prev].slice(0, 30);
-      saveWebhookLogs(next);
-      return next;
-    });
-  }, []);
+  const handleAppendWebhookLog = useCallback(
+    (log: WebhookDeliveryLog) => {
+      markOnboardingFlag({ invitedTeamOrSlack: true });
+      setWebhookLogs((prev) => {
+        const next = [log, ...prev].slice(0, 30);
+        saveWebhookLogs(next);
+        return next;
+      });
+    },
+    [markOnboardingFlag]
+  );
 
   const handleClearWebhookLogs = useCallback(() => {
     setWebhookLogs([]);
@@ -525,14 +850,20 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     setMobileDrawerOpen(false);
   }, []);
 
+  const openSettingsTab = useCallback((tab: SettingsSubTab) => {
+    setSettingsSubTab(tab);
+    setActiveView('settings');
+    setMobileDrawerOpen(false);
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F2EB] text-[#10211B]">
       {/* =================================================================== */}
-      {/* DEEP FOREST INSTITUTIONAL MASTHEAD (NO LEFT SIDEBAR!)               */}
+      {/* DEEP FOREST INSTITUTIONAL MASTHEAD + MULTI-FUND SWITCHER            */}
       {/* =================================================================== */}
-      <header className="bg-[#0B251F] text-[#FAF8F3] border-b border-[#194036]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Left: Institutional Brand Emblem & Customized Fund Name */}
+      <header className="bg-[#0B251F] text-[#FAF8F3] border-b border-[#194036] relative z-40">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Left: White-Label Firm Crest + Multi-Fund Workspace Switcher */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -546,47 +877,119 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             <button
               type="button"
               onClick={() => navigate(hasWorked ? 'ic' : 'guide')}
-              className="flex items-center gap-3 text-left group min-w-0"
+              className="flex items-center gap-2.5 text-left group shrink-0"
             >
-              {/* Brass Compass Meridian SVG Crest */}
-              <div className="w-9 h-9 rounded-lg bg-[#13382F] border border-[#B68D40]/50 flex items-center justify-center shrink-0 shadow-inner">
-                <svg viewBox="0 0 28 28" className="w-5 h-5" aria-hidden="true">
-                  <circle cx="14" cy="14" r="11" fill="none" stroke="#D4AF37" strokeWidth="1.4" />
-                  <polygon points="14,4 16.5,14 14,24 11.5,14" fill="#D4AF37" />
-                  <line x1="5" y1="14" x2="23" y2="14" stroke="#5EEAD4" strokeWidth="1.1" strokeOpacity="0.8" />
-                </svg>
+              {/* White-Label Brass Monogram Crest */}
+              <div className="w-9 h-9 rounded-lg bg-[#13382F] border border-[#B68D40]/60 flex items-center justify-center shrink-0 shadow-inner">
+                <span className="font-serif text-sm font-bold tracking-wider text-[#D4AF37]">
+                  {firmIdentity.monogram}
+                </span>
               </div>
-              <div className="min-w-0">
+              <div className="hidden sm:block">
                 <div className="flex items-center gap-2">
-                  <span className="font-serif text-lg font-bold tracking-tight text-[#FAF8F3]">
-                    MeridianVC
+                  <span className="font-serif text-base font-bold tracking-tight text-[#FAF8F3]">
+                    {firmIdentity.firmName}
                   </span>
-                  <span className="hidden sm:inline-block h-3.5 w-px bg-[#265649]" />
-                  <span className="hidden sm:inline-block text-xs font-medium text-[#E5D2A3] truncate max-w-[200px]">
-                    {fundProfile.fundName}
+                  <span className="hidden md:inline-flex rounded-full bg-[#13382F] border border-[#B68D40]/45 px-2 py-0.5 text-[9px] font-mono font-semibold text-[#E5D2A3]">
+                    {firmIdentity.planBadge}
                   </span>
                 </div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8EA69E] hidden sm:block">
-                  Swiss Private-Bank Venture Operating System
+                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8EA69E]">
+                  MeridianVC · Institutional Venture OS
                 </div>
               </div>
             </button>
+
+            <span className="hidden sm:inline-block h-6 w-px bg-[#204D41] mx-1" />
+
+            {/* Crisp Multi-Fund Switcher Dropdown */}
+            <div ref={fundDropdownRef} className="relative min-w-0">
+              <button
+                type="button"
+                onClick={() => setFundDropdownOpen((v) => !v)}
+                aria-expanded={fundDropdownOpen}
+                aria-haspopup="listbox"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#245648] bg-[#081D18] hover:border-[#B68D40] px-3 py-1.5 text-left transition-colors max-w-[230px] sm:max-w-[270px]"
+              >
+                <Layers className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#FAF8F3] truncate leading-tight">
+                    {fundProfile.fundName}
+                  </div>
+                  <div className="text-[10px] font-mono text-[#A6BCB4] leading-tight">
+                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)} · {fundProfile.stageFocus} ·{' '}
+                    {portfolio.length} cos
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#D4AF37] shrink-0 transition-transform ${
+                    fundDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {fundDropdownOpen && (
+                <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#071A15] border border-[#245648] shadow-2xl overflow-hidden z-50">
+                  <div className="px-3.5 py-2.5 border-b border-[#183E34] flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3] font-semibold">
+                      Switch Fund Workspace ({workspaces.length})
+                    </span>
+                    <span className="text-[10px] font-mono text-[#8EA69E]">Isolated Ledgers</span>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto p-1.5 space-y-1">
+                    {workspaces.map((ws) => {
+                      const isActive = ws.id === activeWorkspaceId;
+                      return (
+                        <button
+                          key={ws.id}
+                          type="button"
+                          onClick={() => handleSwitchWorkspace(ws.id)}
+                          className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                            isActive
+                              ? 'bg-[#13382F] border border-[#B68D40]/50 text-[#FAF8F3]'
+                              : 'hover:bg-[#0E2C24] text-[#D3DED9]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold truncate">{ws.fundProfile.fundName}</div>
+                            <div className="text-[10px] font-mono text-[#9BB0A8] mt-0.5">
+                              {formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} ·{' '}
+                              {ws.fundProfile.stageFocus} · {ws.portfolio.length} cos · {ws.diligenceHistory.length} IC
+                            </div>
+                          </div>
+                          {isActive && <Check className="w-4 h-4 text-[#5EEAD4] shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="p-2 border-t border-[#183E34] bg-[#061511]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFundDropdownOpen(false);
+                        setCreateFundOpen(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B68D40] hover:bg-[#C69C4B] text-[#0B251F] px-3 py-2 text-xs font-bold transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Create New Fund
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Center Institutional Fund Ledger Strip (Desktop) */}
-          <div className="hidden xl:flex items-center gap-4 text-xs font-mono tabular-nums">
+          <div className="hidden xl:flex items-center gap-3 text-xs font-mono tabular-nums">
             <div className="flex items-center gap-2 rounded-lg bg-[#081D18] border border-[#194036] px-3 py-1.5">
-              <span className="text-[#8EA69E] text-[10px] uppercase">Fund</span>
-              <span className="font-semibold text-[#FAF8F3]">
-                {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
-              </span>
-              <span className="text-[#265649]">|</span>
-              <span className="text-[#D4AF37]">{fundProfile.stageFocus}</span>
-              <span className="text-[#265649]">|</span>
               <span className="text-[#8EA69E] text-[10px] uppercase">Reserves</span>
               <span className="font-semibold text-[#5EEAD4]">
                 {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
               </span>
+              <span className="text-[#265649]">|</span>
+              <span className="text-[#8EA69E] text-[10px] uppercase">IC Roster</span>
+              <span className="font-semibold text-[#FAF8F3]">{teamRoster.length}</span>
             </div>
 
             <button
@@ -596,19 +999,29 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               title="Active portfolio drift lessons fed into IC screening"
             >
               <GitCompareArrows className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>{activePortfolioLessons.length} Live Portfolio Lessons</span>
+              <span>{activePortfolioLessons.length} Live Lessons</span>
             </button>
           </div>
 
-          {/* Right Controls: Customize Fund + Cmd+K */}
+          {/* Right Controls: Team/Settings + Cmd+K */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => navigate('settings')}
+              onClick={() => openSettingsTab('team')}
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#245144] bg-[#081D18] hover:border-[#B68D40] text-[#D3DED9] hover:text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
+              title="Manage Firm Branding & IC Partner Roster"
+            >
+              <Users className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span>Team ({teamRoster.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openSettingsTab('fund')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#B68D40]/60 bg-[#13382F] hover:bg-[#1A483D] text-[#E5D2A3] px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <Sliders className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span className="hidden sm:inline">Customize Fund</span>
+              <span className="hidden sm:inline">Fund Rules</span>
             </button>
 
             <button
@@ -686,11 +1099,11 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             className="w-80 max-w-[85vw] h-full bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-col justify-between shadow-2xl border-r border-[#1C453A]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-5">
+            <div className="space-y-4 overflow-y-auto">
               <div className="flex items-center justify-between border-b border-[#194036] pb-4">
                 <div>
-                  <div className="font-serif text-xl font-bold text-[#FAF8F3]">MeridianVC</div>
-                  <div className="text-xs text-[#E5D2A3]">{fundProfile.fundName}</div>
+                  <div className="font-serif text-xl font-bold text-[#FAF8F3]">{firmIdentity.firmName}</div>
+                  <div className="text-[11px] font-mono text-[#E5D2A3]">{firmIdentity.planBadge}</div>
                 </div>
                 <button
                   type="button"
@@ -702,26 +1115,43 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#071B16] border border-[#1A4237] p-3.5 grid grid-cols-2 gap-2 text-xs font-mono">
-                <div>
-                  <span className="text-[10px] text-[#8EA69E] block uppercase">Fund Size</span>
-                  <span className="font-semibold text-[#FAF8F3]">
-                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
-                  </span>
+              {/* Mobile Fund Switcher */}
+              <div className="rounded-xl bg-[#071B16] border border-[#1A4237] p-3 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#8EA69E]">
+                  <span>Active Fund ({workspaces.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileDrawerOpen(false);
+                      setCreateFundOpen(true);
+                    }}
+                    className="text-[#D4AF37] font-semibold"
+                  >
+                    + New Fund
+                  </button>
                 </div>
-                <div>
-                  <span className="text-[10px] text-[#8EA69E] block uppercase">Reserves</span>
-                  <span className="font-semibold text-[#5EEAD4]">
-                    {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-[#8EA69E] block uppercase">Stage</span>
-                  <span className="text-[#D4AF37]">{fundProfile.stageFocus}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-[#8EA69E] block uppercase">Live Lessons</span>
-                  <span className="text-[#E5D2A3]">{activePortfolioLessons.length} active</span>
+                <select
+                  value={activeWorkspaceId}
+                  onChange={(e) => handleSwitchWorkspace(e.target.value)}
+                  className="w-full rounded-lg bg-[#0D2A23] border border-[#245648] px-2.5 py-2 text-xs font-semibold text-[#FAF8F3]"
+                >
+                  {workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.fundProfile.fundName} ({formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)})
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
+                  <div>
+                    <span className="text-[10px] text-[#8EA69E] block uppercase">Reserves</span>
+                    <span className="font-semibold text-[#5EEAD4]">
+                      {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#8EA69E] block uppercase">IC Team</span>
+                    <span className="text-[#E5D2A3]">{teamRoster.length} partners</span>
+                  </div>
                 </div>
               </div>
 
@@ -761,12 +1191,19 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         {activeView === 'guide' && (
           <HowToUseView
+            firmIdentity={firmIdentity}
             fundProfile={fundProfile}
+            workspacesCount={workspaces.length}
+            teamCount={teamRoster.length}
             llmConfig={llmConfig}
             hasWorked={hasWorked}
             portfolioCount={portfolio.length}
             activeLessonsCount={activePortfolioLessons.length}
+            diligenceCount={diligenceHistory.length}
+            checklistStatus={checklistStatus}
             onNavigate={navigate}
+            onOpenSettingsTab={openSettingsTab}
+            onOpenCreateFund={() => setCreateFundOpen(true)}
             onQuickLaunchCustomDeal={handleQuickLaunchCustomDeal}
             onQuickLaunchStarterDeal={handleQuickLaunchStarterDeal}
             onQuickLaunchFounderUpdate={handleQuickLaunchFounderUpdate}
@@ -776,10 +1213,13 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
         {activeView === 'ic' && (
           <IcDiligenceView
+            firmIdentity={firmIdentity}
+            teamRoster={teamRoster}
             fundProfile={fundProfile}
             portfolio={portfolio}
             activePortfolioLessons={activePortfolioLessons}
             diligenceHistory={diligenceHistory}
+            icVotesByDeal={icVotes}
             activeResult={activeDiligence}
             pendingDealInput={pendingDealInput}
             running={diligenceRunning}
@@ -788,6 +1228,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             onRunDiligence={handleRunDiligence}
             onSelectResult={(res) => setActiveDiligence(res)}
             onCommitToPortfolio={handleCommitToPortfolio}
+            onCastIcVote={handleCastIcVote}
+            onClearIcVote={handleClearIcVote}
             onOpenIntegrations={() => navigate('integrations')}
             onNotify={notify}
           />
@@ -796,6 +1238,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         {activeView === 'portfolio' && (
           <PortfolioReserveView
             fundProfile={fundProfile}
+            teamRoster={teamRoster}
             portfolio={portfolio}
             analysis={portfolioAnalysis}
             loading={portfolioLoading}
@@ -803,8 +1246,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             winnerWeightPct={winnerWeightPct}
             selectedCompanyId={selectedPortfolioCompanyId}
             openUpdateDrawerToken={openUpdateDrawerToken}
-            onChangeWinnerWeight={setWinnerWeightPct}
+            onChangeWinnerWeight={handleChangeWinnerWeight}
             onSelectCompany={setSelectedPortfolioCompanyId}
+            onAddPortfolioCompany={handleAddPortfolioCompany}
+            onAssignPartnerLead={handleAssignPartnerLead}
             onIngestFounderUpdate={handleIngestFounderUpdate}
             onImportPortfolioCompanies={handleImportPortfolioCompanies}
             onRemoveCompany={handleRemoveCompany}
@@ -833,10 +1278,20 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
         {activeView === 'settings' && (
           <SettingsView
+            initialSubTab={settingsSubTab}
+            firmIdentity={firmIdentity}
+            teamRoster={teamRoster}
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspaceId}
             fundProfile={fundProfile}
             portfolio={portfolio}
             webhookConfig={webhookConfig}
             llmConfig={llmConfig}
+            onUpdateFirmIdentity={handleUpdateFirmIdentity}
+            onUpdateTeamRoster={handleUpdateTeamRoster}
+            onSwitchWorkspace={handleSwitchWorkspace}
+            onOpenCreateFund={() => setCreateFundOpen(true)}
+            onDeleteWorkspace={handleDeleteWorkspace}
             onUpdateFundProfile={handleUpdateFundProfile}
             onUpdateLlmConfig={handleUpdateLlmConfig}
             onImportWorkspace={handleImportWorkspace}
@@ -850,19 +1305,35 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* Institutional Editorial Footer */}
       <footer className="border-t border-[#DFD9CC] bg-[#FAF8F3] mt-auto">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7A74] font-mono">
-          <span>MeridianVC · Closed-Loop Institutional Venture OS · Local-First Ledger</span>
           <span>
-            Active Fund: <strong className="text-[#10211B]">{fundProfile.fundName}</strong> ({fundProfile.currency})
+            {firmIdentity.firmName} · Powered by MeridianVC ({firmIdentity.planBadge}) · {workspaces.length} Fund
+            Workspaces
+          </span>
+          <span>
+            Active Fund: <strong className="text-[#10211B]">{fundProfile.fundName}</strong> ({fundProfile.currency}) ·{' '}
+            {teamRoster.length} IC Members
           </span>
         </div>
       </footer>
+
+      {/* Multi-Fund Provisioning Modal */}
+      <CreateFundModal
+        open={createFundOpen}
+        teamRoster={teamRoster}
+        onClose={() => setCreateFundOpen(false)}
+        onCreateFund={handleCreateFund}
+      />
 
       {/* Command Palette */}
       <CommandPalette
         open={cmdKOpen}
         onClose={() => setCmdKOpen(false)}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspaceId}
         portfolio={portfolio}
         onNavigate={navigate}
+        onSwitchWorkspace={handleSwitchWorkspace}
+        onOpenCreateFund={() => setCreateFundOpen(true)}
         onRunStarterDeal={handleQuickLaunchStarterDeal}
         onOpenFounderUpdate={handleQuickLaunchFounderUpdate}
         onInspectCompany={(companyId) => {

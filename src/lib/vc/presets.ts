@@ -1,4 +1,12 @@
-import type { DealInput, FundProfile, PortfolioCompany, WebhookConfig } from './types';
+import type {
+  DealInput,
+  FirmIdentity,
+  FundProfile,
+  FundWorkspace,
+  PortfolioCompany,
+  TeamMember,
+  WebhookConfig,
+} from './types';
 
 export interface FundTemplate {
   id: string;
@@ -399,3 +407,215 @@ export const DEFAULT_WEBHOOK_CONFIG: WebhookConfig = {
   format: 'slack',
   label: 'Investment Committee (#ic-pipeline)',
 };
+
+// ============================================================
+// MULTI-FUND SAAS DEFAULTS: FIRM IDENTITY, TEAM ROSTER & FUNDS
+// ============================================================
+
+export const DEFAULT_FIRM_IDENTITY: FirmIdentity = {
+  firmName: 'Meridian Ventures',
+  monogram: 'MV',
+  planBadge: 'Firm OS · Multi-Fund',
+  icQuorumRequired: 2,
+};
+
+export const DEFAULT_TEAM_ROSTER: TeamMember[] = [
+  {
+    id: 'tm-elena',
+    name: 'Elena Vance',
+    role: 'Managing Partner',
+    initials: 'EV',
+    email: 'elena@meridianvc.com',
+  },
+  {
+    id: 'tm-marcus',
+    name: 'Marcus Thorne',
+    role: 'General Partner',
+    initials: 'MT',
+    email: 'marcus@meridianvc.com',
+  },
+  {
+    id: 'tm-priya',
+    name: 'Priya Nair',
+    role: 'General Partner',
+    initials: 'PN',
+    email: 'priya@meridianvc.com',
+  },
+  {
+    id: 'tm-arjun',
+    name: 'Arjun Mehta',
+    role: 'Principal',
+    initials: 'AM',
+    email: 'arjun@meridianvc.com',
+  },
+  {
+    id: 'tm-claire',
+    name: 'Claire Dupont',
+    role: 'VP Finance / CFO',
+    initials: 'CD',
+    email: 'claire@meridianvc.com',
+  },
+];
+
+export const INDIA_CONSUMER_PORTFOLIO: PortfolioCompany[] = [
+  {
+    id: 'port-prana',
+    companyName: 'Prana Rituals Nutrition',
+    sector: 'Consumable Consumer Brands',
+    stage: 'Series A',
+    websiteUrl: 'https://linear.app',
+    investedM: 1.6,
+    currentValuationM: 34.0,
+    ownershipPct: 14.2,
+    mrrK: 310,
+    momGrowthPct: 12.4,
+    grossMarginPct: 68,
+    netContributionMarginPct: 29,
+    monthlyBurnK: 95,
+    cashOnHandM: 4.1,
+    nrrPct: 128,
+    headcount: 26,
+    partnerLeadId: 'tm-priya',
+    partnerLeadName: 'Priya Nair',
+    latestUpdateText:
+      'November Update: MRR reached $310k (+12.4% MoM) across Blinkit, Zepto, and D2C refill cohorts. Gross margin expanded to 68%, NRR 128%, net burn $95k with $4.1M cash on hand (43m runway). Inbound Series B interest.',
+    lastUpdatedAt: '2026-11-28T09:00:00Z',
+    source: 'seeded',
+    underwriting: {
+      committedAt: '2025-01-18T00:00:00Z',
+      checkSizeM: 1.6,
+      entryOwnershipPct: 14.8,
+      entryValuationM: 10.8,
+      targetGrossMarginPct: 62,
+      targetNetContributionPct: 24,
+      targetBurnMultiple: 1.4,
+      targetArrGrowthMoMPct: 9.0,
+      targetExitValuationM: 320,
+      keyThesisDrivers: ['Mass-affluent ₹399 refill repeat loop', 'Quick-commerce velocity leader'],
+      watchedRisks: ['Quick-commerce promotional fee creep'],
+    },
+  },
+  {
+    id: 'port-kalacraft',
+    companyName: 'KalaCraft Homeware',
+    sector: 'Mass-Premium FMCG',
+    stage: 'Seed',
+    websiteUrl: 'https://stripe.com',
+    investedM: 1.4,
+    currentValuationM: 18.5,
+    ownershipPct: 13.5,
+    mrrK: 145,
+    momGrowthPct: 7.8,
+    grossMarginPct: 61,
+    netContributionMarginPct: 22,
+    monthlyBurnK: 82,
+    cashOnHandM: 1.85,
+    nrrPct: 114,
+    headcount: 19,
+    partnerLeadId: 'tm-arjun',
+    partnerLeadName: 'Arjun Mehta',
+    latestUpdateText:
+      'Monthly Note: MRR $145k (+7.8% MoM), Gross margin 61%, NRR 114%. Net burn $82k with $1.85M cash on hand (22.5 months runway). Expanding Bengaluru & Mumbai offline pods.',
+    lastUpdatedAt: '2026-11-24T10:00:00Z',
+    source: 'seeded',
+    underwriting: {
+      committedAt: '2025-06-12T00:00:00Z',
+      checkSizeM: 1.4,
+      entryOwnershipPct: 13.5,
+      entryValuationM: 10.4,
+      targetGrossMarginPct: 60,
+      targetNetContributionPct: 21,
+      targetBurnMultiple: 1.5,
+      targetArrGrowthMoMPct: 7.5,
+      targetExitValuationM: 220,
+      keyThesisDrivers: ['Proprietary ceramic & refill kitchen SKUs'],
+      watchedRisks: ['Working capital inventory cycle'],
+    },
+  },
+  {
+    id: 'port-zestbox',
+    companyName: 'ZestBox Quick-D2C',
+    sector: 'Specialty Food & Beverage',
+    stage: 'Seed',
+    websiteUrl: 'https://razorpay.com',
+    investedM: 1.5,
+    currentValuationM: 10.5,
+    ownershipPct: 14.0,
+    mrrK: 76,
+    momGrowthPct: 1.4,
+    grossMarginPct: 37,
+    netContributionMarginPct: -3,
+    monthlyBurnK: 155,
+    cashOnHandM: 0.82,
+    nrrPct: 86,
+    headcount: 24,
+    partnerLeadId: 'tm-marcus',
+    partnerLeadName: 'Marcus Thorne',
+    latestUpdateText:
+      'Update: MRR moved slightly to $76k (+1.4% MoM). Gross margin slipped to 37% due to heavy quick-commerce discounting and subsidized delivery. Burn $155k with $0.82M cash left (~5.3 mo runway); requesting insider bridge round in Q1.',
+    lastUpdatedAt: '2026-11-27T11:00:00Z',
+    source: 'seeded',
+    underwriting: {
+      committedAt: '2025-02-22T00:00:00Z',
+      checkSizeM: 1.5,
+      entryOwnershipPct: 14.0,
+      entryValuationM: 10.7,
+      targetGrossMarginPct: 58,
+      targetNetContributionPct: 20,
+      targetBurnMultiple: 1.6,
+      targetArrGrowthMoMPct: 8.5,
+      targetExitValuationM: 180,
+      keyThesisDrivers: ['High-repeat urban snacking packs'],
+      watchedRisks: ['Paid CAC and marketplace take-rate compression'],
+    },
+  },
+];
+
+export function buildDefaultFundWorkspaces(): FundWorkspace[] {
+  const leadRotation = [
+    { id: 'tm-elena', name: 'Elena Vance' },
+    { id: 'tm-priya', name: 'Priya Nair' },
+    { id: 'tm-marcus', name: 'Marcus Thorne' },
+    { id: 'tm-arjun', name: 'Arjun Mehta' },
+    { id: 'tm-marcus', name: 'Marcus Thorne' },
+  ];
+
+  const seedPortfolioWithLeads: PortfolioCompany[] = SEEDED_PORTFOLIO.map((co, idx) => ({
+    ...co,
+    partnerLeadId: co.partnerLeadId || leadRotation[idx % leadRotation.length].id,
+    partnerLeadName: co.partnerLeadName || leadRotation[idx % leadRotation.length].name,
+  }));
+
+  const fundOneProfile: FundProfile = {
+    ...FUND_TEMPLATES[0].profile,
+    targetSectors: [...FUND_TEMPLATES[0].profile.targetSectors],
+    negativeThesis: [...FUND_TEMPLATES[0].profile.negativeThesis],
+  };
+
+  const fundTwoProfile: FundProfile = {
+    ...FUND_TEMPLATES[1].profile,
+    targetSectors: [...FUND_TEMPLATES[1].profile.targetSectors],
+    negativeThesis: [...FUND_TEMPLATES[1].profile.negativeThesis],
+  };
+
+  return [
+    {
+      id: 'ws-meridian-seed-ii',
+      createdAt: '2025-01-01T00:00:00Z',
+      fundProfile: fundOneProfile,
+      portfolio: seedPortfolioWithLeads,
+      diligenceHistory: [],
+      icVotes: {},
+      winnerWeightPct: 75,
+    },
+    {
+      id: 'ws-vanguard-india-iii',
+      createdAt: '2025-04-01T00:00:00Z',
+      fundProfile: fundTwoProfile,
+      portfolio: INDIA_CONSUMER_PORTFOLIO.map((c) => ({ ...c })),
+      diligenceHistory: [],
+      icVotes: {},
+      winnerWeightPct: 75,
+    },
+  ];
+}

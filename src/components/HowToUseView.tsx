@@ -1,42 +1,137 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
   BookOpen,
   Building2,
+  CalendarClock,
   CheckCircle2,
+  Circle,
   Command,
   Compass,
   FileSpreadsheet,
   GitCompareArrows,
   Globe,
   Mail,
+  Plus,
   Scale,
   ShieldAlert,
-  Sliders,
   Sparkles,
   TrendingUp,
+  Users,
+  Webhook,
 } from 'lucide-react';
 import { animateStaggerEntrance } from '@/lib/gsap';
+import { extractDealMetricsFromPitch, QUICK_PITCH_SAMPLES } from '@/lib/vc/pitchParser';
 import { STARTER_DEALS } from '@/lib/vc/presets';
-import type { DealInput, FundProfile, LlmConfig } from '@/lib/vc/types';
+import type { DealInput, FirmIdentity, FundProfile, LlmConfig } from '@/lib/vc/types';
 import { formatMoneyM, formatPct } from './formatters';
 import type { WorkspaceView } from './navTypes';
 
 interface HowToUseViewProps {
+  firmIdentity: FirmIdentity;
   fundProfile: FundProfile;
+  workspacesCount: number;
+  teamCount: number;
   llmConfig: LlmConfig;
   hasWorked: boolean;
   portfolioCount: number;
   activeLessonsCount: number;
+  diligenceCount: number;
+  checklistStatus: {
+    brandedFund: boolean;
+    ranFirstWork: boolean;
+    teamOrSlackReady: boolean;
+  };
   onNavigate: (view: WorkspaceView) => void;
-  onQuickLaunchCustomDeal: (name: string, url: string, sector: string) => void;
+  onOpenSettingsTab: (tab: 'fund' | 'team' | 'models') => void;
+  onOpenCreateFund: () => void;
+  onQuickLaunchCustomDeal: (deal: DealInput) => void;
   onQuickLaunchStarterDeal: (deal: DealInput) => void;
   onQuickLaunchFounderUpdate: () => void;
   onOpenCmdK: () => void;
 }
+
+const WEEKLY_CADENCE: Array<{
+  cadence: string;
+  title: string;
+  owner: string;
+  summary: string;
+  target: WorkspaceView;
+}> = [
+  {
+    cadence: 'MON · 9:00 AM',
+    title: 'Monday Partner Meeting',
+    owner: 'Managing Partners & GPs',
+    summary:
+      'Review live portfolio runway cliffs (<9m), underwriting thesis-drift scores, and open Partner IC Quorum tallies across every active fund.',
+    target: 'portfolio',
+  },
+  {
+    cadence: 'TUE–THU · LIVE FLOW',
+    title: 'Mid-Week IC Diligence',
+    owner: 'Principals & Associates',
+    summary:
+      'Paste raw founder pitch emails in Quick Mode or batch-upload inbound CSVs. Audit bottom-up TAM, aggregator traps, and collect partner IC votes.',
+    target: 'ic',
+  },
+  {
+    cadence: 'MONTH-END · INGESTION',
+    title: 'Founder Update Ingestion',
+    owner: 'Deal Leads & Platform',
+    summary:
+      'Drop messy monthly founder emails into NLP extraction to catch missing burn/cash disclosures and pipe active drift lessons back into IC screens.',
+    target: 'portfolio',
+  },
+  {
+    cadence: 'QUARTER-END · LP OPS',
+    title: 'Quarterly LP Letter',
+    owner: 'VP Finance / CFO & GPs',
+    summary:
+      'Simulate power-law follow-on reserve concentration for TVPI lift, sync partner alerts to Slack/Affinity, and export printable LP Reports & Carta CSVs.',
+    target: 'portfolio',
+  },
+];
+
+const BUYER_PERSONAS: Array<{
+  role: string;
+  badge: string;
+  focus: string;
+  highlights: string[];
+}> = [
+  {
+    role: 'Managing Partners & GPs',
+    badge: 'Capital Governance',
+    focus: 'Enforce thesis discipline across multiple funds without drowning in static memos.',
+    highlights: [
+      'Instant Multi-Fund switching (USD & INR) in the top masthead',
+      'Live Partner IC Voting Ledger & quorum tracking before committing checks',
+      'Hard anti-portfolio Negative Thesis enforcement on every deal screen',
+    ],
+  },
+  {
+    role: 'Principals & Associates',
+    badge: '10× Faster Underwriting',
+    focus: 'Go from raw founder email blurb to cited IC dossier in under 30 seconds.',
+    highlights: [
+      'Quick Mode auto-extracts ARR, valuation, ask, margin, burn & TAM from notes',
+      'Full Financial Model Mode + Batch CSV triage for deep unit-economics audits',
+      'Red-Team Critic strips MBA buzzwords and generates sharpened founder questions',
+    ],
+  },
+  {
+    role: 'VP Finance / CFO & Platform',
+    badge: 'Portfolio & LP Reporting',
+    focus: 'Catch silent cash cliffs early and back every follow-on reserve check with math.',
+    highlights: [
+      '15-second Add Portfolio Company modal + Partner Lead board ownership tracking',
+      'Interactive Power-Law Reserve slider with strict TVPI & Net IRR modeling',
+      '1-click Printable Quarterly LP Report HTML & Carta-compatible CSV exports',
+    ],
+  },
+];
 
 const WORKFLOW_STEPS: Array<{
   num: string;
@@ -139,56 +234,258 @@ const CAPABILITY_CARDS = [
 ];
 
 export function HowToUseView({
+  firmIdentity,
   fundProfile,
+  workspacesCount,
+  teamCount,
   llmConfig,
   hasWorked,
   portfolioCount,
   activeLessonsCount,
+  diligenceCount,
+  checklistStatus,
   onNavigate,
+  onOpenSettingsTab,
+  onOpenCreateFund,
   onQuickLaunchCustomDeal,
   onQuickLaunchStarterDeal,
   onQuickLaunchFounderUpdate,
   onOpenCmdK,
 }: HowToUseViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const quickStartRef = useRef<HTMLElement>(null);
+
   const [customName, setCustomName] = useState('');
   const [customUrl, setCustomUrl] = useState('');
-  const [customSector, setCustomSector] = useState(fundProfile.targetSectors[0] || 'Vertical AI SaaS');
+  const [rawPitchBlurb, setRawPitchBlurb] = useState('');
 
   useEffect(() => {
     return animateStaggerEntrance(containerRef.current, '[data-gsap-card]', {
       y: 16,
       duration: 0.48,
-      stagger: 0.05,
+      stagger: 0.045,
     });
   }, []);
 
+  const parsedPreview = useMemo(() => {
+    if (!rawPitchBlurb.trim() && !customName.trim() && !customUrl.trim()) return null;
+    return extractDealMetricsFromPitch({
+      companyName: customName,
+      companyUrl: customUrl,
+      rawPitchText: rawPitchBlurb,
+      fundProfile,
+    });
+  }, [customName, customUrl, rawPitchBlurb, fundProfile]);
+
+  const completedSteps = [
+    checklistStatus.brandedFund,
+    checklistStatus.ranFirstWork,
+    checklistStatus.teamOrSlackReady,
+  ].filter(Boolean).length;
+
   const handleQuickSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanedUrl = customUrl.trim();
-    const derivedName =
-      customName.trim() ||
-      (cleanedUrl
-        ? cleanedUrl
-            .replace(/^https?:\/\//i, '')
-            .replace(/^www\./i, '')
-            .split(/[./]/)[0]
-            .replace(/^\w/, (c) => c.toUpperCase())
-        : 'Custom Prospect');
-    const finalUrl = cleanedUrl
-      ? /^https?:\/\//i.test(cleanedUrl)
-        ? cleanedUrl
-        : `https://${cleanedUrl}`
-      : 'https://stripe.com';
-    onQuickLaunchCustomDeal(derivedName, finalUrl, customSector);
+    const parsed = extractDealMetricsFromPitch({
+      companyName: customName,
+      companyUrl: customUrl,
+      rawPitchText:
+        rawPitchBlurb.trim() ||
+        `${customName.trim() || 'Inbound Prospect'} raising ${formatMoneyM(
+          fundProfile.targetCheckM,
+          fundProfile.currency,
+          1
+        )} ${fundProfile.stageFocus} round in ${fundProfile.targetSectors[0] || 'Vertical AI SaaS'}.`,
+      fundProfile,
+    });
+    onQuickLaunchCustomDeal(parsed.deal);
+  };
+
+  const applySampleBlurb = (sample: (typeof QUICK_PITCH_SAMPLES)[number]) => {
+    setCustomName(sample.companyName);
+    setCustomUrl(sample.companyUrl);
+    setRawPitchBlurb(sample.rawPitch);
+  };
+
+  const scrollToQuickStart = () => {
+    quickStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
     <div ref={containerRef} className="space-y-8 pb-12">
+      {/* ================================================================= */}
+      {/* INTERACTIVE 3-STEP FIRM LAUNCH CHECKLIST (SAAS ONBOARDING)        */}
+      {/* ================================================================= */}
+      <section data-gsap-card="" className="dossier-sheet rounded-2xl p-5 sm:p-6 space-y-4 border-t-4 border-t-[#B68D40]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B251F] text-[#E5D2A3] px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.14em] font-semibold">
+                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                3-Step Firm Launch Checklist
+              </span>
+              <span className="rounded-full bg-[#FBF6EA] border border-[#E5D2A3] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]">
+                {firmIdentity.planBadge}
+              </span>
+            </div>
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#10211B]">
+              Launch {firmIdentity.firmName} on MeridianVC in Under 3 Minutes
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <div className="font-mono text-xs font-bold text-[#0B251F] tabular-nums">
+                {completedSteps}/3 Steps Complete
+              </div>
+              <div className="w-32 h-1.5 rounded-full bg-[#EFECE3] mt-1 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#0F766E] transition-all duration-300"
+                  style={{ width: `${Math.round((completedSteps / 3) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          {/* Step 1: Brand Your Fund Workspace */}
+          <div
+            className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              checklistStatus.brandedFund
+                ? 'border-[#99D5CE] bg-[#EBF7F5]/65'
+                : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {checklistStatus.brandedFund ? (
+                <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
+              ) : (
+                <Circle className="w-5 h-5 text-[#B68D40] shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
+                  Step 01 · {checklistStatus.brandedFund ? 'Completed' : '30 Seconds'}
+                </div>
+                <h3 className="font-serif text-base font-semibold text-[#10211B]">
+                  1. Brand Your Fund Workspace
+                </h3>
+                <p className="text-xs text-[#475852] leading-relaxed">
+                  Set your firm monogram, currency ($/₹), fund size, negative-thesis rules, or add a second fund.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onOpenSettingsTab('fund')}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+              >
+                Customize Fund <ArrowRight className="w-3 h-3 text-[#D4AF37]" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCreateFund}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] text-[#10211B] px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <Plus className="w-3 h-3" /> New Fund
+              </button>
+            </div>
+          </div>
+
+          {/* Step 2: Run Your First Live Deal or Founder Update */}
+          <div
+            className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              checklistStatus.ranFirstWork
+                ? 'border-[#99D5CE] bg-[#EBF7F5]/65'
+                : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {checklistStatus.ranFirstWork ? (
+                <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
+              ) : (
+                <Circle className="w-5 h-5 text-[#B68D40] shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
+                  Step 02 · {checklistStatus.ranFirstWork ? `Completed (${diligenceCount} runs)` : '1 Click'}
+                </div>
+                <h3 className="font-serif text-base font-semibold text-[#10211B]">
+                  2. Run Your First Live Deal or Founder Update
+                </h3>
+                <p className="text-xs text-[#475852] leading-relaxed">
+                  Paste any founder pitch blurb below, screen a sample deal, or drop in a monthly investor email.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={scrollToQuickStart}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#B68D40] hover:bg-[#A07A33] text-white px-3 py-1.5 text-xs font-semibold"
+              >
+                Guided Quick-Start <ArrowRight className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={onQuickLaunchFounderUpdate}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] text-[#10211B] px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <Mail className="w-3 h-3" /> Update NLP
+              </button>
+            </div>
+          </div>
+
+          {/* Step 3: Invite IC Partners / Connect Slack */}
+          <div
+            className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              checklistStatus.teamOrSlackReady
+                ? 'border-[#99D5CE] bg-[#EBF7F5]/65'
+                : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {checklistStatus.teamOrSlackReady ? (
+                <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
+              ) : (
+                <Circle className="w-5 h-5 text-[#B68D40] shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
+                  Step 03 · {checklistStatus.teamOrSlackReady ? 'Completed' : `${teamCount} Roster Members`}
+                </div>
+                <h3 className="font-serif text-base font-semibold text-[#10211B]">
+                  3. Invite IC Partners / Connect Slack
+                </h3>
+                <p className="text-xs text-[#475852] leading-relaxed">
+                  Add your GPs, Principals &amp; CFO for live IC quorum voting, and wire Slack/Affinity deal alerts.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onOpenSettingsTab('team')}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+              >
+                <Users className="w-3 h-3 text-[#D4AF37]" /> IC Team Roster
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('integrations')}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] text-[#10211B] px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <Webhook className="w-3 h-3 text-[#B68D40]" /> Slack Sync
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Editorial Hero Panel (Deep Forest Institutional Frame) */}
       <section
         data-gsap-card=""
-        className="forest-panel rounded-2xl p-6 sm:p-8 lg:p-10 relative overflow-hidden"
+        className="forest-panel rounded-2xl p-6 sm:p-8 lg:p-9 relative overflow-hidden"
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -201,20 +498,20 @@ export function HowToUseView({
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#B68D40]/40 bg-[#13382F]/80 px-3 py-1 text-[11px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3]">
               <Compass className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Closed-Loop Institutional Venture Operating System
+              Multi-Fund Venture Operating System · {workspacesCount} Active Funds
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-semibold leading-[1.12] tracking-tight text-[#FAF8F3]">
-              Unite IC Deal Diligence with Live Portfolio Thesis Drift.
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-semibold leading-[1.12] tracking-tight text-[#FAF8F3]">
+              Unite IC Deal Diligence, Partner Voting &amp; Live Portfolio Drift.
             </h1>
 
             <p className="text-sm sm:text-base text-[#D3DED9] leading-relaxed max-w-2xl">
-              Most venture teams run investment memos in static docs and track portfolio health in scattered
-              spreadsheets — losing institutional memory between entry underwriting and follow-on checks.{' '}
-              <span className="text-[#FAF8F3] font-medium">MeridianVC</span> closes the loop: audit any startup
-              against <strong className="text-[#E5D2A3]">{fundProfile.fundName}</strong>&apos;s mandate, commit
-              winning deals directly to your portfolio ledger, detect silent margin or runway drift from raw founder
-              emails, and feed live portfolio lessons straight back into future IC screens.
+              Most venture firms run IC memos in static docs and track portfolio health in scattered spreadsheets —
+              losing institutional memory between entry underwriting and follow-on checks.{' '}
+              <span className="text-[#FAF8F3] font-medium">MeridianVC</span> closes the loop across every fund in{' '}
+              <strong className="text-[#E5D2A3]">{firmIdentity.firmName}</strong>: paste any founder pitch note for
+              instant bottom-up TAM &amp; margin audits, capture Partner IC quorum votes, commit winning checks into
+              your portfolio ledger, and catch silent cash or margin drift from raw founder emails.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -232,15 +529,15 @@ export function HowToUseView({
                 className="inline-flex items-center gap-2 rounded-lg border border-[#2B5A4D] bg-[#13382F]/80 hover:bg-[#19463B] text-[#FAF8F3] font-medium px-4 py-2.5 text-sm transition-colors"
               >
                 <Mail className="w-4 h-4 text-[#D4AF37]" />
-                Analyze a Founder Update Email
+                Jump to Portfolio Drift
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('settings')}
+                onClick={onOpenCreateFund}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-transparent hover:border-[#2B5A4D] px-3 py-2.5 text-sm text-[#C8D6D0] hover:text-white transition-colors"
               >
-                <Sliders className="w-4 h-4" />
-                Configure Fund ({formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)})
+                <Plus className="w-4 h-4 text-[#D4AF37]" />
+                Add Another Fund
               </button>
             </div>
           </div>
@@ -248,14 +545,16 @@ export function HowToUseView({
           {/* Right Live Institutional Mandate Card */}
           <div className="lg:col-span-5">
             <div className="rounded-xl bg-[#071B16]/85 border border-[#1E4A3E] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#183E34] pb-3">
-                <div>
+              <div className="flex items-center justify-between border-b border-[#183E34] pb-3 gap-2">
+                <div className="min-w-0">
                   <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#9BB0A8]">
-                    Active Fund Mandate
+                    Active Fund Workspace
                   </p>
-                  <p className="font-serif text-lg font-semibold text-[#FAF8F3]">{fundProfile.fundName}</p>
+                  <p className="font-serif text-lg font-semibold text-[#FAF8F3] truncate">
+                    {fundProfile.fundName}
+                  </p>
                 </div>
-                <span className="rounded-md bg-[#13382F] border border-[#25594B] px-2.5 py-1 text-[11px] font-mono text-[#E5D2A3]">
+                <span className="shrink-0 rounded-md bg-[#13382F] border border-[#25594B] px-2.5 py-1 text-[11px] font-mono text-[#E5D2A3]">
                   {fundProfile.stageFocus} · {fundProfile.currency}
                 </span>
               </div>
@@ -274,9 +573,9 @@ export function HowToUseView({
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Active Portfolio</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Portfolio / Team</span>
                   <span className="font-mono text-lg font-semibold text-[#FAF8F3] tabular-nums">
-                    {portfolioCount} cos
+                    {portfolioCount} cos · {teamCount} IC
                   </span>
                 </div>
                 <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
@@ -289,8 +588,10 @@ export function HowToUseView({
 
               <div className="flex items-center justify-between text-xs text-[#A9BCB5] pt-1">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5EEAD4]" />
-                  {hasWorked ? 'Workspace activated — returning sessions open to IC Desk' : 'Guided mode — stays on Home until your first run'}
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
+                  {hasWorked
+                    ? 'Workspace active — returning sessions open to IC Desk (How to Use always 1 click away)'
+                    : 'Guided onboarding active — stays on How to Use until your first live run'}
                 </span>
               </div>
             </div>
@@ -298,19 +599,21 @@ export function HowToUseView({
         </div>
       </section>
 
-      {/* Inline Try-It-Right-Now Quick-Launcher */}
-      <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 sm:p-7">
+      {/* ================================================================= */}
+      {/* 1-CLICK GUIDED QUICK-START (PASTE PITCH / SAMPLE DEAL / DRIFT)    */}
+      {/* ================================================================= */}
+      <section ref={quickStartRef} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 sm:p-7 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#EFECE3]">
           <div>
             <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
-              Immediate Execution · Zero Setup Required
+              1-Click Guided Quick-Start · Zero Spreadsheets Needed
             </p>
             <h2 className="font-serif text-2xl font-semibold text-[#10211B] mt-0.5">
-              Run Your First Deal or Founder Update
+              Paste Any Founder Pitch Blurb, Pick a Sample Deal, or Audit Portfolio Drift
             </h2>
             <p className="text-sm text-[#475852] mt-1">
-              Screen any live startup URL, test one of four realistic institutional deal cases, or jump straight into
-              founder update drift analysis.
+              Drop in a raw founder email or pitch paragraph — MeridianVC auto-extracts ARR, valuation, ask, gross
+              margin, burn &amp; TAM and runs your full IC audit immediately.
             </p>
           </div>
           <button
@@ -319,65 +622,100 @@ export function HowToUseView({
             className="inline-flex items-center gap-2 rounded-lg border border-[#0B251F] bg-[#FAF8F3] hover:bg-[#0B251F] hover:text-[#FAF8F3] text-[#0B251F] px-3.5 py-2 text-xs font-semibold transition-colors"
           >
             <Mail className="w-3.5 h-3.5" />
-            Jump to Founder Update Drift Analysis
+            Jump to Portfolio Drift Analysis
           </button>
         </div>
 
-        {/* Custom Startup Quick Form */}
-        <form onSubmit={handleQuickSubmit} className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-4">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
-              Startup Name
+        {/* Effortless Pitch Blurb / URL Quick Form */}
+        <form onSubmit={handleQuickSubmit} className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-[#6B7A74]">Try pasting a sample founder pitch:</span>
+            {QUICK_PITCH_SAMPLES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => applySampleBlurb(s)}
+                className="rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] px-3 py-1 text-[11px] font-medium text-[#10211B] transition-colors"
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Startup Name
+              </label>
+              <input
+                type="text"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="e.g., LedgerPulse AI, Ramp, or Acme Robotics"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-4">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                Live Company URL (Optional · SSRF-Safe)
+              </label>
+              <input
+                type="text"
+                value={customUrl}
+                onChange={(e) => setCustomUrl(e.target.value)}
+                placeholder="https://company.com"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-mono text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-3 flex items-end">
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] font-semibold px-4 py-2.5 text-sm transition-colors shadow-sm"
+              >
+                <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                Auto-Extract &amp; Audit
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              Raw Founder Pitch Blurb / Intro Email Notes (Auto-Extracts ARR, Ask, Valuation, Margin, Burn &amp; TAM)
             </label>
-            <input
-              type="text"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder="e.g., Stripe, Ramp, or Acme AI"
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+            <textarea
+              rows={3}
+              value={rawPitchBlurb}
+              onChange={(e) => setRawPitchBlurb(e.target.value)}
+              placeholder='Paste founder email or pitch notes, e.g. "Raising $2.5M Seed at $16M pre-money. At $1.8M ARR with 82% gross margin, $110k burn, $2.4M cash, targeting $8B TAM..."'
+              className="w-full rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-xs text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none leading-relaxed"
             />
           </div>
-          <div className="md:col-span-4">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
-              Live Company URL (SSRF-Safe Fetch)
-            </label>
-            <input
-              type="text"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder="https://example.com"
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-mono text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
-              Sector
-            </label>
-            <input
-              type="text"
-              value={customSector}
-              onChange={(e) => setCustomSector(e.target.value)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] font-semibold px-4 py-2.5 text-sm transition-colors"
-            >
-              <Sparkles className="w-4 h-4 text-[#D4AF37]" />
-              Screen Deal
-            </button>
-          </div>
+
+          {parsedPreview && parsedPreview.extractedFields.length > 0 && (
+            <div className="rounded-xl bg-[#EBF7F5]/70 border border-[#99D5CE] px-3.5 py-2.5 flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-bold">
+                Live Auto-Extracted:
+              </span>
+              {parsedPreview.extractedFields.map((f) => (
+                <span
+                  key={f.key}
+                  className="inline-flex items-center gap-1 rounded-md bg-white border border-[#99D5CE] px-2 py-0.5 text-[11px] font-mono text-[#0B251F]"
+                >
+                  <span className="text-[#6B7A74]">{f.label}:</span>
+                  <strong>{f.value}</strong>
+                </span>
+              ))}
+            </div>
+          )}
         </form>
 
         {/* 4 Curated Institutional Starter Cases */}
-        <div className="mt-6">
+        <div className="pt-2 border-t border-[#EFECE3]">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
-              Or Launch an Institutional Reference Case
+              Or Launch 1 of 4 Reference Institutional Deals
             </span>
-            <span className="text-xs text-[#6B7A74]">Runs full 6-node quant + adversarial debate pipeline</span>
+            <span className="text-xs text-[#6B7A74]">Runs full 7-node quant + adversarial debate pipeline</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {STARTER_DEALS.map((deal) => {
@@ -436,6 +774,79 @@ export function HowToUseView({
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* WHO USES MERIDIANVC & WEEKLY OPERATING CADENCE (COMMERCIAL SAAS)  */}
+      {/* ================================================================= */}
+      <section data-gsap-card="" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+              Firm Operating System · Weekly to Quarterly Rhythm
+            </p>
+            <h2 className="font-serif text-2xl font-semibold text-[#10211B]">
+              Who Uses MeridianVC &amp; Weekly Operating Cadence
+            </h2>
+          </div>
+          <span className="text-xs text-[#6B7A74] inline-flex items-center gap-1.5">
+            <CalendarClock className="w-3.5 h-3.5 text-[#B68D40]" />
+            Built for daily GP, Principal, Associate &amp; CFO execution
+          </span>
+        </div>
+
+        {/* 4-Beat Operating Cadence */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {WEEKLY_CADENCE.map((beat, idx) => (
+            <button
+              key={beat.title}
+              type="button"
+              onClick={() => onNavigate(beat.target)}
+              className="text-left dossier-sheet rounded-xl p-5 flex flex-col justify-between gap-3.5 hover:border-[#0B251F] transition-all group"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded bg-[#0B251F] text-[#D4AF37] px-2 py-0.5 text-[10px] font-mono font-semibold">
+                    {beat.cadence}
+                  </span>
+                  <span className="font-mono text-xs text-[#8A9891]">0{idx + 1}</span>
+                </div>
+                <h3 className="font-serif text-lg font-semibold text-[#10211B] group-hover:text-[#0B251F]">
+                  {beat.title}
+                </h3>
+                <p className="text-[11px] font-semibold text-[#0F766E]">{beat.owner}</p>
+                <p className="text-xs text-[#475852] leading-relaxed">{beat.summary}</p>
+              </div>
+              <div className="pt-2 border-t border-[#EFECE3] flex items-center justify-between text-xs font-semibold text-[#0B251F]">
+                <span>Open Workspace</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#B68D40] group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* 3 Role / Buyer Persona Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {BUYER_PERSONAS.map((persona) => (
+            <div key={persona.role} className="dossier-sheet rounded-xl p-5 space-y-3 border-l-4 border-l-[#0B251F]">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-lg font-semibold text-[#10211B]">{persona.role}</h3>
+                <span className="rounded-full bg-[#FBF6EA] border border-[#E5D2A3] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]">
+                  {persona.badge}
+                </span>
+              </div>
+              <p className="text-xs text-[#475852] leading-relaxed">{persona.focus}</p>
+              <ul className="space-y-1.5 text-xs text-[#1F332C] pt-1">
+                {persona.highlights.map((h) => (
+                  <li key={h} className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
 

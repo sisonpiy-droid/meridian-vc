@@ -3,11 +3,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   Building2,
   CheckCircle2,
   Cpu,
   Download,
   KeyRound,
+  Layers,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -15,38 +17,73 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { animateStaggerEntrance } from '@/lib/gsap';
 import { FUND_TEMPLATES } from '@/lib/vc/presets';
 import type {
   CurrencyCode,
+  FirmIdentity,
   FundProfile,
   FundStage,
+  FundWorkspace,
   LlmConfig,
   LlmProvider,
   PortfolioCompany,
+  TeamMember,
+  TeamMemberRole,
   WebhookConfig,
 } from '@/lib/vc/types';
 import { exportWorkspaceBundle, importWorkspaceBundle } from '@/lib/storage';
 import { downloadTextFile, formatMoneyM } from './formatters';
 
+export type SettingsSubTab = 'fund' | 'team' | 'models';
+
 interface SettingsViewProps {
+  initialSubTab?: SettingsSubTab;
+  firmIdentity: FirmIdentity;
+  teamRoster: TeamMember[];
+  workspaces: FundWorkspace[];
+  activeWorkspaceId: string;
   fundProfile: FundProfile;
   portfolio: PortfolioCompany[];
   webhookConfig: WebhookConfig;
   llmConfig: LlmConfig;
+  onUpdateFirmIdentity: (identity: FirmIdentity) => void;
+  onUpdateTeamRoster: (roster: TeamMember[]) => void;
+  onSwitchWorkspace: (workspaceId: string) => void;
+  onOpenCreateFund: () => void;
+  onDeleteWorkspace: (workspaceId: string) => void;
   onUpdateFundProfile: (profile: FundProfile) => void;
   onUpdateLlmConfig: (cfg: LlmConfig) => void;
   onImportWorkspace: (data: {
     fundProfile?: FundProfile;
     portfolio?: PortfolioCompany[];
     webhookConfig?: WebhookConfig;
+    firmIdentity?: FirmIdentity;
+    teamRoster?: TeamMember[];
+    workspaces?: FundWorkspace[];
   }) => void;
   onResetDefaults: () => void;
   onResetOnboarding: () => void;
   onNotify: (msg: string, tone?: 'success' | 'info' | 'warn') => void;
 }
+
+const TEAM_ROLES: TeamMemberRole[] = [
+  'Managing Partner',
+  'General Partner',
+  'Principal',
+  'Associate',
+  'VP Finance / CFO',
+];
+
+const PLAN_BADGES = [
+  'Firm OS · Multi-Fund',
+  'Institutional Enterprise · Multi-Fund',
+  'Emerging Manager Pro · Multi-Fund',
+];
 
 const PROVIDER_META: Array<{
   id: LlmProvider;
@@ -86,10 +123,20 @@ const PROVIDER_META: Array<{
 ];
 
 export function SettingsView({
+  initialSubTab = 'fund',
+  firmIdentity,
+  teamRoster,
+  workspaces,
+  activeWorkspaceId,
   fundProfile,
   portfolio,
   webhookConfig,
   llmConfig,
+  onUpdateFirmIdentity,
+  onUpdateTeamRoster,
+  onSwitchWorkspace,
+  onOpenCreateFund,
+  onDeleteWorkspace,
   onUpdateFundProfile,
   onUpdateLlmConfig,
   onImportWorkspace,
@@ -100,8 +147,14 @@ export function SettingsView({
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [subTab, setSubTab] = useState<'fund' | 'models'>('fund');
+  const [subTab, setSubTab] = useState<SettingsSubTab>(initialSubTab);
   const [draft, setDraft] = useState<FundProfile>(fundProfile);
+  const [firmDraft, setFirmDraft] = useState<FirmIdentity>(firmIdentity);
+  const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState<TeamMemberRole>('General Partner');
+  const [newMemberEmail, setNewMemberEmail] = useState('');
+  const [newMemberInitials, setNewMemberInitials] = useState('');
+
   const [newSector, setNewSector] = useState('');
   const [newNegRule, setNewNegRule] = useState('');
   const [importText, setImportText] = useState('');
@@ -118,8 +171,16 @@ export function SettingsView({
   } | null>(null);
 
   useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  useEffect(() => {
     setDraft(fundProfile);
   }, [fundProfile]);
+
+  useEffect(() => {
+    setFirmDraft(firmIdentity);
+  }, [firmIdentity]);
 
   useEffect(() => {
     setLlmDraft(llmConfig);
@@ -132,6 +193,56 @@ export function SettingsView({
       stagger: 0.05,
     });
   }, [subTab]);
+
+  const deriveInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return name.trim().slice(0, 2).toUpperCase() || 'GP';
+  };
+
+  const handleSaveFirmIdentity = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned: FirmIdentity = {
+      firmName: firmDraft.firmName.trim() || 'Meridian Ventures',
+      monogram: (firmDraft.monogram.trim() || deriveInitials(firmDraft.firmName)).slice(0, 3).toUpperCase(),
+      planBadge: firmDraft.planBadge.trim() || 'Firm OS · Multi-Fund',
+      icQuorumRequired: Math.max(1, Math.min(Math.max(1, teamRoster.length), Number(firmDraft.icQuorumRequired) || 2)),
+    };
+    setFirmDraft(cleaned);
+    onUpdateFirmIdentity(cleaned);
+    onNotify(`Saved white-label firm profile for ${cleaned.firmName}.`, 'success');
+  };
+
+  const handleAddTeamMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newMemberName.trim();
+    if (!name) return;
+    const initials = (newMemberInitials.trim() || deriveInitials(name)).slice(0, 3).toUpperCase();
+    const emailSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '.');
+    const domain = firmDraft.firmName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'meridianvc';
+    const member: TeamMember = {
+      id: `tm-${Date.now()}`,
+      name,
+      role: newMemberRole,
+      initials,
+      email: newMemberEmail.trim() || `${emailSlug}@${domain}.com`,
+    };
+    onUpdateTeamRoster([...teamRoster, member]);
+    setNewMemberName('');
+    setNewMemberEmail('');
+    setNewMemberInitials('');
+    onNotify(`Added ${member.name} (${member.role}) to IC Team Roster.`, 'success');
+  };
+
+  const handleRemoveTeamMember = (memberId: string) => {
+    if (teamRoster.length <= 1) {
+      onNotify('Keep at least 1 partner on the Firm Team Roster for IC Voting.', 'warn');
+      return;
+    }
+    const target = teamRoster.find((m) => m.id === memberId);
+    onUpdateTeamRoster(teamRoster.filter((m) => m.id !== memberId));
+    onNotify(`Removed ${target?.name || 'member'} from Firm Team Roster.`, 'info');
+  };
 
   const applyTemplate = (templateId: string) => {
     const tpl = FUND_TEMPLATES.find((t) => t.id === templateId);
@@ -196,10 +307,13 @@ export function SettingsView({
       fundProfile: draft,
       portfolio,
       webhookConfig,
+      firmIdentity: firmDraft,
+      teamRoster,
+      workspaces,
     });
-    const slug = draft.fundName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
-    downloadTextFile(`meridian-vc-workspace-${slug || 'fund'}.json`, json, 'application/json');
-    onNotify('Exported full MeridianVC workspace JSON.', 'success');
+    const slug = firmDraft.firmName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32);
+    downloadTextFile(`meridian-vc-firm-${slug || 'workspace'}.json`, json, 'application/json');
+    onNotify('Exported full Multi-Fund MeridianVC workspace JSON.', 'success');
   };
 
   const handleImportJsonString = (raw: string) => {
@@ -212,6 +326,9 @@ export function SettingsView({
       fundProfile: res.fundProfile,
       portfolio: res.portfolio,
       webhookConfig: res.webhookConfig,
+      firmIdentity: res.firmIdentity,
+      teamRoster: res.teamRoster,
+      workspaces: res.workspaces,
     });
     setImportText('');
     setShowImportPaste(false);
@@ -279,36 +396,46 @@ export function SettingsView({
 
   return (
     <div ref={containerRef} className="space-y-6 pb-12">
-      {/* Header + Sub-tabs */}
+      {/* Header + 3 Sub-tabs */}
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
-            Self-Serve Fund Governance &amp; Engine Controls
+            Multi-Fund Firm Governance &amp; IC Partner Controls
           </p>
           <h1 className="font-serif text-3xl font-semibold text-[#10211B] mt-0.5">
-            Workspace &amp; Fund Settings
+            Settings, Multi-Fund &amp; Team Roster
           </h1>
           <p className="text-sm text-[#475852] mt-1">
-            Configure your own venture fund mandate, currency, anti-portfolio exclusions, and optional BYOK LLM
-            provider. All settings persist locally with zero external database required.
+            Manage isolated fund workspaces, white-label firm branding, your IC partner voting roster, and optional
+            BYOK LLM providers.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-1 gap-0.5">
           <button
             type="button"
             onClick={() => setSubTab('fund')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               subTab === 'fund' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
-            Your Fund Profile
+            Fund Mandate ({workspaces.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('team')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'team' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            Firm &amp; IC Team ({teamRoster.length})
           </button>
           <button
             type="button"
             onClick={() => setSubTab('models')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               subTab === 'models' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
             }`}
           >
@@ -320,6 +447,102 @@ export function SettingsView({
 
       {subTab === 'fund' ? (
         <div className="space-y-6">
+          {/* Multi-Fund Workspaces Directory */}
+          <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                  Isolated Multi-Fund Workspaces · {firmIdentity.firmName}
+                </p>
+                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                  Active Funds Managed Under {firmIdentity.firmName} ({workspaces.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenCreateFund}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                Create New Fund
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {workspaces.map((ws) => {
+                const isActive = ws.id === activeWorkspaceId;
+                return (
+                  <div
+                    key={ws.id}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-all ${
+                      isActive
+                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3] shadow-sm'
+                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#10211B]'
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
+                            isActive
+                              ? 'bg-[#173F35] text-[#D4AF37]'
+                              : 'bg-white border border-[#DFD9CC] text-[#8E6923]'
+                          }`}
+                        >
+                          <Layers className="w-2.5 h-2.5" />
+                          {ws.fundProfile.stageFocus} · {ws.fundProfile.currency}
+                        </span>
+                        {isActive && (
+                          <span className="text-[10px] font-mono uppercase text-[#5EEAD4] font-semibold">
+                            Active Fund
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-serif text-base font-semibold">{ws.fundProfile.fundName}</div>
+                      <div
+                        className={`text-xs font-mono tabular-nums flex flex-wrap gap-2 ${
+                          isActive ? 'text-[#C2D3CD]' : 'text-[#475852]'
+                        }`}
+                      >
+                        <span>{formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)}</span>
+                        <span>·</span>
+                        <span>{ws.portfolio.length} cos</span>
+                        <span>·</span>
+                        <span>{ws.diligenceHistory.length} IC runs</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-current/10">
+                      {isActive ? (
+                        <span className="text-[11px] font-mono text-[#E5D2A3]">Editing below ↓</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onSwitchWorkspace(ws.id)}
+                          className="rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+                        >
+                          Switch to Fund
+                        </button>
+                      )}
+                      {workspaces.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteWorkspace(ws.id)}
+                          className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                            isActive ? 'text-[#FCA5A5] hover:text-white' : 'text-[#6B7A74] hover:text-[#B91C1C]'
+                          }`}
+                          title="Delete fund workspace"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           {/* 3 One-Click Starter Fund Templates */}
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -747,6 +970,257 @@ export function SettingsView({
                 </button>
               </div>
             )}
+          </section>
+        </div>
+      ) : subTab === 'team' ? (
+        /* FIRM BRANDING & EDITABLE IC PARTNER ROSTER TAB */
+        <div className="space-y-6">
+          {/* White-Label Firm Branding + Commercial Plan Badge */}
+          <form onSubmit={handleSaveFirmIdentity} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-4">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                  White-Label Workspace Identity &amp; Governance
+                </p>
+                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                  Firm Branding, Monogram Crest &amp; IC Quorum Rules
+                </h2>
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                Save Firm Branding
+              </button>
+            </div>
+
+            {/* Live Masthead Crest Preview */}
+            <div className="rounded-xl bg-[#0B251F] border border-[#194036] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#13382F] border border-[#B68D40]/60 flex items-center justify-center shadow-inner">
+                  <span className="font-serif text-lg font-bold tracking-wider text-[#D4AF37]">
+                    {(firmDraft.monogram || 'MV').slice(0, 3).toUpperCase()}
+                  </span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-serif text-lg font-bold text-[#FAF8F3]">
+                      {firmDraft.firmName || 'Meridian Ventures'}
+                    </span>
+                    <span className="rounded-full bg-[#173F35] border border-[#B68D40]/50 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#E5D2A3]">
+                      {firmDraft.planBadge}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-mono text-[#8EA69E]">
+                    Live Masthead Preview · {workspaces.length} Fund Workspaces · IC Quorum: {firmDraft.icQuorumRequired}{' '}
+                    Strong Yes Votes
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#13382F] border border-[#25594B] px-3 py-1 text-[11px] font-mono text-[#5EEAD4]">
+                <Award className="w-3.5 h-3.5 text-[#D4AF37]" />
+                White-Label Active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  Venture Firm Name
+                </label>
+                <input
+                  type="text"
+                  value={firmDraft.firmName}
+                  onChange={(e) => setFirmDraft({ ...firmDraft, firmName: e.target.value })}
+                  placeholder="e.g., Sequoia Heritage or Meridian Ventures"
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  Monogram (2–3)
+                </label>
+                <input
+                  type="text"
+                  maxLength={3}
+                  value={firmDraft.monogram}
+                  onChange={(e) => setFirmDraft({ ...firmDraft, monogram: e.target.value.toUpperCase() })}
+                  placeholder="MV"
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono font-bold uppercase text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  Commercial Plan Badge
+                </label>
+                <select
+                  value={firmDraft.planBadge}
+                  onChange={(e) => setFirmDraft({ ...firmDraft, planBadge: e.target.value })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-xs font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                >
+                  {PLAN_BADGES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  IC Quorum (# Yes)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={Math.max(1, teamRoster.length)}
+                  value={firmDraft.icQuorumRequired}
+                  onChange={(e) => setFirmDraft({ ...firmDraft, icQuorumRequired: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B]"
+                />
+              </div>
+            </div>
+          </form>
+
+          {/* Editable Firm Team & IC Partner Roster */}
+          <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE3] pb-4">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                  Investment Committee &amp; Portfolio Ownership
+                </p>
+                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                  Firm Team &amp; IC Partner Roster ({teamRoster.length} Members)
+                </h2>
+                <p className="text-xs text-[#475852]">
+                  Every member added here appears immediately inside the live Partner IC Voting Desk and Portfolio
+                  Partner Lead assignment menus.
+                </p>
+              </div>
+            </div>
+
+            {/* Existing Team Table */}
+            <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
+                  <tr>
+                    <th className="px-4 py-3">Partner / Team Member</th>
+                    <th className="px-3 py-3">Role</th>
+                    <th className="px-3 py-3">Email</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE3]">
+                  {teamRoster.map((member) => (
+                    <tr key={member.id} className="bg-white hover:bg-[#FAF8F3]/70">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-[#0B251F] text-[#E5D2A3] font-mono text-xs font-bold flex items-center justify-center border border-[#B68D40]/40 shrink-0">
+                            {member.initials}
+                          </div>
+                          <span className="font-semibold text-[#10211B]">{member.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="inline-flex rounded-full bg-[#FBF6EA] border border-[#E5D2A3] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]">
+                          {member.role}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 font-mono text-[11px] text-[#475852]">{member.email}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTeamMember(member.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C]"
+                        >
+                          <Trash2 className="w-3 h-3" /> Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Add New Team Member Form */}
+            <form
+              onSubmit={handleAddTeamMember}
+              className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 space-y-3"
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#0B251F]">
+                <UserPlus className="w-4 h-4 text-[#B68D40]" />
+                Invite / Add Partner or Team Member
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div className="md:col-span-3">
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newMemberName}
+                    onChange={(e) => {
+                      setNewMemberName(e.target.value);
+                      if (!newMemberInitials) {
+                        // visual placeholder auto-derives on submit
+                      }
+                    }}
+                    placeholder="e.g., Rohan Kapoor"
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-3">
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Role</label>
+                  <select
+                    value={newMemberRole}
+                    onChange={(e) => setNewMemberRole(e.target.value as TeamMemberRole)}
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-2 text-xs text-[#10211B]"
+                  >
+                    {TEAM_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="md:col-span-3">
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Work Email</label>
+                  <input
+                    type="email"
+                    value={newMemberEmail}
+                    onChange={(e) => setNewMemberEmail(e.target.value)}
+                    placeholder="rohan@fund.com"
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs font-mono text-[#10211B]"
+                  />
+                </div>
+
+                <div className="md:col-span-1">
+                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Initials</label>
+                  <input
+                    type="text"
+                    maxLength={3}
+                    value={newMemberInitials}
+                    onChange={(e) => setNewMemberInitials(e.target.value.toUpperCase())}
+                    placeholder={newMemberName ? deriveInitials(newMemberName) : 'RK'}
+                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-2 text-xs font-mono font-bold uppercase text-[#10211B]"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <button
+                    type="submit"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-2 text-xs font-semibold"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    Add Member
+                  </button>
+                </div>
+              </div>
+            </form>
           </section>
         </div>
       ) : (

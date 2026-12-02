@@ -20,6 +20,10 @@ import {
   runPortfolioAnalysis,
 } from '../src/lib/vc/portfolio.ts';
 import {
+  extractDealMetricsFromPitch,
+  QUICK_PITCH_SAMPLES,
+} from '../src/lib/vc/pitchParser.ts';
+import {
   DEFAULT_FUND_PROFILE,
   FUND_TEMPLATES,
   SAMPLE_FOUNDER_UPDATE_EMAILS,
@@ -446,4 +450,53 @@ test('16. Next.js API Route Handlers execute cleanly (health, diligence, portfol
   assert.equal(tmRes.status, 200);
   const tmJson = await tmRes.json();
   assert.equal(tmJson.ok, true);
+});
+
+test('17. Quick Mode pitch-note parser auto-extracts ARR, valuation, ask, margin, burn & TAM + server-side enrichment', async () => {
+  const saasSample = QUICK_PITCH_SAMPLES[0];
+  const parsedSaas = extractDealMetricsFromPitch({
+    companyName: saasSample.companyName,
+    companyUrl: saasSample.companyUrl,
+    rawPitchText: saasSample.rawPitch,
+    fundProfile: DEFAULT_FUND_PROFILE,
+  });
+
+  assert.equal(parsedSaas.deal.companyName, 'LedgerPulse AI');
+  assert.equal(parsedSaas.deal.askAmountM, 2.5);
+  assert.equal(parsedSaas.deal.preMoneyValuationM, 16);
+  assert.equal(parsedSaas.deal.arrM, 1.85);
+  assert.equal(parsedSaas.deal.grossMarginPct, 83);
+  assert.equal(parsedSaas.deal.netContributionMarginPct, 68);
+  assert.equal(parsedSaas.deal.monthlyBurnK, 115);
+  assert.equal(parsedSaas.deal.cashOnHandM, 2.4);
+  assert.equal(parsedSaas.deal.claimedTamB, 6.5);
+  assert.ok(parsedSaas.extractedFields.length >= 7);
+
+  // Aggregator pitch sample auto-extracts GMV + weak moat -> server /api/diligence triggers PASS
+  const trapSample = QUICK_PITCH_SAMPLES[1];
+  const parsedTrap = extractDealMetricsFromPitch({
+    companyName: trapSample.companyName,
+    companyUrl: trapSample.companyUrl,
+    rawPitchText: trapSample.rawPitch,
+    fundProfile: DEFAULT_FUND_PROFILE,
+  });
+  assert.equal(parsedTrap.deal.gmvM, 20);
+  assert.equal(parsedTrap.deal.grossMarginPct, 15);
+  assert.equal(parsedTrap.deal.netContributionMarginPct, -5);
+
+  const apiRes = await diligencePost(
+    new Request('http://localhost/api/diligence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        deal: { ...parsedTrap.deal, skipWebFetch: true },
+        rawPitchNotes: trapSample.rawPitch,
+        fundProfile: DEFAULT_FUND_PROFILE,
+      }),
+    })
+  );
+  assert.equal(apiRes.status, 200);
+  const apiJson = await apiRes.json();
+  assert.equal(apiJson.unitEconomics.aggregatorTrapDetected, true);
+  assert.equal(apiJson.icDecision, 'PASS');
 });

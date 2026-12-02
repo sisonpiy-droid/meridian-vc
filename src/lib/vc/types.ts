@@ -231,6 +231,8 @@ export interface PortfolioCompany {
   lastUpdatedAt: string;
   underwriting: UnderwritingBaseline;
   source?: 'seeded' | 'ic-committed' | 'csv-imported' | 'manual';
+  partnerLeadId?: string;
+  partnerLeadName?: string;
 }
 
 export interface ExtractedUpdateMetrics {
@@ -372,4 +374,57 @@ export interface WebhookDeliveryLog {
   ok: boolean;
   httpStatus: number;
   message: string;
+}
+
+// ============================================================
+// MULTI-FUND SAAS WORKSPACE, FIRM TEAM ROSTER & IC VOTING
+// ============================================================
+
+export type TeamMemberRole =
+  | 'Managing Partner'
+  | 'General Partner'
+  | 'Principal'
+  | 'Associate'
+  | 'VP Finance / CFO';
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: TeamMemberRole;
+  initials: string;
+  email: string;
+}
+
+export interface FirmIdentity {
+  firmName: string;
+  monogram: string; // 2-3 char white-label badge e.g. "MV"
+  planBadge: string; // e.g. "Firm OS · Multi-Fund"
+  icQuorumRequired: number; // minimum Strong Yes partner votes for IC quorum
+}
+
+export type PartnerVoteChoice = 'STRONG_YES' | 'CONDITIONAL' | 'PASS';
+
+export interface PartnerIcVote {
+  partnerId: string;
+  partnerName: string;
+  partnerRole: TeamMemberRole;
+  partnerInitials: string;
+  vote: PartnerVoteChoice;
+  note: string;
+  updatedAt: string;
+}
+
+export interface FundWorkspace {
+  id: string;
+  createdAt: string;
+  fundProfile: FundProfile;
+  portfolio: PortfolioCompany[];
+  diligenceHistory: DiligenceResult[];
+  icVotes: Record<string, PartnerIcVote[]>; // keyed by normalized company key
+  winnerWeightPct: number;
+}
+
+export interface OnboardingProgressMeta {
+  brandedFund: boolean;
+  invitedTeamOrSlack: boolean;
 }

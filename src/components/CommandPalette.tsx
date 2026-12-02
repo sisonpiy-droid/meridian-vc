@@ -8,7 +8,9 @@ import {
   Briefcase,
   Building2,
   Cpu,
+  Layers,
   Mail,
+  Plus,
   Search,
   Settings,
   ShieldCheck,
@@ -17,14 +19,19 @@ import {
   X,
 } from 'lucide-react';
 import { STARTER_DEALS } from '@/lib/vc/presets';
-import type { DealInput, PortfolioCompany } from '@/lib/vc/types';
+import type { DealInput, FundWorkspace, PortfolioCompany } from '@/lib/vc/types';
+import { formatMoneyM } from './formatters';
 import type { WorkspaceView } from './navTypes';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  workspaces: FundWorkspace[];
+  activeWorkspaceId: string;
   portfolio: PortfolioCompany[];
   onNavigate: (view: WorkspaceView) => void;
+  onSwitchWorkspace: (workspaceId: string) => void;
+  onOpenCreateFund: () => void;
   onRunStarterDeal: (deal: DealInput) => void;
   onOpenFounderUpdate: () => void;
   onInspectCompany: (companyId: string) => void;
@@ -32,7 +39,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  group: 'Navigation' | 'Quick Actions' | 'Portfolio Companies';
+  group: 'Navigation' | 'Fund Workspaces' | 'Quick Actions' | 'Portfolio Companies';
   label: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -42,8 +49,12 @@ interface PaletteItem {
 export function CommandPalette({
   open,
   onClose,
+  workspaces,
+  activeWorkspaceId,
   portfolio,
   onNavigate,
+  onSwitchWorkspace,
+  onOpenCreateFund,
   onRunStarterDeal,
   onOpenFounderUpdate,
   onInspectCompany,
@@ -57,16 +68,16 @@ export function CommandPalette({
       {
         id: 'nav-guide',
         group: 'Navigation',
-        label: 'Home — How to Use',
-        subtitle: 'Closed-loop overview, quick-launcher & 5-step walkthrough',
+        label: 'How to Use',
+        subtitle: '3-step launch checklist, 1-click guided quick-start & operating cadence',
         icon: BookOpen,
         action: () => onNavigate('guide'),
       },
       {
         id: 'nav-ic',
         group: 'Navigation',
-        label: 'IC Diligence Desk',
-        subtitle: 'Live URL audit, Bottom-Up TAM, 3-Partner Debate & CSV triage',
+        label: 'IC Diligence',
+        subtitle: 'Quick Mode & Full Model audit, 3-Partner Debate & Partner IC Voting',
         icon: ShieldCheck,
         action: () => onNavigate('ic'),
       },
@@ -74,14 +85,14 @@ export function CommandPalette({
         id: 'nav-portfolio',
         group: 'Navigation',
         label: 'Portfolio & Reserves',
-        subtitle: 'Thesis drift detection, founder email NLP & TVPI simulator',
+        subtitle: 'Thesis drift detection, founder email NLP, Partner Leads & TVPI simulator',
         icon: Briefcase,
         action: () => onNavigate('portfolio'),
       },
       {
         id: 'nav-integrations',
         group: 'Navigation',
-        label: 'Integrations & Webhooks',
+        label: 'Integrations',
         subtitle: 'SSRF-safe Slack, Affinity CRM, and Notion deal sync',
         icon: Webhook,
         action: () => onNavigate('integrations'),
@@ -89,15 +100,15 @@ export function CommandPalette({
       {
         id: 'nav-evals',
         group: 'Navigation',
-        label: 'Research & Evals',
-        subtitle: '3-Arm Ablation Study & 28-case audit ledger',
+        label: 'AI Trust & Evals',
+        subtitle: '3-Arm Ablation Study & 28-case institutional audit ledger',
         icon: BarChart3,
         action: () => onNavigate('evals'),
       },
       {
         id: 'nav-arch',
         group: 'Navigation',
-        label: 'System Architecture',
+        label: 'Architecture',
         subtitle: 'Closed-loop IC ↔ Portfolio multi-agent DAG schematic',
         icon: Cpu,
         action: () => onNavigate('architecture'),
@@ -105,10 +116,29 @@ export function CommandPalette({
       {
         id: 'nav-settings',
         group: 'Navigation',
-        label: 'Settings — Fund Profile & BYOK',
-        subtitle: 'Customize Fund Size, Currency ($ / ₹), Negative Thesis & LLMs',
+        label: 'Settings & Team',
+        subtitle: 'Multi-Fund mandates, White-Label branding, IC Team Roster & BYOK LLMs',
         icon: Settings,
         action: () => onNavigate('settings'),
+      },
+    ];
+
+    const fundItems: PaletteItem[] = [
+      ...workspaces.map((ws) => ({
+        id: `ws-${ws.id}`,
+        group: 'Fund Workspaces' as const,
+        label: `${ws.fundProfile.fundName}${ws.id === activeWorkspaceId ? ' (Active)' : ''}`,
+        subtitle: `${formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} · ${ws.fundProfile.stageFocus} · ${ws.portfolio.length} portfolio cos`,
+        icon: Layers,
+        action: () => onSwitchWorkspace(ws.id),
+      })),
+      {
+        id: 'ws-create-new',
+        group: 'Fund Workspaces' as const,
+        label: '+ Create New Fund Workspace',
+        subtitle: 'Provision an isolated USD or INR fund with its own portfolio & IC ledger',
+        icon: Plus,
+        action: () => onOpenCreateFund(),
       },
     ];
 
@@ -140,8 +170,18 @@ export function CommandPalette({
       action: () => onInspectCompany(c.id),
     }));
 
-    return [...navItems, ...actionItems, ...companyItems];
-  }, [portfolio, onNavigate, onOpenFounderUpdate, onRunStarterDeal, onInspectCompany]);
+    return [...navItems, ...fundItems, ...actionItems, ...companyItems];
+  }, [
+    workspaces,
+    activeWorkspaceId,
+    portfolio,
+    onNavigate,
+    onSwitchWorkspace,
+    onOpenCreateFund,
+    onOpenFounderUpdate,
+    onRunStarterDeal,
+    onInspectCompany,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -192,7 +232,12 @@ export function CommandPalette({
 
   if (!open) return null;
 
-  const groups: Array<PaletteItem['group']> = ['Navigation', 'Quick Actions', 'Portfolio Companies'];
+  const groups: Array<PaletteItem['group']> = [
+    'Navigation',
+    'Fund Workspaces',
+    'Quick Actions',
+    'Portfolio Companies',
+  ];
 
   return (
     <div
