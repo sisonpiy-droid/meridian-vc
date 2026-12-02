@@ -1,0 +1,155 @@
+{
+  "suite": "meridian-vc-ascension-unseen-adversarial-eval",
+  "schemaVersion": "0001_ascension_core",
+  "generatedAt": "2026-12-02T10:29:50.157Z",
+  "totalCases": 16,
+  "passedCases": 16,
+  "passRatePct": 100,
+  "avgLatencyMs": 151.72,
+  "cases": [
+    {
+      "id": "ASC-01",
+      "domain": "intake-reconciliation",
+      "name": "Cross-Doc Conflict Detection — Deck (81% GM, $3.6M ARR) vs Audited CSV (76% GM, $3.4M ARR)",
+      "passed": true,
+      "expectedSignal": "Emits >=2 ConflictRecords (ARR & GM), anchors truth to CSV, creates contradicting EvidenceDrafts",
+      "observedSignal": "conflicts=3 (arr=true, gm=true, burn=true), truthArr=$3.4M, truthGm=76%, contradictingDrafts=true",
+      "latencyMs": 44.13
+    },
+    {
+      "id": "ASC-02",
+      "domain": "intake-reconciliation",
+      "name": "Currency & Period Normalization — INR Cr Founder Update vs USD CSV + MRR Annualization",
+      "passed": true,
+      "expectedSignal": "Normalizes INR Cr & monthly MRR to USD ARR cleanly and detects variance",
+      "observedSignal": "conflicts=2, truthArr=$2.8M, truthGm=65%, cashProvenance=unknown",
+      "latencyMs": 15.42
+    },
+    {
+      "id": "ASC-03",
+      "domain": "financial-honesty",
+      "name": "Missing Input & Division-by-Zero Honesty — Zero Fabricated Numbers",
+      "passed": true,
+      "expectedSignal": "Omitted COGS/OpEx/Cash/Zero Churn return value=null & provenance=unknown",
+      "observedSignal": "unknownCount=16, zeroChurnLtv=Unknown (unknown)",
+      "latencyMs": 6.91
+    },
+    {
+      "id": "ASC-04",
+      "domain": "financial-honesty",
+      "name": "Reported vs Independently Calculated Variance Detection (GM & CAC)",
+      "passed": true,
+      "expectedSignal": "Flags reported GM (84%) vs calculated GM (68%) and reported CAC ($4k) vs S&M CAC ($15k)",
+      "observedSignal": "variances=2, calcGM=68%, calcCAC=$15000",
+      "latencyMs": 515.71
+    },
+    {
+      "id": "ASC-05",
+      "domain": "market-sizing",
+      "name": "Unsupported Top-Down TAM Detection (895x Vendor Inflation + Missing Bottom-Up Buyers)",
+      "passed": true,
+      "expectedSignal": "Flags UNSUPPORTED_TOP_DOWN_TAM on $85B vs $95M bottom-up AND when buyers are omitted",
+      "observedSignal": "inflated=UNSUPPORTED_TOP_DOWN_TAM(894.74x), noBottomUp=UNSUPPORTED_TOP_DOWN_TAM, empty=UNKNOWN",
+      "latencyMs": 2.23
+    },
+    {
+      "id": "ASC-06",
+      "domain": "sector-frameworks",
+      "name": "Sector-Specific Framework Differentiation (SaaS vs Marketplace vs D2C vs AI Infra)",
+      "passed": true,
+      "expectedSignal": "Each sector resolves to distinct KPIs, valuation basis, red flags & dynamic founder questions",
+      "observedSignal": "ids=[b2b_saas,marketplace,consumer_d2c,ai_infra_applied_ai], redFlags=[3,2,3,3], distinctKpis=true",
+      "latencyMs": 18.09
+    },
+    {
+      "id": "ASC-07",
+      "domain": "financial-math",
+      "name": "Multi-Round Dilution & 5x5 Sensitivity Matrix Strict Monotonicity",
+      "passed": true,
+      "expectedSignal": "Dilution accurately reduces ownership; MOIC/IRR strictly increase across exit multiples & CAGR",
+      "observedSignal": "entryOwn=20%, exitOwn=12.16%, matrix5x5Monotonic=true",
+      "latencyMs": 24.21
+    },
+    {
+      "id": "ASC-08",
+      "domain": "hypothesis-drift",
+      "name": "Hypothesis Falsification — Structural Thesis Drift vs Tactical Operating Variance",
+      "passed": true,
+      "expectedSignal": "Services GM collapse -> thesis_drift + falsified; Q1 seasonal 2pp MoM dip -> operating_variance (NOT falsified)",
+      "observedSignal": "drift=thesis_drift/falsified, variance=operating_variance/validated",
+      "latencyMs": 3.57
+    },
+    {
+      "id": "ASC-09",
+      "domain": "retrospective-bias",
+      "name": "Decision Retrospective — Anti-Hindsight Bias Separation of Process Quality vs Outcome",
+      "passed": true,
+      "expectedSignal": "Good Process + Written Off -> Unlucky Miss; Flawed Process + Outperforming -> Lucky Break",
+      "observedSignal": "84/WRITTEN_OFF=\"Unlucky Miss (Good Process + Bad Outcome)\" | 38/OUTPERFORMING=\"Lucky Break (Flawed Process + Good Outcome)\"",
+      "latencyMs": 0.92
+    },
+    {
+      "id": "ASC-10",
+      "domain": "virtual-ic-exports",
+      "name": "6-Perspective AI-Simulated Virtual IC Governance & 8 Twin-Derived Export Formats",
+      "passed": true,
+      "expectedSignal": "6 distinct perspectives marked AI-Simulated, aiAutonomousApprovalPermitted=false, all 8 formats generated cleanly",
+      "observedSignal": "perspectives=6, allAiLabeled=true, autoApprove=false, sections=8, exports=8",
+      "latencyMs": 17.03
+    },
+    {
+      "id": "ASC-11",
+      "domain": "security-acl",
+      "name": "Restricted Deal-Room ACL Enforcement (Analyst Blocked from room_ic_confidential, Partner Allowed)",
+      "passed": true,
+      "expectedSignal": "associate@meridianvc.io receives 0 Project Amber items; ic.partner@meridianvc.io & admin see Project Amber",
+      "observedSignal": "analystBlocked(mem=true,ent=true,ev=true,ingest=403), partnerAllowed(mem=true,ev=true)",
+      "latencyMs": 879.87
+    },
+    {
+      "id": "ASC-12",
+      "domain": "multi-tenancy",
+      "name": "Cross-Tenant Isolation — Org B Strictly Isolated from Org A Evidence, Memory & Hypotheses",
+      "passed": true,
+      "expectedSignal": "Org B sees 0 Org A records and Org A sees 0 Org B records across all stores",
+      "observedSignal": "orgA_ev=2, orgB_ev=0, orgB_mem=0, orgB_hyp=0",
+      "latencyMs": 291.7
+    },
+    {
+      "id": "ASC-13",
+      "domain": "org-memory",
+      "name": "Historical Precedent Recall — Hybrid Search Recalls GPU COGS Rule & NovaGrid Drift Lesson",
+      "passed": true,
+      "expectedSignal": "Querying AI SaaS inference gross margin returns procedural GPU COGS rule at top rank",
+      "observedSignal": "gpuTop=mem_mer_1(0.4627), driftTop=mem_mer_2(0.4658)",
+      "latencyMs": 119.13
+    },
+    {
+      "id": "ASC-14",
+      "domain": "control-plane",
+      "name": "Control Plane — Analyst Denied Approval, Partner Approves, Idempotency Dedup & DLQ Retry",
+      "passed": true,
+      "expectedSignal": "Analyst approve throws FORBIDDEN; Partner approves to completed; duplicate idempotencyKey deduplicates; DLQ retries to completed",
+      "observedSignal": "gated=awaiting_approval, dedup=true, analystDenied=true, approved=completed, dlq=dead_letter->completed",
+      "latencyMs": 312.12
+    },
+    {
+      "id": "ASC-15",
+      "domain": "evidence-integrity",
+      "name": "Evidence Integrity Audit — Circular Citations, Stale (>90d) & Unsupported Inference Detection",
+      "passed": true,
+      "expectedSignal": "Detects A->B->A cycle, stale >120d record, and unbacked forecast claim",
+      "observedSignal": "cycles=1, stale=EV-STALE-1, unsupported=EV-UNSUP-1",
+      "latencyMs": 0.93
+    },
+    {
+      "id": "ASC-16",
+      "domain": "cross-product-handoff",
+      "name": "ThesisRadar Handoff Round-Trip (Import -> Twin/Evidence/Hypotheses -> Feedback + SSRF Block)",
+      "passed": true,
+      "expectedSignal": "Imports packet cleanly, dedups repeat, persists feedback, blocks metadata SSRF webhook, signs HTTPS dry-run",
+      "observedSignal": "import=201(ev=2,hyp=2), dedup=true, ssrfBlocked=400, fb=201(status=progressed), healthOk=true",
+      "latencyMs": 175.62
+    }
+  ]
+}

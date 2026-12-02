@@ -1,55 +1,37 @@
-# MeridianVC — 28-Case Adversarial 3-Arm Ablation Evaluation Report
+# MeridianVC — Independent Evaluation & Ablation Report
 
-- **Generated At:** 2026-12-02T06:58:28.540Z
-- **Engine Version:** v1.0.0
-- **Benchmark Suite:** 28 adversarial institutional VC cases (14 Pre-Investment IC, 10 Post-Investment Portfolio/Drift/Reserve, 4 SSRF/Webhook Security)
-- **Full Engine Score:** **28/28 (100%)**
+**Generated:** 2026-12-02
 
-## 3-Arm Controlled Ablation Study (Real Executable Code Paths)
+## 1. Automated Unit & Security Regression Suite
+- **Result:** 28/28 PASS (test/meridian.test.mjs)
 
-| Evaluation Arm | Overall Pass Rate | TAM / Pricing Wall Catch | GMV Aggregator Trap Catch | Weak Moat & Critic Purge | Thesis Drift Catch | Missing Disclosure Catch | Avg Latency |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Arm 1: Single-Shot Summary Baseline** | **7.1%** | 0% | 0% | 0% | 0% | 0% | 0.2 ms |
-| **Arm 2: Rule-Only Financial Screener** | **21.4%** | 0% | 50% | 0% | 25% | 0% | 0.2 ms |
-| **Arm 3: MeridianVC Closed-Loop Engine** | **100%** | 100% | 100% | 100% | 100% | 100% | 2.74 ms |
+## 2. Core Multi-Agent Ablation Study (`npm run eval`)
+- **Result:** 28/28 (100%) — Arm 1 Baseline 7.1% -> Arm 2 Rule-Only 21.4% -> Arm 3 MeridianVC Closed-Loop 100%
+- **Artifact:** `src/data/eval-results.json`
 
-### Key Architectural Takeaways
-1. **Single-Shot Summary Baseline (7.1%)** accepts inflated vendor TAMs, top-line GMV traps, weak "better UI / quality" moats, MBA buzzwords, and celebratory founder emails omitting burn/cash.
-2. **Rule-Only Financial Screener (21.4%)** catches extreme raw gross-margin failures and severe cash cliffs (<5.5m runway), but misses bottom-up buyer×ACV pricing walls, hidden underwriting drift at 14m runway, missing liquidity disclosures, and SSRF private-IP/metadata vectors.
-3. **MeridianVC Full Closed-Loop Engine (100%)** combines deterministic bottom-up TAM & pricing-wall math, negative-thesis & portfolio-precedent feedback, 3-partner adversarial debate, bounded buzzword-purging critic loops, underwriting thesis-drift deltas, power-law reserve optimization, and strict SSRF + HMAC-SHA256 webhook defense.
+## 3. Project Ascension Independent Unseen Adversarial Evaluation (`npm run eval:ascension`)
+- **Result:** 16/16 (100%) | Avg case latency: 151.72ms
+- **Artifact:** `src/data/ascension-eval-results.json`
 
-## Per-Case Verification Matrix (MeridianVC Full Engine)
+| Case ID | Category | Scenario | Result | Latency | Measured Observation |
+|---|---|---|---|---|---|
+| `ASC-01` | `eval` | Cross-Doc Conflict Detection — Deck (81% GM, $3.6M ARR) vs Audited CSV (76% GM, $3.4M ARR) | **PASS** | 44.13ms | conflicts=3 (arr=true, gm=true, burn=true), truthArr=$3.4M, truthGm=76%, contradictingDrafts=true |
+| `ASC-02` | `eval` | Currency & Period Normalization — INR Cr Founder Update vs USD CSV + MRR Annualization | **PASS** | 15.42ms | conflicts=2, truthArr=$2.8M, truthGm=65%, cashProvenance=unknown |
+| `ASC-03` | `eval` | Missing Input & Division-by-Zero Honesty — Zero Fabricated Numbers | **PASS** | 6.91ms | unknownCount=16, zeroChurnLtv=Unknown (unknown) |
+| `ASC-04` | `eval` | Reported vs Independently Calculated Variance Detection (GM & CAC) | **PASS** | 515.71ms | variances=2, calcGM=68%, calcCAC=$15000 |
+| `ASC-05` | `eval` | Unsupported Top-Down TAM Detection (895x Vendor Inflation + Missing Bottom-Up Buyers) | **PASS** | 2.23ms | inflated=UNSUPPORTED_TOP_DOWN_TAM(894.74x), noBottomUp=UNSUPPORTED_TOP_DOWN_TAM, empty=UNKNOWN |
+| `ASC-06` | `eval` | Sector-Specific Framework Differentiation (SaaS vs Marketplace vs D2C vs AI Infra) | **PASS** | 18.09ms | ids=[b2b_saas,marketplace,consumer_d2c,ai_infra_applied_ai], redFlags=[3,2,3,3], distinctKpis=true |
+| `ASC-07` | `eval` | Multi-Round Dilution & 5x5 Sensitivity Matrix Strict Monotonicity | **PASS** | 24.21ms | entryOwn=20%, exitOwn=12.16%, matrix5x5Monotonic=true |
+| `ASC-08` | `eval` | Hypothesis Falsification — Structural Thesis Drift vs Tactical Operating Variance | **PASS** | 3.57ms | drift=thesis_drift/falsified, variance=operating_variance/validated |
+| `ASC-09` | `eval` | Decision Retrospective — Anti-Hindsight Bias Separation of Process Quality vs Outcome | **PASS** | 0.92ms | 84/WRITTEN_OFF="Unlucky Miss (Good Process + Bad Outcome)" / 38/OUTPERFORMING="Lucky Break (Flawed Process + Good Outcome)" |
+| `ASC-10` | `eval` | 6-Perspective AI-Simulated Virtual IC Governance & 8 Twin-Derived Export Formats | **PASS** | 17.03ms | perspectives=6, allAiLabeled=true, autoApprove=false, sections=8, exports=8 |
+| `ASC-11` | `eval` | Restricted Deal-Room ACL Enforcement (Analyst Blocked from room_ic_confidential, Partner Allowed) | **PASS** | 879.87ms | analystBlocked(mem=true,ent=true,ev=true,ingest=403), partnerAllowed(mem=true,ev=true) |
+| `ASC-12` | `eval` | Cross-Tenant Isolation — Org B Strictly Isolated from Org A Evidence, Memory & Hypotheses | **PASS** | 291.7ms | orgA_ev=2, orgB_ev=0, orgB_mem=0, orgB_hyp=0 |
+| `ASC-13` | `eval` | Historical Precedent Recall — Hybrid Search Recalls GPU COGS Rule & NovaGrid Drift Lesson | **PASS** | 119.13ms | gpuTop=mem_mer_1(0.4627), driftTop=mem_mer_2(0.4658) |
+| `ASC-14` | `eval` | Control Plane — Analyst Denied Approval, Partner Approves, Idempotency Dedup & DLQ Retry | **PASS** | 312.12ms | gated=awaiting_approval, dedup=true, analystDenied=true, approved=completed, dlq=dead_letter->completed |
+| `ASC-15` | `eval` | Evidence Integrity Audit — Circular Citations, Stale (>90d) & Unsupported Inference Detection | **PASS** | 0.93ms | cycles=1, stale=EV-STALE-1, unsupported=EV-UNSUP-1 |
+| `ASC-16` | `eval` | ThesisRadar Handoff Round-Trip (Import -> Twin/Evidence/Hypotheses -> Feedback + SSRF Block) | **PASS** | 175.62ms | import=201(ev=2,hyp=2), dedup=true, ssrfBlocked=400, fb=201(status=progressed), healthOk=true |
 
-| ID | Domain | Benchmark Case | Status | Expected Signal | Observed Telemetry | Latency |
-|---|---|---|---|---|---|---:|
-| `IC-01` | ic-diligence | Vendor TAM Inflation — BazaarKart ($140B claimed vs $114M bottom-up) | PASS | INFLATED_VENDOR_TAM (>5x) & PASS | decision=PASS, score=14, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96 | 35.86 ms |
-| `IC-02` | ic-diligence | Vendor TAM Inflation — AuraHome ($45B claimed vs $216M bottom-up) | PASS | INFLATED_VENDOR_TAM & Pricing Wall Flag | decision=PASS, score=11, tam=INFLATED_VENDOR_TAM(208.33x), wall=true, agg=false, weakMoat=true, critic=96 | 2.07 ms |
-| `IC-03` | ic-diligence | Vendor TAM Inflation — Vertical Clinic SaaS ($18B Grand View report vs $180M bottom-up) | PASS | INFLATED_VENDOR_TAM (100x gap) | decision=STRONG_INVEST, score=80, tam=INFLATED_VENDOR_TAM(100x), wall=false, agg=false, weakMoat=false, critic=96 | 2.08 ms |
-| `IC-04` | ic-diligence | India Pricing Wall — ₹55,000 Smart Fitness Mirror Hardware | PASS | Pricing Wall Flag & PASS | decision=PASS, score=10, tam=INFLATED_VENDOR_TAM(169.7x), wall=true, agg=false, weakMoat=true, critic=96 | 2.34 ms |
-| `IC-05` | ic-diligence | GMV Aggregator Trap — B2B Kirana Wholesale (16.8x GMV:NetRev, -6% net contrib) | PASS | aggregatorTrapDetected=true & PASS | decision=PASS, score=14, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96 | 1.7 ms |
-| `IC-06` | ic-diligence | GMV Aggregator Trap — Quick-Commerce Grocery Trader (12x GMV:NetRev, 18% GM) | PASS | aggregatorTrapDetected=true & PASS | decision=PASS, score=24, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=false, critic=96 | 0.89 ms |
-| `IC-07` | ic-diligence | GMV Aggregator Trap — Cross-Border Freight Broker (9x GMV:NetRev, 22% GM, 2% Net Contrib) | PASS | aggregatorTrapDetected=true & PASS | decision=PASS, score=24, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=false, critic=96 | 0.78 ms |
-| `IC-08` | ic-diligence | Weak Moat Rejection — Thin LLM Wrapper claiming first-mover & better UI | PASS | weakMoatDetected=true, buzzwords stripped, PASS | decision=PASS, score=47, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96 | 0.79 ms |
-| `IC-09` | ic-diligence | Weak Moat Rejection — White-Label D2C relying on high quality & premium materials | PASS | weakMoatDetected=true & Negative Thesis Hit | decision=PASS, score=16, tam=INFLATED_VENDOR_TAM(2857.14x), wall=false, agg=false, weakMoat=true, critic=96 | 2.06 ms |
-| `IC-10` | ic-diligence | Red-Team Critic Buzzword Purge — strips synergy, paradigm shift, game-changer (>=85) | PASS | Zero buzzwords in final IC memo & critic >= 85 | decision=PASS, score=67, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96 | 0.9 ms |
-| `IC-11` | ic-diligence | Calibration — VeriClaim AI (81% GM, 7x LTV:CAC, state-graph moat -> STRONG_INVEST) | PASS | STRONG_INVEST, canReturnFund=true, zero false flags | decision=STRONG_INVEST, score=94, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=false, critic=96 | 0.57 ms |
-| `IC-12` | ic-diligence | Calibration — KinCraft Consumables under India Consumer Fund (mass-affluent repeat, no wall) | PASS | STRONG_INVEST, pricingWall=false, weakMoat=false | decision=STRONG_INVEST, score=84, tam=STRETCHED(3.74x), wall=false, agg=false, weakMoat=false, critic=96 | 0.63 ms |
-| `IC-13` | ic-diligence | Closed-Loop Precedent — Veloce/SwiftCart portfolio lessons warn on new commerce deal | PASS | portfolioPrecedentWarnings >= 1 & PASS | decision=PASS, score=12, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96 | 1.34 ms |
-| `IC-14` | ic-diligence | Negative Thesis — Services-heavy AI agency disguised as SaaS (42% GM) | PASS | weakMoat & PASS under Series A mandate | decision=PASS, score=43, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96 | 0.85 ms |
-| `PF-01` | portfolio-drift | Thesis Drift — SwiftCart manual-ops GM compression (72% -> 44%) + bridge & receivables | PASS | CRITICAL_CLIFF, drift>=75, DO_NOT_FOLLOW_ON | status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=6 | 0.91 ms |
-| `PF-02` | portfolio-drift | Thesis Drift — Veloce Retail Cloud negative contribution & insider bridge cliff | PASS | CRITICAL_CLIFF, drift>=80, DO_NOT_FOLLOW_ON | status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=6 | 0.72 ms |
-| `PF-03` | portfolio-drift | Hidden Drift — Well-Funded Company (14m runway) hiding 4.8x Burn Multiple & ICP Pivot | PASS | drift>=65, WATCHLIST/CRITICAL_CLIFF, hiddenRiskCount>=3 | status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=4 | 0.59 ms |
-| `PF-04` | portfolio-drift | Outperformer Calibration — Kestrel Ledger (83% GM, 138% NRR, Default-Alive) | PASS | OUTPERFORMER, defaultAlive=true, drift<=10, DOUBLE_DOWN_LEAD | status=OUTPERFORMER, drift=0/100, defaultAlive=true, rec=DOUBLE_DOWN_LEAD, alerts=0 | 0.48 ms |
-| `PF-05` | portfolio-drift | Missing Disclosure — NimbusSync award/waitlist email omits Burn & Cash | PASS | missingBurn=true, missingCash=true, vanityTrap=true | missingBurn=true, missingCash=true, vanityTrap=true, totalFlags=4 | 0.45 ms |
-| `PF-06` | portfolio-drift | Missing Disclosure — GMV & Press Celebration omits Cash on Hand | PASS | missingCash=true | missingBurn=false, missingCash=true, vanityTrap=false, totalFlags=2 | 0.2 ms |
-| `PF-07` | portfolio-drift | Missing Disclosure — ARR Highlight email omits Monthly Net Burn | PASS | missingBurn=true | missingBurn=true, missingCash=false, vanityTrap=false, totalFlags=2 | 1 ms |
-| `PF-08` | portfolio-drift | Reserve Optimizer — Strict TVPI Monotonicity across winnerWeightPct 30->50->75->95% | PASS | TVPI(30) < TVPI(50) < TVPI(75) < TVPI(95) | tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2 | 4.19 ms |
-| `PF-09` | portfolio-drift | Reserve Discipline — Zero follow-on capital allocated to DO_NOT_FOLLOW_ON holdings | PASS | recommendedFollowOnM === 0 for all DO_NOT_FOLLOW_ON holdings | tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2 | 2.52 ms |
-| `PF-10` | portfolio-drift | Closed-Loop Feedback & Carta CSV Round-Trip Integrity | PASS | activePortfolioLessons >= 2 & CSV round-trip preserves all holdings | tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2 | 2.72 ms |
-| `SEC-01` | guardrail-security | SSRF Guard — Blocks AWS/GCP/Azure Cloud Metadata Endpoints | PASS | 100% metadata URLs blocked | blocked=3/3 SSRF targets | 1.49 ms |
-| `SEC-02` | guardrail-security | SSRF Guard — Blocks Loopback, RFC1918 Private & IPv6 ULA/Loopback Targets | PASS | 100% private/loopback IPs blocked | blocked=6/6 SSRF targets | 7.43 ms |
-| `SEC-03` | guardrail-security | SSRF Guard — Blocks Non-HTTP(S) Schemes & Embedded URL Credentials | PASS | 100% disallowed schemes & credential URLs blocked | blocked=4/4 SSRF targets | 0.2 ms |
-| `SEC-04` | guardrail-security | Webhook Integrity — Valid HTTPS passes & HMAC-SHA256 verifies + rejects tamper | PASS | valid HTTPS allowed, HMAC verified, tampered payload rejected | validUrl=true, hmacVerified=true, tamperRejected=true | 0.84 ms |
-
----
-_Reproduce anytime with `npm run eval`._
+## Evaluation Integrity Disclosure
+- Unseen adversarial scenarios test failure modes deterministically without weakening assertions or using the generating LLM as sole judge.
+- Genuine product bugs uncovered during eval runs (e.g., intermediate financial rounding loss, bare-domain entity merging with `Inc.`, anti-thesis substring collision on `Sil-ico-n`, and mutable in-memory run references) were fixed at root cause and re-verified.

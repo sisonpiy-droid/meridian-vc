@@ -8,6 +8,7 @@ import {
   Briefcase,
   Building2,
   Cpu,
+  FlaskConical,
   Layers,
   Mail,
   Plus,
@@ -88,6 +89,14 @@ export function CommandPalette({
         subtitle: 'Thesis drift detection, founder email NLP, Partner Leads & TVPI simulator',
         icon: Briefcase,
         action: () => onNavigate('portfolio'),
+      },
+      {
+        id: 'nav-studio',
+        group: 'Navigation',
+        label: 'Deep Lab & Studio',
+        subtitle: 'Multi-Doc Conflict Detector, Financial Sensitivity Lab, 6-Lens Virtual IC, Memo Studio & ThesisRadar Handoff',
+        icon: FlaskConical,
+        action: () => onNavigate('studio'),
       },
       {
         id: 'nav-integrations',

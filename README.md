@@ -1,67 +1,55 @@
-# MeridianVC — Unified Institutional VC Operating System
+# MeridianVC — Project Ascension Autonomous B2B AI SaaS
 
-MeridianVC is a closed-loop venture capital operating system unifying **Pre-Investment IC Diligence** and **Post-Investment Portfolio Intelligence & Follow-On Reserve Optimization**. Instead of treating investment memos as static writeups, MeridianVC locks every committed deal's `UnderwritingBaseline` into portfolio tracking and feeds post-investment thesis-drift lessons (`activePortfolioLessons`) directly back into pre-investment IC screening as cited precedent warnings (`[E6]`).
+**Live Production Deployment:** https://meridian-vc.vercel.app  
+**Repository:** https://github.com/sisonpiy-droid/meridian-vc  
+**Portfolio Priority Allocation:** 30% (Flagship Two — Institutional VC Operating System)  
+**Last Verified:** 2026-12-02
 
-- **Architecture Diagram:** Open [`docs/architecture.html`](./docs/architecture.html) in any browser.
-- **Evaluation Report:** See [`docs/EVALUATION_REPORT.md`](./docs/EVALUATION_REPORT.md) and [`src/data/eval-results.json`](./src/data/eval-results.json).
-- **Live Walkthrough Script:** See [`DEMO_SCRIPT.md`](./DEMO_SCRIPT.md).
+## Overview
+An institutional venture capital operating system spanning inbound deal intake, multi-document conflict reconciliation, sector-calibrated diligence, deterministic financial/dilution/sensitivity modeling, 6-perspective adversarial IC review, structured hypothesis tracking, post-investment portfolio thesis-drift monitoring, portfolio interventions, anti-hindsight decision retrospectives, and permission-aware institutional memory.
 
----
-
-## Core Capabilities
-
-### 1. Pre-Investment 7-Node IC Diligence Engine (`src/lib/vc/diligence.ts`)
-1. **Node 1 — Live Site & Traction Signal Extractor (`scraper.ts`):** SSRF-hardened 4-second live startup website fetcher extracting title, meta description, headings, and commercial signals (pricing transparency, SOC 2/enterprise posture, repeat refill cues, marketplace footprint) with clean fallback.
-2. **Node 2 — Bottom-Up TAM & Pricing-Wall Auditor:** Computes `targetBuyersCount × acvUsd` against founder-claimed top-down vendor TAMs (`INFLATED_VENDOR_TAM` when inflation ratio `> 5x`) and detects emerging-market psychological **Pricing Walls** on high-ticket domestic consumer hardware (e.g., ₹39,999 one-off appliances facing a forced "US Pivot").
-3. **Node 3 — Unit Economics, GMV Aggregator Trap & Moat Auditor:** Audits GMV-to-Net-Revenue distortion, gross & net contribution margins, LTV:CAC, CAC payback, burn multiple, and runway. Flags **GMV Aggregator Traps**, rejects weak moats (`"first-mover"`, `"better UI"`, `"high quality"`, `"premium materials"`, `"synergy"`), enforces `fund.negativeThesis` exclusions, and surfaces closed-loop `portfolioPrecedentWarnings`.
-4. **Node 4 — Fund-Returner Power-Law Model:** Models entry ownership, stage-appropriate multi-round dilution, Revenue vs. EBITDA exit multiples, required exit valuation for 10x and returning the entire fund, and a 4-scenario exit waterfall.
-5. **Node 5 — 3-Partner Adversarial IC Debate:** Structured debate across *Lead Champion Partner*, *Skeptical Bear Partner*, and *Fund Economist Partner* with `[E1..E6]` evidence citations and explicit rebuttals.
-6. **Node 6 — Bounded Red-Team Rigor Critic Loop (1–3 passes):** Audits drafts for MBA consultant jargon (`synergy`, `disruptive`, `paradigm shift`, `game-changer`), ungrounded TAM/MOIC claims, and missing citations — rewriting iteratively until rigor score `>= 85/100`.
-7. **Node 7 — IC Deliverable Packager & OTel Telemetry:** Outputs institutional Markdown + printable HTML IC Memo (`exporter.ts`), Slack brief, Affinity CRM JSON, `UnderwritingBaseline`, and 7 OpenTelemetry `TraceSpan` records.
-
-### 2. Closed-Loop Portfolio Health, Thesis-Drift & Follow-On Reserve Engine (`src/lib/vc/portfolio.ts`)
-- **Founder Update Email NLP:** Extracts MRR, MoM growth, net burn, cash on hand, NRR, and gross margin; detects subtle distress cues (`bridge`, `pivoting ICP`, `delayed receivables`, `layoff`, `down round`, `churned`, `manual ops`); flags **Missing Liquidity Disclosures** when celebratory emails omit burn or cash.
-- **Underwriting Thesis-Drift Auditor:** Diffs actual gross margin, net contribution margin, canonical David Sacks Burn Multiple, and MoM ARR growth against each holding's entry `UnderwritingBaseline`, computing a `0–100` `thesisDriftScore`, Paul Graham `defaultAlive` simulation, and `activePortfolioLessons` tags.
-- **Power-Law Follow-On Reserve Optimizer:** Interactive `winnerWeightPct` (`30–95%`) reserve allocation ranking companies into `DOUBLE_DOWN_LEAD`, `PRO_RATA_ONLY`, `MILESTONE_BRIDGE`, and `DO_NOT_FOLLOW_ON` (`$0` follow-on) — quantifying `baselineTvpi` vs `optimizedTvpi`, `projectedDpi`, `projectedNetIrrPct`, and top-2 power-law concentration.
-- **Institutional Exports:** Printable Quarterly LP Portfolio Letter HTML, Partner Watchlist Slack brief, and RFC-4180 Carta CSV import/export.
-
-### 3. Security, BYOK Multi-Provider LLM & Zero-Key Fallback
-- **SSRF Defense (`security.ts`):** Blocks loopback (`127.0.0.1`, `::1`, `localhost`), RFC1918 private networks (`10/8`, `172.16/12`, `192.168/16`), cloud metadata (`169.254.169.254`, `metadata.google.internal`), embedded credentials, and non-HTTP(S) schemes (`file:`, `gopher:`, `javascript:`), plus live `dns.lookup(..., { all: true })` rebinding verification and `redirect: 'error'` on live webhook dispatches.
-- **HMAC-SHA256 Webhooks:** Signs Slack Block Kit, Affinity CRM, and Notion payloads with `X-Meridian-Signature` and `X-Meridian-Timestamp` headers (`timingSafeEqual` verification).
-- **BYOK LLM Client (`llm.ts`):** Supports `gemini-2.5-flash`, `gpt-4o-mini`, `claude-3-5-haiku-latest`, and `local` with automatic deterministic local-quant fallback when no key is configured.
-
----
-
-## 28-Case 3-Arm Controlled Ablation Benchmark
-
-Reproduced directly via `npm run eval` across 28 adversarial VC cases (14 Pre-Investment IC, 10 Portfolio/Drift/Reserve, 4 SSRF/Webhook Security):
-
-| Evaluation Arm | Overall Pass Rate | TAM / Pricing Wall | GMV Aggregator Trap | Weak Moat & Critic | Thesis Drift | Missing Disclosures | Avg Latency |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Arm 1: Single-Shot Summary Baseline** | **7.1%** | 0% | 0% | 0% | 0% | 0% | 0.2 ms |
-| **Arm 2: Rule-Only Financial Screener** | **21.4%** | 0% | 50% | 0% | 25% | 0% | 0.2 ms |
-| **Arm 3: MeridianVC Closed-Loop Engine** | **100%** | **100%** | **100%** | **100%** | **100%** | **100%** | **3.24 ms** |
-
----
-
-## API Reference
-
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/diligence` | `POST` | Runs 7-node IC pipeline (`{ deal, fundProfile, activePortfolioLessons?, llmConfig? }`) -> `DiligenceResult` |
-| `/api/portfolio` | `POST` | Runs portfolio health, drift, email NLP ingest & reserve optimizer (`{ fundProfile, companies, winnerWeightPct?, rawUpdateEmail?, targetCompanyId?, llmConfig? }`) -> `PortfolioAnalysisResult` |
-| `/api/webhook` | `POST` | SSRF-validated, HMAC-SHA256 signed Slack / Affinity / Notion dispatch or dry-run (`{ url, format, payload, dryRun }`) |
-| `/api/test-model` | `POST` | Tests Gemini / OpenAI / Anthropic / Local Quant connectivity |
-| `/api/health` | `GET` | Service status, version, and engine capabilities |
-
----
+## Verified Engineering Status (2026-12-02)
+- **Unit & Security Test Suite:** 28/28 PASS (test/meridian.test.mjs)
+- **Core Ablation Benchmark (`npm run eval`):** 28/28 (100%) — Arm 1 Baseline 7.1% -> Arm 2 Rule-Only 21.4% -> Arm 3 MeridianVC Closed-Loop 100%
+- **Unseen Adversarial Evaluation (`npm run eval:ascension`):** 16/16 (100%) | Avg case latency: 151.72ms
+- **Database Migrations (`npm run db:migrate`):** `db/migrations/0001_ascension_core.sql` verified (PostgreSQL 15+ when `DATABASE_URL` is set; atomic durable local JSON-WAL fallback otherwise).
+- **API Endpoints Implemented:** 23 server-side App Router endpoints.
 
 ## Quickstart
-
 ```bash
 npm install
-npm test          # 16 unit & API route tests (Node test runner + tsx)
-npm run eval      # 28-case 3-arm ablation benchmark -> updates eval-results.json & EVALUATION_REPORT.md
-npm run dev       # Start local Next.js server at http://localhost:3000
-npm run build     # Production Next.js build
+npm run db:migrate        # Applies PostgreSQL migrations if DATABASE_URL set
+npm test                  # Runs full unit, RBAC, tenant-isolation & domain tests
+npm run eval              # Runs reproducible 3-arm ablation benchmark
+npm run eval:ascension    # Runs independent unseen adversarial evaluation suite
+npm run build             # Production Next.js 15 build
+npm run dev               # Local development server on http://localhost:3000
 ```
+
+## Architecture Snapshot
+```mermaid
+flowchart LR
+  UI["Next.js 15 Workspace + AscensionPlatformDock (Exec / Ops / Adv)"] --> API["App Router API Layer (23 Routes)"]
+  API --> Auth["HMAC HttpOnly Auth + RBAC + Restricted Rooms"]
+  API --> CP["Agent Control Plane (Bounded Loops A-G, Pause/Approve/DLQ)"]
+  API --> Domain["MeridianVC Domain Engines (Deterministic Math + Specialist Agents)"]
+  CP --> Mem["4-Layer Org Memory + Hybrid TF-IDF Entity Graph"]
+  Domain --> Ev["Evidence & Provenance Ledger (9 Epistemic Classes)"]
+  Mem --> Store["Dual-Mode Store: PostgreSQL (DATABASE_URL) / Atomic JSON-WAL"]
+  Ev --> Store
+```
+
+## Capability Matrix
+| Feature | Business Problem | Impl Status | Backend | Frontend | Integration | Agent Workflow | Test Status | Dependencies | Known Limitations |
+|---|---|---|---|---|---|---|---|---|---|
+| Multi-Document Intake & Conflict Reconciliation | Catch discrepancies between pitch decks and audited P&Ls before IC | Implemented | POST /api/deals/ingest | AscensionDiligenceStudio (Intake tab) | CSV/text paste + file intake | Loop A + Loop G | Unit + ASC-01/02 PASS | None for text/CSV; OCR service needed for scanned PDFs | Scanned PDF OCR requires external vision/OCR connector |
+| Sector-Specific Diligence Frameworks (6 Sectors) | Prevent generic SaaS checklists being applied to Marketplaces/D2C/Fintech | Implemented | src/lib/vc/frameworks.ts | AscensionDiligenceStudio (Financial Lab tab) | Internal deterministic rules | Specialist routing | Unit #24 + ASC-06 PASS | None | Custom user-authored sector schemas not yet persisted via UI builder |
+| Deterministic Financial, Dilution & 5x5 Sensitivity Lab | Eliminate LLM math errors in ARR/GM/LTV/Burn/MOIC/IRR modeling | Implemented | POST /api/financials/model | Interactive sliders + 5x5 heatmap + formula inspector | Pure TypeScript calculator | ModelGateway deterministic_math | Unit #25 + ASC-03/04/05/07 PASS | None | Complex multi-tranche liquidation preference waterfalls simplified to standard dilution |
+| Structured Hypothesis & Closed-Loop Thesis Drift | Track underwriting assumptions post-investment and separate structural drift from variance | Implemented | GET/POST/PATCH /api/hypotheses | Hypothesis Ledger & Portfolio OS | Persisted in org store + Memory | Loop E + Loop F | Unit #27 + ASC-08 PASS | None | Automated Gmail/Outlook founder-update polling requires OAuth credentials |
+| 6-Lens AI Virtual IC + Section-by-Section Memo Studio (8 Exports) | Stress-test investments without risking autonomous AI deal approval | Implemented | POST /api/ic-studio | Virtual IC & Memo Studio (8 export formats) | 1-click section regenerate + Markdown/HTML export | Loop B (Adversarial) | Unit #27 + ASC-10 PASS | Optional BYOK LLM for richer prose | DOCX/PPTX native binary export not included (Markdown/HTML/print PDF supported) |
+| Restricted Deal-Room ACL & Multi-Tenant Isolation | Prevent analysts or other funds seeing confidential secondary/IC rooms | Implemented | src/lib/platform/auth.ts & store.ts | AscensionPlatformDock (Org & RBAC drawer) | HttpOnly HMAC session cookies + PostgreSQL schema | Enforced across all loops | Unit #18-20 + ASC-11/12 PASS | Set AUTH_SECRET & DATABASE_URL in prod | SSO/SAML IdP not configured; email+password scrypt active |
+| ThesisRadar <-> MeridianVC Bidirectional Handoff | Eliminate duplicate research from sourcing to IC and return precision feedback | Implemented | POST /api/handoff/import & /feedback | Handoff Inbox & Feedback Sync tab | Signed JSON contract + SSRF-safe webhook forwarding | Loop D + Loop E | Unit #28 + ASC-16 PASS | Target URL env/input for cross-host sync | Cross-deployment sync requires user-supplied target URL + token |
+
+
+## Documentation Index (`docs/`)
+See [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md), [`docs/COMPETITIVE_RESEARCH.md`](docs/COMPETITIVE_RESEARCH.md), [`docs/CURRENT_STATE_AUDIT.md`](docs/CURRENT_STATE_AUDIT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_ARCHITECTURE.md`](docs/AGENT_ARCHITECTURE.md), [`docs/AGENTIC_LOOPS.md`](docs/AGENTIC_LOOPS.md), [`docs/MEMORY_ARCHITECTURE.md`](docs/MEMORY_ARCHITECTURE.md), [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md), and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).

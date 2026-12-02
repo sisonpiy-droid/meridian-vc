@@ -313,6 +313,123 @@ export function HowToUseView({
 
   return (
     <div ref={containerRef} className="space-y-8 pb-12">
+      {/* Editorial Hero Panel (Deep Forest Institutional Frame) */}
+      <section
+        data-gsap-card=""
+        className="forest-panel rounded-2xl p-6 sm:p-8 lg:p-9 relative overflow-hidden"
+      >
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 85% 20%, #B68D40 0%, transparent 45%), radial-gradient(circle at 12% 90%, #0F766E 0%, transparent 40%)',
+          }}
+        />
+        <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#B68D40]/40 bg-[#13382F]/80 px-3 py-1 text-[11px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3]">
+              <Compass className="w-3.5 h-3.5 text-[#D4AF37]" />
+              Multi-Fund Venture Operating System · {workspacesCount} Active Funds
+            </div>
+
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-semibold leading-[1.12] tracking-tight text-[#FAF8F3]">
+              Unite IC Deal Diligence, Partner Voting &amp; Live Portfolio Drift.
+            </h1>
+
+            <p className="text-sm sm:text-base text-[#D3DED9] leading-relaxed max-w-2xl">
+              Most venture firms run IC memos in static docs and track portfolio health in scattered spreadsheets —
+              losing institutional memory between entry underwriting and follow-on checks.{' '}
+              <span className="text-[#FAF8F3] font-medium">MeridianVC</span> closes the loop across every fund in{' '}
+              <strong className="text-[#E5D2A3]">{firmIdentity.firmName}</strong>: paste any founder pitch note for
+              instant bottom-up TAM &amp; margin audits, capture Partner IC quorum votes, commit winning checks into
+              your portfolio ledger, and catch silent cash or margin drift from raw founder emails.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('ic')}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#B68D40] hover:bg-[#C69C4B] text-[#0B251F] font-semibold px-4 py-2.5 text-sm transition-colors shadow-sm"
+              >
+                Open IC Diligence Desk
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onQuickLaunchFounderUpdate}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#2B5A4D] bg-[#13382F]/80 hover:bg-[#19463B] text-[#FAF8F3] font-medium px-4 py-2.5 text-sm transition-colors"
+              >
+                <Mail className="w-4 h-4 text-[#D4AF37]" />
+                Jump to Portfolio Drift
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCreateFund}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-transparent hover:border-[#2B5A4D] px-3 py-2.5 text-sm text-[#C8D6D0] hover:text-white transition-colors"
+              >
+                <Plus className="w-4 h-4 text-[#D4AF37]" />
+                Add Another Fund
+              </button>
+            </div>
+          </div>
+
+          {/* Right Live Institutional Mandate Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-xl bg-[#071B16]/85 border border-[#1E4A3E] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#183E34] pb-3 gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#9BB0A8]">
+                    Active Fund Workspace
+                  </p>
+                  <p className="font-serif text-lg font-semibold text-[#FAF8F3] truncate">
+                    {fundProfile.fundName}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-md bg-[#13382F] border border-[#25594B] px-2.5 py-1 text-[11px] font-mono text-[#E5D2A3]">
+                  {fundProfile.stageFocus} · {fundProfile.currency}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Fund Size</span>
+                  <span className="font-mono text-lg font-semibold text-[#FAF8F3] tabular-nums">
+                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Reserve Ratio</span>
+                  <span className="font-mono text-lg font-semibold text-[#D4AF37] tabular-nums">
+                    {formatPct(fundProfile.reserveRatioPct, 0)}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Portfolio / Team</span>
+                  <span className="font-mono text-lg font-semibold text-[#FAF8F3] tabular-nums">
+                    {portfolioCount} cos · {teamCount} IC
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Live IC Lessons</span>
+                  <span className="font-mono text-lg font-semibold text-[#5EEAD4] tabular-nums">
+                    {activeLessonsCount} active
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-[#A9BCB5] pt-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
+                  {hasWorked
+                    ? 'Workspace active — returning sessions open to IC Desk (How to Use always 1 click away)'
+                    : 'Guided onboarding active — stays on How to Use until your first live run'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ================================================================= */}
       {/* INTERACTIVE 3-STEP FIRM LAUNCH CHECKLIST (SAAS ONBOARDING)        */}
       {/* ================================================================= */}
@@ -478,123 +595,6 @@ export function HowToUseView({
               >
                 <Webhook className="w-3 h-3 text-[#B68D40]" /> Slack Sync
               </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Editorial Hero Panel (Deep Forest Institutional Frame) */}
-      <section
-        data-gsap-card=""
-        className="forest-panel rounded-2xl p-6 sm:p-8 lg:p-9 relative overflow-hidden"
-      >
-        <div
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 85% 20%, #B68D40 0%, transparent 45%), radial-gradient(circle at 12% 90%, #0F766E 0%, transparent 40%)',
-          }}
-        />
-        <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#B68D40]/40 bg-[#13382F]/80 px-3 py-1 text-[11px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3]">
-              <Compass className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Multi-Fund Venture Operating System · {workspacesCount} Active Funds
-            </div>
-
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[40px] font-semibold leading-[1.12] tracking-tight text-[#FAF8F3]">
-              Unite IC Deal Diligence, Partner Voting &amp; Live Portfolio Drift.
-            </h1>
-
-            <p className="text-sm sm:text-base text-[#D3DED9] leading-relaxed max-w-2xl">
-              Most venture firms run IC memos in static docs and track portfolio health in scattered spreadsheets —
-              losing institutional memory between entry underwriting and follow-on checks.{' '}
-              <span className="text-[#FAF8F3] font-medium">MeridianVC</span> closes the loop across every fund in{' '}
-              <strong className="text-[#E5D2A3]">{firmIdentity.firmName}</strong>: paste any founder pitch note for
-              instant bottom-up TAM &amp; margin audits, capture Partner IC quorum votes, commit winning checks into
-              your portfolio ledger, and catch silent cash or margin drift from raw founder emails.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('ic')}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#B68D40] hover:bg-[#C69C4B] text-[#0B251F] font-semibold px-4 py-2.5 text-sm transition-colors shadow-sm"
-              >
-                Open IC Diligence Desk
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onQuickLaunchFounderUpdate}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#2B5A4D] bg-[#13382F]/80 hover:bg-[#19463B] text-[#FAF8F3] font-medium px-4 py-2.5 text-sm transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[#D4AF37]" />
-                Jump to Portfolio Drift
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCreateFund}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-transparent hover:border-[#2B5A4D] px-3 py-2.5 text-sm text-[#C8D6D0] hover:text-white transition-colors"
-              >
-                <Plus className="w-4 h-4 text-[#D4AF37]" />
-                Add Another Fund
-              </button>
-            </div>
-          </div>
-
-          {/* Right Live Institutional Mandate Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-xl bg-[#071B16]/85 border border-[#1E4A3E] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#183E34] pb-3 gap-2">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#9BB0A8]">
-                    Active Fund Workspace
-                  </p>
-                  <p className="font-serif text-lg font-semibold text-[#FAF8F3] truncate">
-                    {fundProfile.fundName}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-md bg-[#13382F] border border-[#25594B] px-2.5 py-1 text-[11px] font-mono text-[#E5D2A3]">
-                  {fundProfile.stageFocus} · {fundProfile.currency}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Fund Size</span>
-                  <span className="font-mono text-lg font-semibold text-[#FAF8F3] tabular-nums">
-                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Reserve Ratio</span>
-                  <span className="font-mono text-lg font-semibold text-[#D4AF37] tabular-nums">
-                    {formatPct(fundProfile.reserveRatioPct, 0)}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Portfolio / Team</span>
-                  <span className="font-mono text-lg font-semibold text-[#FAF8F3] tabular-nums">
-                    {portfolioCount} cos · {teamCount} IC
-                  </span>
-                </div>
-                <div className="rounded-lg bg-[#0D2A23] border border-[#1B4237] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#9BB0A8] block">Live IC Lessons</span>
-                  <span className="font-mono text-lg font-semibold text-[#5EEAD4] tabular-nums">
-                    {activeLessonsCount} active
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-[#A9BCB5] pt-1">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
-                  {hasWorked
-                    ? 'Workspace active — returning sessions open to IC Desk (How to Use always 1 click away)'
-                    : 'Guided onboarding active — stays on How to Use until your first live run'}
-                </span>
-              </div>
             </div>
           </div>
         </div>

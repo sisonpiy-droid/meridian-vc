@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { NextRequest } from 'next/server';
+
+const TEST_ASCENSION_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-unit-test-'));
+process.env.ASCENSION_DATA_DIR = TEST_ASCENSION_DIR;
+test.after(() => {
+  fs.rmSync(TEST_ASCENSION_DIR, { recursive: true, force: true });
+});
 
 import {
   MBA_BUZZWORDS,
@@ -42,6 +52,68 @@ import { GET as healthGet } from '../src/app/api/health/route.ts';
 import { POST as portfolioPost } from '../src/app/api/portfolio/route.ts';
 import { POST as testModelPost } from '../src/app/api/test-model/route.ts';
 import { POST as webhookPost } from '../src/app/api/webhook/route.ts';
+import { GET as ingestGet, POST as ingestPost } from '../src/app/api/deals/ingest/route.ts';
+import { POST as financialsModelPost } from '../src/app/api/financials/model/route.ts';
+import {
+  GET as hypothesesGet,
+  PATCH as hypothesesPatch,
+  POST as hypothesesPost,
+} from '../src/app/api/hypotheses/route.ts';
+import { POST as icStudioPost } from '../src/app/api/ic-studio/route.ts';
+import { GET as handoffImportGet, POST as handoffImportPost } from '../src/app/api/handoff/import/route.ts';
+import { POST as handoffFeedbackPost } from '../src/app/api/handoff/feedback/route.ts';
+
+// Ascension Platform & Domain Engines
+import {
+  getSessionCookieName,
+  inviteOrgMember,
+  loginWithPassword,
+  registerUserAndOrg,
+  resolvePrincipal,
+} from '../src/lib/platform/auth.ts';
+import {
+  controlRunLifecycle,
+  createControlPlaneRun,
+  listControlPlaneRuns,
+} from '../src/lib/platform/controlPlane.ts';
+import { auditEvidenceIntegrity, listEvidenceForPrincipal } from '../src/lib/platform/evidence.ts';
+import {
+  rankMemoriesHybrid,
+  searchOrgMemory,
+  upsertEntityNode,
+  writeOrgMemory,
+} from '../src/lib/platform/memory.ts';
+import { resetPlatformStoreCacheForTests } from '../src/lib/platform/store.ts';
+import {
+  computeCapTableDilution,
+  computeFinancialMetrics,
+  computeMarketSizingComparison,
+  runFinancialLab,
+} from '../src/lib/vc/financials.ts';
+import { evaluateSectorFramework, listSectorFrameworks } from '../src/lib/vc/frameworks.ts';
+import { SAMPLE_THESISRADAR_PACKET } from '../src/lib/vc/handoff.ts';
+import {
+  EXPORT_FORMATS,
+  buildExportArtifact,
+  classifyDriftVsOperatingVariance,
+  classifyRetrospectiveQuadrant,
+  generateAllMemoSections,
+  generateVirtualIcPanel,
+} from '../src/lib/vc/hypotheses.ts';
+import { reconcileDealDocuments } from '../src/lib/vc/intakeReconciler.ts';
+
+function authReq(url, method, signedToken, body) {
+  const headers = new Headers();
+  if (signedToken) {
+    headers.set('cookie', `${getSessionCookieName()}=${encodeURIComponent(signedToken)}`);
+  }
+  if (body !== undefined) headers.set('content-type', 'application/json');
+  return new NextRequest(url, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
 
 const vericlaim = { ...STARTER_DEALS[0], skipWebFetch: true };
 const bazaarkart = { ...STARTER_DEALS[1], skipWebFetch: true };
@@ -499,4 +571,617 @@ test('17. Quick Mode pitch-note parser auto-extracts ARR, valuation, ask, margin
   const apiJson = await apiRes.json();
   assert.equal(apiJson.unitEconomics.aggregatorTrapDetected, true);
   assert.equal(apiJson.icDecision, 'PASS');
+});
+
+// ============================================================================
+// PROJECT ASCENSION — PLATFORM SECURITY, MULTI-TENANCY & VC DOMAIN LAB TESTS
+// ============================================================================
+
+test('18. Auth, Signed Session Cookies, Invalid Password Guard & RBAC Invite Enforcement', async () => {
+  resetPlatformStoreCacheForTests();
+  const partnerLogin = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+  assert.equal(partnerLogin.principal.authenticated, true);
+  assert.equal(partnerLogin.principal.role, 'partner');
+
+  const resolved = await resolvePrincipal(
+    authReq('http://localhost/api/auth/me', 'GET', partnerLogin.signedToken)
+  );
+  assert.equal(resolved.authenticated, true);
+  assert.equal(resolved.email, 'ic.partner@meridianvc.io');
+
+  await assert.rejects(
+    () => loginWithPassword({ email: 'ic.partner@meridianvc.io', password: 'WrongPassword!' }),
+    /Invalid email or password/i
+  );
+
+  const analystLogin = await loginWithPassword({
+    email: 'associate@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+  await assert.rejects(
+    () =>
+      inviteOrgMember(analystLogin.principal, {
+        email: 'new.hire@meridianvc.io',
+        displayName: 'New Hire',
+        role: 'analyst',
+      }),
+    /FORBIDDEN/i
+  );
+
+  const invited = await inviteOrgMember(partnerLogin.principal, {
+    email: 'vp.ops@meridianvc.io',
+    displayName: 'VP Ops',
+    role: 'viewer',
+  });
+  assert.equal(invited.role, 'viewer');
+});
+
+test('19. Strict Cross-Tenant Isolation across Org Memory, Evidence, Runs, Hypotheses & Handoff', async () => {
+  const orgOne = await registerUserAndOrg({
+    email: 'founder@tenant-one-vc.io',
+    password: 'TenantOne#2026',
+    displayName: 'Tenant One GP',
+    orgName: 'Tenant One Capital',
+  });
+  const orgTwo = await registerUserAndOrg({
+    email: 'founder@tenant-two-vc.io',
+    password: 'TenantTwo#2026',
+    displayName: 'Tenant Two GP',
+    orgName: 'Tenant Two Ventures',
+  });
+
+  await writeOrgMemory(orgOne.principal, {
+    layer: 'procedural',
+    title: 'TenantOne Secret Sourcing Rule',
+    content: 'Never back unverified hardware without BOM audit.',
+    sourceRef: 'tenant-one-ic',
+  });
+  await createControlPlaneRun(orgOne.principal, {
+    workflowType: 'tenant_one_run',
+    loopType: 'A_research',
+    objective: 'TenantOne confidential diligence run',
+  });
+
+  const ingestRes = await ingestPost(
+    authReq('http://localhost/api/deals/ingest', 'POST', orgOne.signedToken, {
+      companyName: 'TenantOneBio',
+      sector: 'Deep Tech / Healthcare',
+      documents: [{ title: 'T1Deck.pdf', docType: 'pitch_deck', content: '$4.5M ARR and 70% GM.' }],
+    })
+  );
+  assert.equal(ingestRes.status, 201);
+
+  // Tenant Two MUST see zero items from Tenant One
+  const t2Mem = await searchOrgMemory(orgTwo.principal, { query: 'TenantOne' });
+  const t2Ev = await listEvidenceForPrincipal(orgTwo.principal, { query: 'TenantOneBio' });
+  const t2Runs = await listControlPlaneRuns(orgTwo.principal);
+  const t2Intakes = await (
+    await ingestGet(authReq('http://localhost/api/deals/ingest', 'GET', orgTwo.signedToken))
+  ).json();
+
+  assert.equal(t2Mem.memories.length, 0);
+  assert.equal(t2Ev.items.length, 0);
+  assert.equal(t2Runs.runs.length, 0);
+  assert.equal(t2Intakes.intakes.length, 0);
+});
+
+test('20. Restricted Deal-Room ACL (room_ic_confidential) Enforced for Analyst vs Partner/Admin', async () => {
+  const analyst = await loginWithPassword({
+    email: 'associate@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+  const admin = await loginWithPassword({
+    email: 'managing.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  const analystEv = await listEvidenceForPrincipal(analyst.principal);
+  const adminEv = await listEvidenceForPrincipal(admin.principal);
+  assert.equal(
+    analystEv.items.some((e) => e.restrictedRoomId === 'room_ic_confidential'),
+    false,
+    'Analyst must not see restricted deal room evidence'
+  );
+  assert.equal(
+    adminEv.items.some((e) => e.restrictedRoomId === 'room_ic_confidential'),
+    true,
+    'Admin must see restricted deal room evidence'
+  );
+
+  const analystMem = await searchOrgMemory(analyst.principal, { query: 'Project Amber' });
+  assert.equal(analystMem.memories.some((m) => m.id === 'mem_mer_restricted'), false);
+  assert.equal(analystMem.entities.some((e) => e.id === 'ent_project_amber_restricted'), false);
+
+  const forbiddenPost = await ingestPost(
+    authReq('http://localhost/api/deals/ingest', 'POST', analyst.signedToken, {
+      companyName: 'AmberLeak',
+      sector: 'AI Infra / Applied AI',
+      restrictedRoomId: 'room_ic_confidential',
+      documents: [{ title: 'leak.txt', docType: 'pitch_deck', content: '$10M ARR' }],
+    })
+  );
+  assert.equal(forbiddenPost.status, 403);
+});
+
+test('21. Control Plane Lifecycle: Pause, Resume, Approval Gate RBAC, Idempotency & DLQ Retry', async () => {
+  const partner = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+  const analyst = await loginWithPassword({
+    email: 'associate@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  // Approval gate + idempotency
+  const gated = await createControlPlaneRun(partner.principal, {
+    workflowType: 'ic_term_sheet_gate',
+    loopType: 'C_decision',
+    objective: 'Issue Series A term sheet pending partner sign-off',
+    idempotencyKey: 'unit_idem_key_1',
+    approvalRequired: true,
+  });
+  assert.equal(gated.run.state, 'awaiting_approval');
+
+  const dup = await createControlPlaneRun(partner.principal, {
+    workflowType: 'ic_term_sheet_gate',
+    loopType: 'C_decision',
+    objective: 'Issue Series A term sheet pending partner sign-off',
+    idempotencyKey: 'unit_idem_key_1',
+    approvalRequired: true,
+  });
+  assert.equal(dup.deduplicated, true);
+  assert.equal(dup.run.id, gated.run.id);
+
+  // Pause & Resume
+  const paused = await controlRunLifecycle(partner.principal, gated.run.id, 'pause');
+  assert.equal(paused.state, 'paused');
+  const resumed = await controlRunLifecycle(partner.principal, gated.run.id, 'resume');
+  assert.equal(resumed.state, 'awaiting_approval');
+
+  // Analyst cannot approve
+  await assert.rejects(
+    () => controlRunLifecycle(analyst.principal, gated.run.id, 'approve'),
+    /FORBIDDEN/i
+  );
+
+  // Partner approves -> completes
+  const approved = await controlRunLifecycle(partner.principal, gated.run.id, 'approve', 'Quorum verified');
+  assert.equal(approved.state, 'completed');
+  assert.equal(approved.approvedBy, 'ic.partner@meridianvc.io');
+
+  // DLQ failure + recovery
+  const dlq = await createControlPlaneRun(partner.principal, {
+    workflowType: 'transient_failure_test',
+    loopType: 'A_research',
+    objective: 'Simulate transient failure and dead-letter recovery',
+    simulateFailureOnce: true,
+    approvalRequired: false,
+  });
+  assert.equal(dlq.run.state, 'dead_letter');
+  const retried = await controlRunLifecycle(partner.principal, dlq.run.id, 'retry_dlq');
+  assert.equal(retried.state, 'completed');
+});
+
+test('22. Hybrid Memory Search, Entity Canonical Deduplication & Immutable Supersession', async () => {
+  const partner = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  const m1 = await writeOrgMemory(partner.principal, {
+    layer: 'procedural',
+    title: 'Inference COGS Accounting Standard v1',
+    content: 'Require explicit GPU token cost schedule in AI SaaS COGS.',
+    tags: ['gpu', 'cogs'],
+    sourceRef: 'ic-policy-v1',
+  });
+  const m2 = await writeOrgMemory(partner.principal, {
+    layer: 'procedural',
+    title: 'Inference COGS Accounting Standard v2',
+    content: 'Require GPU token cost and human-in-the-loop QA labor inside AI SaaS COGS.',
+    tags: ['gpu', 'cogs', 'hitl'],
+    sourceRef: 'ic-policy-v2',
+    supersedesMemoryId: m1.id,
+  });
+
+  const ranked = rankMemoriesHybrid('GPU token cost human-in-the-loop QA COGS', [m1, m2], 5);
+  assert.equal(ranked[0].id, m2.id);
+
+  // Entity canonical deduplication merges domain & company name cleanly
+  const e1 = await upsertEntityNode(partner.principal, {
+    entityType: 'deal_company',
+    name: 'Cobalt Cloud Labs Inc.',
+    domainOrAlias: 'https://www.cobaltcloud.ai/',
+    sourceRef: 'deck-v1',
+    attributes: { arrM: 2.1 },
+  });
+  const e2 = await upsertEntityNode(partner.principal, {
+    entityType: 'deal_company',
+    name: 'Cobalt Cloud',
+    domainOrAlias: 'cobaltcloud.ai',
+    sourceRef: 'pnl-v2',
+    attributes: { arrM: 2.0 },
+  });
+  assert.equal(e2.deduplicated, true);
+  assert.equal(e2.entity.id, e1.entity.id);
+  assert.equal(e2.entity.snapshots.length, 2);
+});
+
+test('23. Evidence Integrity Auditor Catches Circular Citations, Stale (>90d), Duplicates & Unsupported Inferences', () => {
+  const now = new Date().toISOString();
+  const stale = new Date(Date.now() - 120 * 86_400_000).toISOString();
+  const audit = auditEvidenceIntegrity([
+    {
+      id: 'E1',
+      orgId: 'org1',
+      claim: 'Circular A',
+      classification: 'reported_claim',
+      documentRef: 'DocA',
+      excerpt: 'Same excerpt',
+      sourceType: 'uploaded_document',
+      sourceReliability: 70,
+      extractionMethod: 'unit',
+      evidenceVersion: 1,
+      retrievedAt: now,
+      citedEvidenceIds: ['E2'],
+      contradictsEvidenceIds: ['E3'],
+      contentHash: 'dup_hash',
+    },
+    {
+      id: 'E2',
+      orgId: 'org1',
+      claim: 'Circular B',
+      classification: 'reported_claim',
+      documentRef: 'DocB',
+      excerpt: 'Same excerpt',
+      sourceType: 'uploaded_document',
+      sourceReliability: 70,
+      extractionMethod: 'unit',
+      evidenceVersion: 1,
+      retrievedAt: now,
+      citedEvidenceIds: ['E1'],
+      contradictsEvidenceIds: [],
+      contentHash: 'dup_hash',
+    },
+    {
+      id: 'E3',
+      orgId: 'org1',
+      claim: 'Stale unbacked forecast',
+      classification: 'forecast',
+      documentRef: 'OldForecast',
+      excerpt: '10x growth guaranteed',
+      sourceType: 'user_input',
+      sourceReliability: 40,
+      extractionMethod: 'unit',
+      evidenceVersion: 1,
+      publishedAt: stale,
+      retrievedAt: stale,
+      citedEvidenceIds: [],
+      contradictsEvidenceIds: ['E1'],
+      contentHash: 'uniq_hash',
+    },
+  ]);
+
+  assert.ok(audit.circularCitationChains.length >= 1);
+  assert.deepEqual(audit.staleIds, ['E3']);
+  assert.deepEqual(audit.unsupportedIds, ['E3']);
+  assert.equal(audit.duplicateGroups.length, 1);
+  assert.equal(audit.contradictionPairs.length, 1);
+});
+
+test('24. Six Sector-Specific Diligence Frameworks Deliver Distinct KPIs, Red Flags & Questions', () => {
+  const all = listSectorFrameworks();
+  assert.equal(all.length, 6);
+
+  const saasAudit = evaluateSectorFramework('B2B SaaS', { grossMarginPct: 60, nrrPct: 90 });
+  const mktAudit = evaluateSectorFramework('Marketplace', { takeRatePct: 3.5, gmvToNetRevRatio: 19 });
+  const d2cAudit = evaluateSectorFramework('Consumer/D2C', { contributionMarginPct: 5, repeatPurchase12mPct: 12 });
+  const finAudit = evaluateSectorFramework('Fintech', { lossProvisionRatePct: 7.5, contributionMarginPct: 15 });
+  const aiAudit = evaluateSectorFramework('AI Infra / Applied AI', { grossMarginPct: 48, inferenceCogsSharePct: 44 });
+  const dtAudit = evaluateSectorFramework('Deep Tech / Healthcare', { runwayMonths: 8, grossMarginPct: 38 });
+
+  assert.equal(
+    new Set([
+      saasAudit.frameworkId,
+      mktAudit.frameworkId,
+      d2cAudit.frameworkId,
+      finAudit.frameworkId,
+      aiAudit.frameworkId,
+      dtAudit.frameworkId,
+    ]).size,
+    6
+  );
+  assert.ok(saasAudit.triggeredRedFlags.length >= 2);
+  assert.ok(mktAudit.triggeredRedFlags.length >= 1);
+  assert.ok(d2cAudit.triggeredRedFlags.length >= 2);
+  assert.ok(finAudit.triggeredRedFlags.length >= 1);
+  assert.ok(aiAudit.triggeredRedFlags.length >= 1);
+  assert.ok(dtAudit.triggeredRedFlags.length >= 2);
+});
+
+test('25. Deterministic Financial Lab: Verified Math, Unknown Honesty, Dilution, 5x5 Matrix & API Route', async () => {
+  // Exact math verification
+  const full = runFinancialLab({
+    inputs: {
+      currentArrM: 4.0,
+      priorArrM: 2.0, // 100% YoY growth
+      annualRevenueM: 4.0,
+      annualCogsM: 0.8, // 80% GM
+      annualVariableOpexM: 0.4, // 70% CM
+      annualFixedOpexM: 3.5, // Break-even ARR = 3.5 / 0.7 = $5.0M
+      annualSalesMarketingM: 1.2,
+      annualRnDM: 1.5,
+      annualGnAM: 0.8, // Total OpEx = 3.5 -> EBITDA = 3.2 - 3.5 = -0.3M
+      cashOnHandM: 3.6,
+      reportedMonthlyBurnK: 150, // Runway = 24mo; Annual Burn = 1.8M / 2.0M net new ARR = 0.9x Burn Multiple
+      newCustomersAnnual: 60, // CAC = $20,000
+      arpaAnnualUsd: 40000,
+      annualLogoChurnPct: 10, // LTV = (40000 * 0.8) / 0.10 = $320,000 -> LTV:CAC = 16x; Payback = 20000 / ((40000/12)*0.8) = 7.5mo
+      startingCohortArrM: 2.0,
+      expansionArrM: 0.6,
+      contractionArrM: 0.1,
+      churnedArrM: 0.1, // NRR = 120%, GRR = 90%
+      dsoDays: 45,
+      dioDays: 0,
+      dpoDays: 30, // CCC = 15 days
+      reportedGrossMarginPct: 86, // Contradicts 80% calculated GM!
+    },
+    capTable: {
+      entryCheckM: 2.0,
+      preMoneyValuationM: 18.0, // 10% entry
+      followOnRounds: [
+        { name: 'Series B', raiseM: 20, preMoneyM: 80, optionPoolRefreshPct: 0, participateProRata: false }, // 10% * 0.8 = 8%
+      ],
+    },
+    horizonYears: 5,
+    baseArrCagrPct: 60,
+    baseExitMultiple: 10,
+    marketSizing: {
+      claimedTopDownTamB: 50,
+      targetBuyersCount: 10000,
+      annualAcvUsd: 40000, // $400M bottom-up -> 125x inflation!
+    },
+  });
+
+  assert.equal(full.metrics.revenueGrowthPct.value, 100);
+  assert.equal(full.metrics.grossMarginPct.value, 80);
+  assert.equal(full.metrics.grossMarginPct.provenance, 'independently_calculated');
+  assert.equal(full.metrics.contributionMarginPct.value, 70);
+  assert.equal(full.metrics.ebitdaM.value, -0.3);
+  assert.equal(full.metrics.runwayMonths.value, 24);
+  assert.equal(full.metrics.burnMultiple.value, 0.9);
+  assert.equal(full.metrics.cacUsd.value, 20000);
+  assert.equal(full.metrics.ltvUsd.value, 320000);
+  assert.equal(full.metrics.ltvCacRatio.value, 16);
+  assert.equal(full.metrics.cacPaybackMonths.value, 7.5);
+  assert.equal(full.metrics.nrrPct.value, 120);
+  assert.equal(full.metrics.grrPct.value, 90);
+  assert.equal(full.metrics.workingCapitalDays.value, 15);
+  assert.equal(full.metrics.breakEvenArrM.value, 5);
+  assert.equal(full.variances.length, 1);
+  assert.equal(full.capTable.entryOwnershipPct, 10);
+  assert.equal(full.capTable.finalOwnershipPct, 8);
+  assert.equal(full.sensitivityMatrix.rows.length, 5);
+  assert.equal(full.marketSizing.verdict, 'UNSUPPORTED_TOP_DOWN_TAM');
+
+  // Missing inputs MUST return unknown & null
+  const missing = computeFinancialMetrics({ currentArrM: 2.0 });
+  assert.equal(missing.metrics.grossMarginPct.provenance, 'unknown');
+  assert.equal(missing.metrics.grossMarginPct.value, null);
+  assert.equal(missing.metrics.runwayMonths.provenance, 'unknown');
+
+  // API route test
+  const finRes = await financialsModelPost(
+    authReq('http://localhost/api/financials/model', 'POST', null, {
+      companyName: 'UnitTestSaaS',
+      sector: 'B2B SaaS',
+      inputs: { currentArrM: 3.0, priorArrM: 1.5, annualRevenueM: 3.0, annualCogsM: 0.6 },
+      capTable: { entryCheckM: 2.0, preMoneyValuationM: 18.0 },
+    })
+  );
+  assert.equal(finRes.status, 200);
+  const finJson = await finRes.json();
+  assert.equal(finJson.model.metrics.grossMarginPct.value, 80);
+});
+
+test('26. Multi-Document Intake Reconciler Detects Deck vs CSV Conflicts & Persists Contradicting Evidence', async () => {
+  const partner = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  const rec = reconcileDealDocuments({
+    companyName: 'ReconTest AI',
+    sector: 'AI Infra / Applied AI',
+    documents: [
+      {
+        title: 'Deck_v1.pdf',
+        docType: 'pitch_deck',
+        content: 'Traction: $3.6M ARR and 81% software gross margin.',
+      },
+      {
+        title: 'Audited_PnL.csv',
+        docType: 'financial_csv',
+        content: 'Line Item,USD\nSubscription ARR,3400000\nOne-time Services,200000\nInference COGS,816000',
+      },
+    ],
+  });
+
+  assert.equal(rec.conflicts.length, 2);
+  assert.equal(rec.normalizedMetrics.arrM.value, 3.4);
+  assert.equal(rec.normalizedMetrics.grossMarginPct.value, 76);
+  assert.equal(rec.normalizedMetrics.cashOnHandM.provenance, 'unknown');
+
+  const apiRes = await ingestPost(
+    authReq('http://localhost/api/deals/ingest', 'POST', partner.signedToken, {
+      companyName: 'ReconTest AI',
+      sector: 'AI Infra / Applied AI',
+      documents: [
+        { title: 'Deck_v1.pdf', docType: 'pitch_deck', content: 'Traction: $3.6M ARR and 81% gross margin.' },
+        {
+          title: 'Audited_PnL.csv',
+          docType: 'financial_csv',
+          content: 'Line Item,USD\nSubscription ARR,3400000\nOne-time Services,200000\nInference COGS,816000',
+        },
+      ],
+    })
+  );
+  assert.equal(apiRes.status, 201);
+  const apiJson = await apiRes.json();
+  assert.equal(apiJson.conflicts.length, 2);
+  assert.ok(apiJson.persistedEvidenceIds.length >= 4);
+
+  const evLedger = await listEvidenceForPrincipal(partner.principal, { entityId: apiJson.entity.id });
+  assert.ok(evLedger.audit.contradictionPairs.length >= 2);
+});
+
+test('27. Hypotheses, Drift vs Variance, Retrospectives, 6-Lens Virtual IC & Memo Studio API', async () => {
+  const partner = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  const drift = classifyDriftVsOperatingVariance({
+    metricKey: 'grossMarginPct',
+    underwrittenTarget: 80,
+    observedActual: 52,
+    qualitativeContext: 'Managed services expansion eroded software margin.',
+  });
+  assert.equal(drift.classification, 'thesis_drift');
+  assert.equal(drift.recommendedHypothesisStatus, 'falsified');
+
+  const opsVar = classifyDriftVsOperatingVariance({
+    metricKey: 'momGrowthPct',
+    underwrittenTarget: 8,
+    observedActual: 6,
+    qualitativeContext: 'Q1 seasonality timing slip on 2 enterprise renewals.',
+  });
+  assert.equal(opsVar.classification, 'operating_variance');
+  assert.notEqual(opsVar.recommendedHypothesisStatus, 'falsified');
+
+  const retro = classifyRetrospectiveQuadrant(82, 'WRITTEN_OFF');
+  assert.match(retro.quadrantLabel, /Unlucky Miss/);
+
+  // Create & update hypothesis via API
+  const hPost = await hypothesesPost(
+    authReq('http://localhost/api/hypotheses', 'POST', partner.signedToken, {
+      kind: 'hypothesis',
+      companyName: 'ReconTest AI',
+      title: 'Inference GM holds >= 74%',
+      statement: 'Inference optimization keeps GM above 74%.',
+      falsificationCriteria: 'GM < 70% for two quarters.',
+    })
+  );
+  assert.equal(hPost.status, 201);
+  const hCreated = (await hPost.json()).hypothesis;
+
+  const hPatch = await hypothesesPatch(
+    authReq('http://localhost/api/hypotheses', 'PATCH', partner.signedToken, {
+      kind: 'hypothesis',
+      id: hCreated.id,
+      status: 'validated',
+      rationale: 'Verified by Q3 P&L CSV at 76% GM.',
+    })
+  );
+  assert.equal(hPatch.status, 200);
+  assert.equal((await hPatch.json()).hypothesis.status, 'validated');
+
+  // IC Studio API: generate 6 perspectives + 8 sections + regenerate 1 section + export all 8 formats
+  const icRes = await icStudioPost(
+    authReq('http://localhost/api/ic-studio', 'POST', partner.signedToken, {
+      action: 'generate',
+      companyName: 'ReconTest AI',
+      sector: 'AI Infra / Applied AI',
+      stage: 'Series A',
+      exportFormat: 'one_page_brief',
+    })
+  );
+  assert.equal(icRes.status, 200);
+  const icJson = await icRes.json();
+  assert.equal(icJson.virtualIc.perspectives.length, 6);
+  assert.equal(icJson.virtualIc.humanApprovalGate.aiAutonomousApprovalPermitted, false);
+  assert.equal(icJson.sections.length, 8);
+  assert.equal(icJson.availableFormats.length, 8);
+
+  const regenRes = await icStudioPost(
+    authReq('http://localhost/api/ic-studio', 'POST', partner.signedToken, {
+      action: 'regenerate_section',
+      companyName: 'ReconTest AI',
+      sector: 'AI Infra / Applied AI',
+      sectionId: 'risks_and_conflicts',
+      existingSections: icJson.sections,
+      existingVirtualIc: icJson.virtualIc,
+      customDirective: 'Highlight inference COGS sensitivity',
+    })
+  );
+  assert.equal(regenRes.status, 200);
+  const regenJson = await regenRes.json();
+  assert.equal(regenJson.section.version, 2);
+  assert.match(regenJson.section.content, /inference COGS sensitivity/i);
+});
+
+test('28. ThesisRadar Handoff Import, Idempotent Dedup, Feedback Sync & SSRF Protection + Health Metadata', async () => {
+  const partner = await loginWithPassword({
+    email: 'ic.partner@meridianvc.io',
+    password: 'AscensionDemo#2026',
+  });
+
+  const imp1 = await handoffImportPost(
+    authReq('http://localhost/api/handoff/import', 'POST', partner.signedToken, SAMPLE_THESISRADAR_PACKET)
+  );
+  assert.equal(imp1.status, 201);
+  const imp1Json = await imp1.json();
+  assert.equal(imp1Json.deduplicated, false);
+  assert.equal(imp1Json.evidenceCreated.length, SAMPLE_THESISRADAR_PACKET.signals.length);
+  assert.ok(imp1Json.hypothesesCreated.length >= 2);
+
+  const imp2 = await handoffImportPost(
+    authReq('http://localhost/api/handoff/import', 'POST', partner.signedToken, SAMPLE_THESISRADAR_PACKET)
+  );
+  assert.equal(imp2.status, 200);
+  assert.equal((await imp2.json()).deduplicated, true);
+
+  // SSRF block on feedback webhook
+  const badFb = await handoffFeedbackPost(
+    authReq('http://localhost/api/handoff/feedback', 'POST', partner.signedToken, {
+      packetId: SAMPLE_THESISRADAR_PACKET.packetId,
+      companyName: SAMPLE_THESISRADAR_PACKET.companyName,
+      status: 'missing_evidence',
+      reason: 'Need P&L',
+      webhookUrl: 'http://127.0.0.1:9000/hook',
+      dryRun: true,
+    })
+  );
+  assert.equal(badFb.status, 400);
+
+  // Valid signed dry-run feedback
+  const goodFb = await handoffFeedbackPost(
+    authReq('http://localhost/api/handoff/feedback', 'POST', partner.signedToken, {
+      packetId: SAMPLE_THESISRADAR_PACKET.packetId,
+      companyName: SAMPLE_THESISRADAR_PACKET.companyName,
+      status: 'progressed',
+      reason: 'Moving to full partner diligence.',
+      webhookUrl: 'https://thesisradar.example.com/api/feedback',
+      dryRun: true,
+    })
+  );
+  assert.equal(goodFb.status, 201);
+  const fbJson = await goodFb.json();
+  assert.ok(fbJson.signedHeaders['X-Meridian-Signature'].startsWith('sha256='));
+
+  const inbox = await (
+    await handoffImportGet(authReq('http://localhost/api/handoff/import', 'GET', partner.signedToken))
+  ).json();
+  assert.equal(inbox.inbox[0].currentStatus, 'progressed');
+
+  // Health endpoint Ascension metadata
+  const health = await (await healthGet()).json();
+  assert.equal(health.schemaVersion, '0001_ascension_core');
+  assert.ok(health.storageMode === 'durable-local-fs' || health.storageMode === 'postgresql');
+  assert.equal(typeof health.authSecretConfigured, 'boolean');
+  assert.ok(Array.isArray(health.ascensionFeatures) && health.ascensionFeatures.length >= 10);
 });

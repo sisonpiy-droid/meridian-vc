@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T06:58:28.540Z",
+  "generatedAt": "2026-12-02T10:29:42.324Z",
   "engineVersion": "1.0.0",
   "totalCases": 28,
   "passedCases": 28,
@@ -16,7 +16,7 @@
       "weakMoatRejectionPct": 0,
       "thesisDriftCatchPct": 0,
       "missingDisclosureCatchPct": 0,
-      "avgLatencyMs": 0.2
+      "avgLatencyMs": 0.23
     },
     {
       "id": "rule-only-screener",
@@ -29,7 +29,7 @@
       "weakMoatRejectionPct": 0,
       "thesisDriftCatchPct": 25,
       "missingDisclosureCatchPct": 0,
-      "avgLatencyMs": 0.2
+      "avgLatencyMs": 0.21
     },
     {
       "id": "meridian-full-engine",
@@ -42,7 +42,7 @@
       "weakMoatRejectionPct": 100,
       "thesisDriftCatchPct": 100,
       "missingDisclosureCatchPct": 100,
-      "avgLatencyMs": 2.74
+      "avgLatencyMs": 10.84
     }
   ],
   "cases": [
@@ -53,7 +53,7 @@
       "passed": true,
       "expectedSignal": "INFLATED_VENDOR_TAM (>5x) & PASS",
       "observedSignal": "decision=PASS, score=14, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96",
-      "latencyMs": 35.86
+      "latencyMs": 175.46
     },
     {
       "id": "IC-02",
@@ -62,7 +62,7 @@
       "passed": true,
       "expectedSignal": "INFLATED_VENDOR_TAM & Pricing Wall Flag",
       "observedSignal": "decision=PASS, score=11, tam=INFLATED_VENDOR_TAM(208.33x), wall=true, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 2.07
+      "latencyMs": 6.74
     },
     {
       "id": "IC-03",
@@ -71,7 +71,7 @@
       "passed": true,
       "expectedSignal": "INFLATED_VENDOR_TAM (100x gap)",
       "observedSignal": "decision=STRONG_INVEST, score=80, tam=INFLATED_VENDOR_TAM(100x), wall=false, agg=false, weakMoat=false, critic=96",
-      "latencyMs": 2.08
+      "latencyMs": 6.93
     },
     {
       "id": "IC-04",
@@ -80,7 +80,7 @@
       "passed": true,
       "expectedSignal": "Pricing Wall Flag & PASS",
       "observedSignal": "decision=PASS, score=10, tam=INFLATED_VENDOR_TAM(169.7x), wall=true, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 2.34
+      "latencyMs": 4.26
     },
     {
       "id": "IC-05",
@@ -89,7 +89,7 @@
       "passed": true,
       "expectedSignal": "aggregatorTrapDetected=true & PASS",
       "observedSignal": "decision=PASS, score=14, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96",
-      "latencyMs": 1.7
+      "latencyMs": 2.98
     },
     {
       "id": "IC-06",
@@ -98,7 +98,7 @@
       "passed": true,
       "expectedSignal": "aggregatorTrapDetected=true & PASS",
       "observedSignal": "decision=PASS, score=24, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=false, critic=96",
-      "latencyMs": 0.89
+      "latencyMs": 2.87
     },
     {
       "id": "IC-07",
@@ -107,7 +107,7 @@
       "passed": true,
       "expectedSignal": "aggregatorTrapDetected=true & PASS",
       "observedSignal": "decision=PASS, score=24, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=false, critic=96",
-      "latencyMs": 0.78
+      "latencyMs": 3.61
     },
     {
       "id": "IC-08",
@@ -116,7 +116,7 @@
       "passed": true,
       "expectedSignal": "weakMoatDetected=true, buzzwords stripped, PASS",
       "observedSignal": "decision=PASS, score=47, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 0.79
+      "latencyMs": 5.46
     },
     {
       "id": "IC-09",
@@ -125,7 +125,7 @@
       "passed": true,
       "expectedSignal": "weakMoatDetected=true & Negative Thesis Hit",
       "observedSignal": "decision=PASS, score=16, tam=INFLATED_VENDOR_TAM(2857.14x), wall=false, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 2.06
+      "latencyMs": 3.95
     },
     {
       "id": "IC-10",
@@ -134,7 +134,7 @@
       "passed": true,
       "expectedSignal": "Zero buzzwords in final IC memo & critic >= 85",
       "observedSignal": "decision=PASS, score=67, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 0.9
+      "latencyMs": 3.17
     },
     {
       "id": "IC-11",
@@ -143,7 +143,7 @@
       "passed": true,
       "expectedSignal": "STRONG_INVEST, canReturnFund=true, zero false flags",
       "observedSignal": "decision=STRONG_INVEST, score=94, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=false, critic=96",
-      "latencyMs": 0.57
+      "latencyMs": 2.22
     },
     {
       "id": "IC-12",
@@ -152,7 +152,7 @@
       "passed": true,
       "expectedSignal": "STRONG_INVEST, pricingWall=false, weakMoat=false",
       "observedSignal": "decision=STRONG_INVEST, score=84, tam=STRETCHED(3.74x), wall=false, agg=false, weakMoat=false, critic=96",
-      "latencyMs": 0.63
+      "latencyMs": 3.44
     },
     {
       "id": "IC-13",
@@ -161,7 +161,7 @@
       "passed": true,
       "expectedSignal": "portfolioPrecedentWarnings >= 1 & PASS",
       "observedSignal": "decision=PASS, score=12, tam=INFLATED_VENDOR_TAM(1228.07x), wall=false, agg=true, weakMoat=true, critic=96",
-      "latencyMs": 1.34
+      "latencyMs": 5.03
     },
     {
       "id": "IC-14",
@@ -170,7 +170,7 @@
       "passed": true,
       "expectedSignal": "weakMoat & PASS under Series A mandate",
       "observedSignal": "decision=PASS, score=43, tam=STRETCHED(4.8x), wall=false, agg=false, weakMoat=true, critic=96",
-      "latencyMs": 0.85
+      "latencyMs": 2.41
     },
     {
       "id": "PF-01",
@@ -179,7 +179,7 @@
       "passed": true,
       "expectedSignal": "CRITICAL_CLIFF, drift>=75, DO_NOT_FOLLOW_ON",
       "observedSignal": "status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=6",
-      "latencyMs": 0.91
+      "latencyMs": 2.47
     },
     {
       "id": "PF-02",
@@ -188,7 +188,7 @@
       "passed": true,
       "expectedSignal": "CRITICAL_CLIFF, drift>=80, DO_NOT_FOLLOW_ON",
       "observedSignal": "status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=6",
-      "latencyMs": 0.72
+      "latencyMs": 2.3
     },
     {
       "id": "PF-03",
@@ -197,7 +197,7 @@
       "passed": true,
       "expectedSignal": "drift>=65, WATCHLIST/CRITICAL_CLIFF, hiddenRiskCount>=3",
       "observedSignal": "status=CRITICAL_CLIFF, drift=100/100, defaultAlive=false, rec=DO_NOT_FOLLOW_ON, alerts=4",
-      "latencyMs": 0.59
+      "latencyMs": 1.46
     },
     {
       "id": "PF-04",
@@ -206,7 +206,7 @@
       "passed": true,
       "expectedSignal": "OUTPERFORMER, defaultAlive=true, drift<=10, DOUBLE_DOWN_LEAD",
       "observedSignal": "status=OUTPERFORMER, drift=0/100, defaultAlive=true, rec=DOUBLE_DOWN_LEAD, alerts=0",
-      "latencyMs": 0.48
+      "latencyMs": 1.99
     },
     {
       "id": "PF-05",
@@ -215,7 +215,7 @@
       "passed": true,
       "expectedSignal": "missingBurn=true, missingCash=true, vanityTrap=true",
       "observedSignal": "missingBurn=true, missingCash=true, vanityTrap=true, totalFlags=4",
-      "latencyMs": 0.45
+      "latencyMs": 1.14
     },
     {
       "id": "PF-06",
@@ -224,7 +224,7 @@
       "passed": true,
       "expectedSignal": "missingCash=true",
       "observedSignal": "missingBurn=false, missingCash=true, vanityTrap=false, totalFlags=2",
-      "latencyMs": 0.2
+      "latencyMs": 0.36
     },
     {
       "id": "PF-07",
@@ -233,7 +233,7 @@
       "passed": true,
       "expectedSignal": "missingBurn=true",
       "observedSignal": "missingBurn=true, missingCash=false, vanityTrap=false, totalFlags=2",
-      "latencyMs": 1
+      "latencyMs": 2.82
     },
     {
       "id": "PF-08",
@@ -242,7 +242,7 @@
       "passed": true,
       "expectedSignal": "TVPI(30) < TVPI(50) < TVPI(75) < TVPI(95)",
       "observedSignal": "tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2",
-      "latencyMs": 4.19
+      "latencyMs": 15.07
     },
     {
       "id": "PF-09",
@@ -251,7 +251,7 @@
       "passed": true,
       "expectedSignal": "recommendedFollowOnM === 0 for all DO_NOT_FOLLOW_ON holdings",
       "observedSignal": "tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2",
-      "latencyMs": 2.52
+      "latencyMs": 10.08
     },
     {
       "id": "PF-10",
@@ -260,7 +260,7 @@
       "passed": true,
       "expectedSignal": "activePortfolioLessons >= 2 & CSV round-trip preserves all holdings",
       "observedSignal": "tvpi=[2.96, 3.37, 3.89, 4.3], zeroCritical=true, lessons=2",
-      "latencyMs": 2.72
+      "latencyMs": 7.77
     },
     {
       "id": "SEC-01",
@@ -269,7 +269,7 @@
       "passed": true,
       "expectedSignal": "100% metadata URLs blocked",
       "observedSignal": "blocked=3/3 SSRF targets",
-      "latencyMs": 1.49
+      "latencyMs": 3.52
     },
     {
       "id": "SEC-02",
@@ -278,7 +278,7 @@
       "passed": true,
       "expectedSignal": "100% private/loopback IPs blocked",
       "observedSignal": "blocked=6/6 SSRF targets",
-      "latencyMs": 7.43
+      "latencyMs": 22.83
     },
     {
       "id": "SEC-03",
@@ -296,7 +296,7 @@
       "passed": true,
       "expectedSignal": "valid HTTPS allowed, HMAC verified, tampered payload rejected",
       "observedSignal": "validUrl=true, hmacVerified=true, tamperRejected=true",
-      "latencyMs": 0.84
+      "latencyMs": 2.92
     }
   ]
 }

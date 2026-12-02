@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Command,
   Cpu,
+  FlaskConical,
   GitCompareArrows,
   Info,
   Layers,
@@ -68,6 +69,7 @@ import type {
   WebhookDeliveryLog,
 } from '@/lib/vc/types';
 import { ArchitectureView } from './ArchitectureView';
+import { AscensionDiligenceStudio } from './AscensionDiligenceStudio';
 import { CommandPalette } from './CommandPalette';
 import { CreateFundModal } from './CreateFundModal';
 import { formatMoneyM } from './formatters';
@@ -75,9 +77,23 @@ import { HowToUseView } from './HowToUseView';
 import { IcDiligenceView } from './IcDiligenceView';
 import { IntegrationsView } from './IntegrationsView';
 import type { WorkspaceView } from './navTypes';
+import { AscensionPlatformDock, type PlatformTheme } from './platform/AscensionPlatformDock';
 import { PortfolioReserveView } from './PortfolioReserveView';
 import { ResearchEvalsView } from './ResearchEvalsView';
 import { type SettingsSubTab, SettingsView } from './SettingsView';
+import type { UxLayer } from '@/lib/platform/types';
+
+const MERIDIAN_PLATFORM_THEME: PlatformTheme = {
+  mode: 'light',
+  accentBg: 'bg-[#0B251F]',
+  accentText: 'text-[#FAF8F3]',
+  accentBorder: 'border-[#B68D40]',
+  panelBg: 'bg-[#FAF8F3]/95',
+  cardBg: 'bg-[#FFFFFF]',
+  borderColor: 'border-[#DFD9CC]',
+  primaryText: 'text-[#10211B]',
+  mutedText: 'text-[#52655E]',
+};
 
 interface MeridianAppProps {
   evalReport: EvalReport;
@@ -98,6 +114,7 @@ const NAV_ITEMS: Array<{
   { id: 'guide', label: 'How to Use', shortLabel: 'How to Use', icon: BookOpen },
   { id: 'ic', label: 'IC Diligence', shortLabel: 'IC Diligence', icon: ShieldCheck },
   { id: 'portfolio', label: 'Portfolio & Reserves', shortLabel: 'Portfolio', icon: Briefcase },
+  { id: 'studio', label: 'Deep Lab & Studio', shortLabel: 'Deep Lab', icon: FlaskConical },
   { id: 'integrations', label: 'Integrations', shortLabel: 'Integrations', icon: Webhook },
   { id: 'evals', label: 'AI Trust & Evals', shortLabel: 'AI Evals', icon: BarChart3 },
   { id: 'architecture', label: 'Architecture', shortLabel: 'Arch', icon: Cpu },
@@ -143,6 +160,12 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [uxLayer, setUxLayer] = useState<UxLayer>('executive');
+  const [studioFocus, setStudioFocus] = useState<{
+    name: string;
+    entityId?: string;
+    summary: string;
+  } | null>(null);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fundDropdownRef = useRef<HTMLDivElement>(null);
@@ -1258,6 +1281,17 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
           />
         )}
 
+        {activeView === 'studio' && (
+          <AscensionDiligenceStudio
+            fundProfile={fundProfile}
+            uxLayer={uxLayer}
+            defaultCompanyName={activeDiligence?.deal.companyName || 'Kinetix Clinical AI'}
+            defaultSector={activeDiligence?.deal.sector || 'AI Infra / Applied AI'}
+            onActiveCompanyChange={setStudioFocus}
+            onNotify={notify}
+          />
+        )}
+
         {activeView === 'integrations' && (
           <IntegrationsView
             fundProfile={fundProfile}
@@ -1342,12 +1376,40 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         }}
       />
 
+      {/* Project Ascension — Autonomous Platform Dock (AI Workspace, Evidence, Control Plane, Org/RBAC) */}
+      <AscensionPlatformDock
+        appName="MeridianVC"
+        theme={MERIDIAN_PLATFORM_THEME}
+        activeEntityId={
+          activeView === 'studio'
+            ? studioFocus?.entityId
+            : activeView === 'portfolio'
+              ? selectedPortfolioCompanyId || undefined
+              : undefined
+        }
+        activeEntityName={
+          activeView === 'studio'
+            ? studioFocus?.name
+            : activeView === 'portfolio'
+              ? portfolio.find((c) => c.id === selectedPortfolioCompanyId)?.companyName
+              : activeDiligence?.deal.companyName
+        }
+        activeView={activeView}
+        contextSummary={
+          activeView === 'studio' && studioFocus
+            ? studioFocus.summary
+            : `Fund: ${fundProfile.fundName} (${fundProfile.currency} ${fundProfile.fundSizeM}M · ${portfolio.length} portfolio holdings)`
+        }
+        uxLayer={uxLayer}
+        onUxLayerChange={setUxLayer}
+      />
+
       {/* Toast Notification Banner */}
       {toast && (
         <div
           key={toast.id}
           role="status"
-          className={`fixed bottom-5 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs ${
+          className={`fixed bottom-20 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs ${
             toast.tone === 'success'
               ? 'bg-[#0B251F] border-[#B68D40] text-[#FAF8F3]'
               : toast.tone === 'warn'
