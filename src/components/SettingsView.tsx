@@ -385,24 +385,24 @@ export function SettingsView({
       {/* Header + 3 Sub-tabs */}
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
             Multi-Fund Firm Governance &amp; IC Partner Controls
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#10211B] mt-0.5">
+          <h1 className="font-serif text-3xl font-semibold text-[#121A2E] mt-0.5">
             Settings, Multi-Fund &amp; Team Roster
           </h1>
-          <p className="text-sm text-[#475852] mt-1">
+          <p className="text-sm text-[#3F4863] mt-1">
             Manage isolated fund workspaces, white-label firm branding, your IC partner voting roster, and optional
             BYOK LLM providers.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-1 gap-0.5">
+        <div className="inline-flex flex-wrap rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-1 gap-0.5">
           <button
             type="button"
             onClick={() => setSubTab('fund')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-              subTab === 'fund' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
+              subTab === 'fund' ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863] hover:text-[#121A2E]'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
@@ -412,7 +412,7 @@ export function SettingsView({
             type="button"
             onClick={() => setSubTab('team')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-              subTab === 'team' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
+              subTab === 'team' ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863] hover:text-[#121A2E]'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -422,7 +422,7 @@ export function SettingsView({
             type="button"
             onClick={() => setSubTab('models')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-              subTab === 'models' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852] hover:text-[#10211B]'
+              subTab === 'models' ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863] hover:text-[#121A2E]'
             }`}
           >
             <Cpu className="w-3.5 h-3.5" />
@@ -437,19 +437,19 @@ export function SettingsView({
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                   Isolated Multi-Fund Workspaces · {firmIdentity.firmName}
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Active Funds Managed Under {firmIdentity.firmName} ({workspaces.length})
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onOpenCreateFund}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold shadow-sm"
               >
-                <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 Create New Fund
               </button>
             </div>
@@ -462,8 +462,8 @@ export function SettingsView({
                     key={ws.id}
                     className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-all ${
                       isActive
-                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3] shadow-sm'
-                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#10211B]'
+                        ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
+                        : 'border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#4A67E8] text-[#121A2E]'
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -471,8 +471,8 @@ export function SettingsView({
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
                             isActive
-                              ? 'bg-[#173F35] text-[#D4AF37]'
-                              : 'bg-white border border-[#DFD9CC] text-[#8E6923]'
+                              ? 'bg-[#2A3A66] text-[#8EA2F7]'
+                              : 'bg-white border border-[#D9DCE5] text-[#1E3FBF]'
                           }`}
                         >
                           <Layers className="w-2.5 h-2.5" />
@@ -487,7 +487,7 @@ export function SettingsView({
                       <div className="font-serif text-base font-semibold">{ws.fundProfile.fundName}</div>
                       <div
                         className={`text-xs font-mono tabular-nums flex flex-wrap gap-2 ${
-                          isActive ? 'text-[#C2D3CD]' : 'text-[#475852]'
+                          isActive ? 'text-[#C2C6D3]' : 'text-[#3F4863]'
                         }`}
                       >
                         <span>{formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)}</span>
@@ -500,12 +500,12 @@ export function SettingsView({
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-current/10">
                       {isActive ? (
-                        <span className="text-[11px] font-mono text-[#E5D2A3]">Editing below ↓</span>
+                        <span className="text-[11px] font-mono text-[#B8C4F5]">Editing below ↓</span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => onSwitchWorkspace(ws.id)}
-                          className="rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+                          className="rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
                         >
                           Switch to Fund
                         </button>
@@ -515,7 +515,7 @@ export function SettingsView({
                           type="button"
                           onClick={() => onDeleteWorkspace(ws.id)}
                           className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-                            isActive ? 'text-[#FCA5A5] hover:text-white' : 'text-[#6B7A74] hover:text-[#B91C1C]'
+                            isActive ? 'text-[#FCA5A5] hover:text-white' : 'text-[#5E6680] hover:text-[#B91C1C]'
                           }`}
                           title="Delete fund workspace"
                         >
@@ -533,14 +533,14 @@ export function SettingsView({
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                   One-Click Starter Mandates
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Load an Institutional Fund Template
                 </h2>
               </div>
-              <span className="text-xs text-[#6B7A74]">Instantly switches currency, thesis &amp; exclusions</span>
+              <span className="text-xs text-[#5E6680]">Instantly switches currency, thesis &amp; exclusions</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -553,16 +553,16 @@ export function SettingsView({
                     onClick={() => applyTemplate(tpl.id)}
                     className={`text-left rounded-xl border p-4 transition-all space-y-2 ${
                       isSelected
-                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3] shadow-sm'
-                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#10211B]'
+                        ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
+                        : 'border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#4A67E8] text-[#121A2E]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold ${
                           isSelected
-                            ? 'bg-[#173F35] text-[#D4AF37]'
-                            : 'bg-white border border-[#DFD9CC] text-[#8E6923]'
+                            ? 'bg-[#2A3A66] text-[#8EA2F7]'
+                            : 'bg-white border border-[#D9DCE5] text-[#1E3FBF]'
                         }`}
                       >
                         {tpl.badge}
@@ -570,12 +570,12 @@ export function SettingsView({
                       {isSelected && <CheckCircle2 className="w-4 h-4 text-[#5EEAD4]" />}
                     </div>
                     <div className="font-serif text-base font-semibold">{tpl.label}</div>
-                    <p className={`text-xs line-clamp-2 ${isSelected ? 'text-[#C2D3CD]' : 'text-[#475852]'}`}>
+                    <p className={`text-xs line-clamp-2 ${isSelected ? 'text-[#C2C6D3]' : 'text-[#3F4863]'}`}>
                       {tpl.profile.investmentThesis}
                     </p>
                     <div
                       className={`pt-2 border-t text-[11px] font-mono flex items-center justify-between ${
-                        isSelected ? 'border-[#1B4237] text-[#E5D2A3]' : 'border-[#EAE4D7] text-[#6B7A74]'
+                        isSelected ? 'border-[#1D2540] text-[#B8C4F5]' : 'border-[#E3E6EE] text-[#5E6680]'
                       }`}
                     >
                       <span>Check {formatMoneyM(tpl.profile.targetCheckM, tpl.profile.currency, 1)}</span>
@@ -590,37 +590,37 @@ export function SettingsView({
 
           {/* Editable Fund Form */}
           <form onSubmit={handleSaveFund} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-4">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">Fund Economics &amp; Mandate Rules</h2>
-                <p className="text-xs text-[#6B7A74]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">Fund Economics &amp; Mandate Rules</h2>
+                <p className="text-xs text-[#5E6680]">
                   Directly drives IC fund-returner math, negative thesis blocking, and follow-on reserve allocation.
                 </p>
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold transition-colors"
               >
-                <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                <ShieldCheck className="w-4 h-4 text-[#8EA2F7]" />
                 Save Fund Mandate
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Fund Name
                 </label>
                 <input
                   type="text"
                   value={draft.fundName}
                   onChange={(e) => setDraft({ ...draft, fundName: e.target.value })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Display Currency
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -631,8 +631,8 @@ export function SettingsView({
                       onClick={() => setDraft({ ...draft, currency: cur })}
                       className={`rounded-lg border py-2 text-xs font-mono font-semibold transition-colors ${
                         draft.currency === cur
-                          ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                          : 'border-[#DFD9CC] bg-[#FAF8F3] text-[#475852] hover:bg-white'
+                          ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                          : 'border-[#D9DCE5] bg-[#FBFBFC] text-[#3F4863] hover:bg-white'
                       }`}
                     >
                       {cur === 'USD' ? '$ USD ($M)' : '₹ INR (Cr)'}
@@ -642,7 +642,7 @@ export function SettingsView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Fund Size ($M Equiv · {formatMoneyM(draft.fundSizeM, draft.currency, 0)})
                 </label>
                 <input
@@ -651,12 +651,12 @@ export function SettingsView({
                   min="1"
                   value={draft.fundSizeM}
                   onChange={(e) => setDraft({ ...draft, fundSizeM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Deployed Capital ($M Equiv · {formatMoneyM(draft.deployedCapitalM, draft.currency, 1)})
                 </label>
                 <input
@@ -665,18 +665,18 @@ export function SettingsView({
                   min="0"
                   value={draft.deployedCapitalM}
                   onChange={(e) => setDraft({ ...draft, deployedCapitalM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Stage Focus
                 </label>
                 <select
                   value={draft.stageFocus}
                   onChange={(e) => setDraft({ ...draft, stageFocus: e.target.value as FundStage })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 >
                   {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((st) => (
                     <option key={st} value={st}>
@@ -687,7 +687,7 @@ export function SettingsView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Follow-On Reserve Ratio (%)
                 </label>
                 <input
@@ -697,12 +697,12 @@ export function SettingsView({
                   max="85"
                   value={draft.reserveRatioPct}
                   onChange={(e) => setDraft({ ...draft, reserveRatioPct: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Target Check Size ($M Equiv)
                 </label>
                 <input
@@ -711,12 +711,12 @@ export function SettingsView({
                   min="0.1"
                   value={draft.targetCheckM}
                   onChange={(e) => setDraft({ ...draft, targetCheckM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Target Ownership (%)
                 </label>
                 <input
@@ -726,12 +726,12 @@ export function SettingsView({
                   max="40"
                   value={draft.targetOwnershipPct}
                   onChange={(e) => setDraft({ ...draft, targetOwnershipPct: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Target Fund TVPI (x)
                 </label>
                 <input
@@ -741,12 +741,12 @@ export function SettingsView({
                   max="12"
                   value={draft.targetTvpi}
                   onChange={(e) => setDraft({ ...draft, targetTvpi: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Max Pricing Wall Ratio (WTP Guardrail)
                 </label>
                 <input
@@ -756,34 +756,34 @@ export function SettingsView({
                   max="0.5"
                   value={draft.maxPricingWallRatio}
                   onChange={(e) => setDraft({ ...draft, maxPricingWallRatio: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Investment Thesis */}
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                 Core Investment Thesis
               </label>
               <textarea
                 rows={3}
                 value={draft.investmentThesis}
                 onChange={(e) => setDraft({ ...draft, investmentThesis: e.target.value })}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2.5 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
 
             {/* Target Sectors Tag Editor */}
             <div className="space-y-2.5">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852]">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863]">
                 Target Mandate Sectors
               </label>
               <div className="flex flex-wrap gap-2">
                 {draft.targetSectors.map((sec) => (
                   <span
                     key={sec}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF7F5] border border-[#99D5CE] px-3 py-1 text-xs font-medium text-[#0F766E]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF7F5] border border-[#9CA8D2] px-3 py-1 text-xs font-medium text-[#0E7A55]"
                   >
                     {sec}
                     <button
@@ -809,12 +809,12 @@ export function SettingsView({
                     }
                   }}
                   placeholder="Add sector (e.g., Industrial Robotics)"
-                  className="flex-1 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-1.5 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="flex-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-1.5 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={addSector}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -822,7 +822,7 @@ export function SettingsView({
             </div>
 
             {/* Negative Thesis Anti-Portfolio Exclusions */}
-            <div className="space-y-2.5 pt-2 border-t border-[#EFECE3]">
+            <div className="space-y-2.5 pt-2 border-t border-[#EEF0F5]">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#B91C1C]" />
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-[#B91C1C]">
@@ -859,7 +859,7 @@ export function SettingsView({
                     }
                   }}
                   placeholder="Add hard exclusion rule (e.g., Unprofitable quick-commerce aggregators)"
-                  className="flex-1 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="flex-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
@@ -875,10 +875,10 @@ export function SettingsView({
           {/* Workspace Portability & Reset Controls */}
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                 Portability &amp; Session Controls
               </p>
-              <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                 Export, Import &amp; Reset Workspace
               </h2>
             </div>
@@ -887,9 +887,9 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={handleExportWorkspace}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
               >
-                <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Download className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 Export Workspace JSON
               </button>
 
@@ -903,7 +903,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#0B251F] text-[#10211B] px-4 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#0E1A36] text-[#121A2E] px-4 py-2 text-xs font-semibold"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import JSON File
@@ -912,7 +912,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setShowImportPaste((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] text-[#475852] px-3.5 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] text-[#3F4863] px-3.5 py-2 text-xs font-semibold"
               >
                 Paste JSON
               </button>
@@ -922,7 +922,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={onResetOnboarding}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5D2A3] bg-[#FBF6EA] hover:bg-[#F5E9CE] text-[#8E6923] px-3.5 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#B8C4F5] bg-[#EEF1FD] hover:bg-[#DCE3FB] text-[#1E3FBF] px-3.5 py-2 text-xs font-semibold"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Reset Onboarding
@@ -945,12 +945,12 @@ export function SettingsView({
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder='Paste exported {"schema":"meridian-vc-workspace-v1", ...} JSON here'
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] p-3 font-mono text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-3 font-mono text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => handleImportJsonString(importText)}
-                  className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-1.5 text-xs font-semibold"
+                  className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-1.5 text-xs font-semibold"
                 >
                   Apply Pasted JSON
                 </button>
@@ -963,56 +963,56 @@ export function SettingsView({
         <div className="space-y-6">
           {/* White-Label Firm Branding + Commercial Plan Badge */}
           <form onSubmit={handleSaveFirmIdentity} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-4">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                   White-Label Workspace Identity &amp; Governance
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Firm Branding, Monogram Crest &amp; IC Quorum Rules
                 </h2>
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
               >
-                <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                <ShieldCheck className="w-4 h-4 text-[#8EA2F7]" />
                 Save Firm Branding
               </button>
             </div>
 
             {/* Live Masthead Crest Preview */}
-            <div className="rounded-xl bg-[#0B251F] border border-[#194036] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="rounded-xl bg-[#0E1A36] border border-[#1C233D] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#13382F] border border-[#B68D40]/60 flex items-center justify-center shadow-inner">
-                  <span className="font-serif text-lg font-bold tracking-wider text-[#D4AF37]">
+                <div className="w-11 h-11 rounded-xl bg-[#1C2A52] border border-[#4A67E8]/60 flex items-center justify-center shadow-inner">
+                  <span className="font-serif text-lg font-bold tracking-wider text-[#8EA2F7]">
                     {(firmDraft.monogram || 'MV').slice(0, 3).toUpperCase()}
                   </span>
                 </div>
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-serif text-lg font-bold text-[#FAF8F3]">
+                    <span className="font-serif text-lg font-bold text-[#FBFBFC]">
                       {firmDraft.firmName || 'Meridian Ventures'}
                     </span>
-                    <span className="rounded-full bg-[#173F35] border border-[#B68D40]/50 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#E5D2A3]">
+                    <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/50 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#B8C4F5]">
                       {firmDraft.planBadge}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-[#8EA69E]">
+                  <div className="text-[11px] font-mono text-[#8E94A6]">
                     Live Masthead Preview · {workspaces.length} Fund Workspaces · IC Quorum: {firmDraft.icQuorumRequired}{' '}
                     Strong Yes Votes
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#13382F] border border-[#25594B] px-3 py-1 text-[11px] font-mono text-[#5EEAD4]">
-                <Award className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2A52] border border-[#273257] px-3 py-1 text-[11px] font-mono text-[#5EEAD4]">
+                <Award className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 White-Label Active
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               <div className="md:col-span-5">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Venture Firm Name
                 </label>
                 <input
@@ -1020,12 +1020,12 @@ export function SettingsView({
                   value={firmDraft.firmName}
                   onChange={(e) => setFirmDraft({ ...firmDraft, firmName: e.target.value })}
                   placeholder="e.g., Sequoia Heritage or Meridian Ventures"
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Monogram (2–3)
                 </label>
                 <input
@@ -1034,18 +1034,18 @@ export function SettingsView({
                   value={firmDraft.monogram}
                   onChange={(e) => setFirmDraft({ ...firmDraft, monogram: e.target.value.toUpperCase() })}
                   placeholder="MV"
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono font-bold uppercase text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono font-bold uppercase text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   Workspace Classification Label
                 </label>
                 <select
                   value={firmDraft.planBadge}
                   onChange={(e) => setFirmDraft({ ...firmDraft, planBadge: e.target.value })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-xs font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-xs font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 >
                   {PLAN_BADGES.map((p) => (
                     <option key={p} value={p}>
@@ -1056,7 +1056,7 @@ export function SettingsView({
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                   IC Quorum (# Yes)
                 </label>
                 <input
@@ -1065,7 +1065,7 @@ export function SettingsView({
                   max={Math.max(1, teamRoster.length)}
                   value={firmDraft.icQuorumRequired}
                   onChange={(e) => setFirmDraft({ ...firmDraft, icQuorumRequired: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm font-mono text-[#121A2E]"
                 />
               </div>
             </div>
@@ -1073,15 +1073,15 @@ export function SettingsView({
 
           {/* Editable Firm Team & IC Partner Roster */}
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE3] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF0F5] pb-4">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                   Investment Committee &amp; Portfolio Ownership
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Firm Team &amp; IC Partner Roster ({teamRoster.length} Members)
                 </h2>
-                <p className="text-xs text-[#475852]">
+                <p className="text-xs text-[#3F4863]">
                   Every member added here appears immediately inside the live Partner IC Voting Desk and Portfolio
                   Partner Lead assignment menus.
                 </p>
@@ -1089,9 +1089,9 @@ export function SettingsView({
             </div>
 
             {/* Existing Team Table */}
-            <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
+            <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
+                <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
                   <tr>
                     <th className="px-4 py-3">Partner / Team Member</th>
                     <th className="px-3 py-3">Role</th>
@@ -1099,23 +1099,23 @@ export function SettingsView({
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE3]">
+                <tbody className="divide-y divide-[#EEF0F5]">
                   {teamRoster.map((member) => (
-                    <tr key={member.id} className="bg-white hover:bg-[#FAF8F3]/70">
+                    <tr key={member.id} className="bg-white hover:bg-[#FBFBFC]/70">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-[#0B251F] text-[#E5D2A3] font-mono text-xs font-bold flex items-center justify-center border border-[#B68D40]/40 shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-[#0E1A36] text-[#B8C4F5] font-mono text-xs font-bold flex items-center justify-center border border-[#4A67E8]/40 shrink-0">
                             {member.initials}
                           </div>
-                          <span className="font-semibold text-[#10211B]">{member.name}</span>
+                          <span className="font-semibold text-[#121A2E]">{member.name}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        <span className="inline-flex rounded-full bg-[#FBF6EA] border border-[#E5D2A3] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]">
+                        <span className="inline-flex rounded-full bg-[#EEF1FD] border border-[#B8C4F5] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1E3FBF]">
                           {member.role}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-mono text-[11px] text-[#475852]">{member.email}</td>
+                      <td className="px-3 py-3 font-mono text-[11px] text-[#3F4863]">{member.email}</td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
@@ -1134,15 +1134,15 @@ export function SettingsView({
             {/* Add New Team Member Form */}
             <form
               onSubmit={handleAddTeamMember}
-              className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 space-y-3"
+              className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-4 space-y-3"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#0B251F]">
-                <UserPlus className="w-4 h-4 text-[#B68D40]" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#0E1A36]">
+                <UserPlus className="w-4 h-4 text-[#4A67E8]" />
                 Invite / Add Partner or Team Member
               </div>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <div className="md:col-span-3">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Full Name *</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Full Name *</label>
                   <input
                     type="text"
                     required
@@ -1154,16 +1154,16 @@ export function SettingsView({
                       }
                     }}
                     placeholder="e.g., Rohan Kapoor"
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:outline-none"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Role</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Role</label>
                   <select
                     value={newMemberRole}
                     onChange={(e) => setNewMemberRole(e.target.value as TeamMemberRole)}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-2 text-xs text-[#10211B]"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-2 text-xs text-[#121A2E]"
                   >
                     {TEAM_ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -1174,34 +1174,34 @@ export function SettingsView({
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Work Email</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Work Email</label>
                   <input
                     type="email"
                     value={newMemberEmail}
                     onChange={(e) => setNewMemberEmail(e.target.value)}
                     placeholder="rohan@fund.com"
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs font-mono text-[#10211B]"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs font-mono text-[#121A2E]"
                   />
                 </div>
 
                 <div className="md:col-span-1">
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Initials</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Initials</label>
                   <input
                     type="text"
                     maxLength={3}
                     value={newMemberInitials}
                     onChange={(e) => setNewMemberInitials(e.target.value.toUpperCase())}
                     placeholder={newMemberName ? deriveInitials(newMemberName) : 'RK'}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-2 text-xs font-mono font-bold uppercase text-[#10211B]"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-2 text-xs font-mono font-bold uppercase text-[#121A2E]"
                   />
                 </div>
 
                 <div className="md:col-span-2">
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-2 text-xs font-semibold"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-2 text-xs font-semibold"
                   >
-                    <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
                     Add Member
                   </button>
                 </div>
@@ -1215,13 +1215,13 @@ export function SettingsView({
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                   Dual-Mode Execution Engine
                 </p>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Choose Reasoning Engine (Local Quant vs. BYOK LLM)
                 </h2>
-                <p className="text-xs text-[#475852] mt-1">
+                <p className="text-xs text-[#3F4863] mt-1">
                   All quantitative math (Bottom-Up TAM, Unit Economics Bridge, Fund-Returner MOIC, Reserve TVPI) always
                   runs deterministically. Optional BYOK keys enrich partner debate prose and are stored exclusively in{' '}
                   <code className="font-mono">sessionStorage</code>.
@@ -1245,14 +1245,14 @@ export function SettingsView({
                     }
                     className={`text-left rounded-xl border p-4 transition-all space-y-2 ${
                       active
-                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#10211B]'
+                        ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                        : 'border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#4A67E8] text-[#121A2E]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
-                          active ? 'bg-[#173F35] text-[#D4AF37]' : 'bg-white border border-[#DFD9CC] text-[#6B7A74]'
+                          active ? 'bg-[#2A3A66] text-[#8EA2F7]' : 'bg-white border border-[#D9DCE5] text-[#5E6680]'
                         }`}
                       >
                         {p.badge}
@@ -1260,10 +1260,10 @@ export function SettingsView({
                       {active && <CheckCircle2 className="w-4 h-4 text-[#5EEAD4]" />}
                     </div>
                     <div className="font-serif text-base font-semibold">{p.name}</div>
-                    <p className={`text-xs leading-relaxed ${active ? 'text-[#C2D3CD]' : 'text-[#475852]'}`}>
+                    <p className={`text-xs leading-relaxed ${active ? 'text-[#C2C6D3]' : 'text-[#3F4863]'}`}>
                       {p.desc}
                     </p>
-                    <div className={`text-[10px] font-mono pt-1 ${active ? 'text-[#E5D2A3]' : 'text-[#6B7A74]'}`}>
+                    <div className={`text-[10px] font-mono pt-1 ${active ? 'text-[#B8C4F5]' : 'text-[#5E6680]'}`}>
                       Model: {p.defaultModel}
                     </div>
                   </button>
@@ -1272,24 +1272,24 @@ export function SettingsView({
             </div>
 
             {llmDraft.provider !== 'local' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#EFECE3]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#EEF0F5]">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                     {llmDraft.provider.toUpperCase()} API Key (Session-Only · Never Logged)
                   </label>
                   <div className="relative">
-                    <KeyRound className="w-4 h-4 text-[#8A9891] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <KeyRound className="w-4 h-4 text-[#8A8D98] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="password"
                       value={llmDraft.apiKey || ''}
                       onChange={(e) => handleSaveLlm({ ...llmDraft, apiKey: e.target.value })}
                       placeholder={`Paste ${llmDraft.provider.toUpperCase()} key...`}
-                      className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] pl-9 pr-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                      className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] pl-9 pr-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                     Model Identifier Override
                   </label>
                   <input
@@ -1297,20 +1297,20 @@ export function SettingsView({
                     value={llmDraft.model || ''}
                     onChange={(e) => handleSaveLlm({ ...llmDraft, model: e.target.value })}
                     placeholder={PROVIDER_META.find((m) => m.id === llmDraft.provider)?.defaultModel}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EFECE3]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EEF0F5]">
               <button
                 type="button"
                 disabled={testingModel}
                 onClick={handleTestConnectivity}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] disabled:opacity-60 text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] disabled:opacity-60 text-[#FBFBFC] px-4 py-2.5 text-xs font-semibold transition-colors"
               >
-                <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                <Sparkles className="w-4 h-4 text-[#8EA2F7]" />
                 {testingModel ? 'Testing /api/test-model…' : 'Test Model Connectivity'}
               </button>
 
@@ -1318,7 +1318,7 @@ export function SettingsView({
                 <div
                   className={`flex-1 min-w-[260px] rounded-lg border px-3.5 py-2 text-xs flex items-center justify-between gap-2 ${
                     testResult.ok
-                      ? 'bg-[#EBF7F5] border-[#99D5CE] text-[#0F766E]'
+                      ? 'bg-[#EBF7F5] border-[#9CA8D2] text-[#0E7A55]'
                       : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
                   }`}
                 >

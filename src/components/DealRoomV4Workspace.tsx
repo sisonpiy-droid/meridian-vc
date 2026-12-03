@@ -1041,15 +1041,15 @@ export function DealRoomV4Workspace({
   return (
     <div className="space-y-5">
       {/* Top Deal Room Command Header */}
-      <section className="rounded-2xl bg-[#0B251F] border border-[#194036] p-5 sm:p-6 text-[#FAF8F3] space-y-4 shadow-lg">
+      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-5 sm:p-6 text-[#FBFBFC] space-y-4 shadow-lg">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#173F35] border border-[#B68D40]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#E5D2A3]">
+              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
                 MeridianVC Ascension V4 · Unified 10-Tab Deal Room
               </span>
               {selectedRoom && (
-                <span className="rounded-full bg-[#0F2F28] border border-[#25594B] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
+                <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
                   {selectedRoom.currency} Native · Stage: {selectedRoom.icWorkflow.stage.replace(/_/g, ' ')}
                 </span>
               )}
@@ -1057,7 +1057,7 @@ export function DealRoomV4Workspace({
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold truncate">
               {selectedRoom ? selectedRoom.companyName : 'Institutional Deal Rooms'}
             </h1>
-            <p className="text-xs text-[#C2D3CD] max-w-3xl">
+            <p className="text-xs text-[#C2C6D3] max-w-3xl">
               {selectedRoom
                 ? `${selectedRoom.sector} · ${selectedRoom.stage} · ${selectedRoom.geography} · ${selectedRoom.documents.length} versioned docs · ${selectedRoom.extractedFacts.length} cited facts · ${openContradictionsCount} open contradiction(s)`
                 : 'Create a secure tenant-isolated Deal Room or import a signed ThesisRadar handoff packet to run multi-format ingestion, 20-check forensics, 17-capability diligence, and Partner IC voting.'}
@@ -1070,7 +1070,7 @@ export function DealRoomV4Workspace({
                 aria-label="Switch Deal Room"
                 value={selectedRoom?.id || ''}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="rounded-lg border border-[#245648] bg-[#081D18] px-3 py-2 text-xs text-[#FAF8F3] max-w-[220px]"
+                className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC] max-w-[220px]"
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -1082,14 +1082,14 @@ export function DealRoomV4Workspace({
             <button
               type="button"
               onClick={() => setShowCreateModal((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#DFBC49] text-[#0B251F] px-3.5 py-2 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold"
             >
               <Plus className="w-3.5 h-3.5" /> New Deal Room
             </button>
             <button
               type="button"
               onClick={() => setShowHandoffModal((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#13382F] hover:bg-[#19473B] border border-[#25594B] px-3 py-2 text-xs font-semibold text-[#E5D2A3]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-semibold text-[#B8C4F5]"
             >
               <Import className="w-3.5 h-3.5" /> ThesisRadar Handoff
             </button>
@@ -1098,8 +1098,8 @@ export function DealRoomV4Workspace({
               onClick={() => setAssistantOpen((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                 assistantOpen
-                  ? 'bg-[#5EEAD4] text-[#0B251F] border-[#5EEAD4]'
-                  : 'bg-[#081D18] text-[#5EEAD4] border-[#25594B] hover:border-[#5EEAD4]'
+                  ? 'bg-[#5EEAD4] text-[#0E1A36] border-[#5EEAD4]'
+                  : 'bg-[#0B0F1A] text-[#5EEAD4] border-[#273257] hover:border-[#5EEAD4]'
               }`}
             >
               <Bot className="w-3.5 h-3.5" />
@@ -1110,7 +1110,7 @@ export function DealRoomV4Workspace({
 
         {/* 10-Tab Unified Deal Room Ribbon */}
         {selectedRoom && (
-          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#194036]">
+          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-[#1C233D]">
             {TEN_TABS.map((t) => {
               const Icon = t.icon;
               const isActive = activeTab === t.id;
@@ -1121,8 +1121,8 @@ export function DealRoomV4Workspace({
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#D4AF37] text-[#0B251F]'
-                      : 'bg-[#113129] text-[#C2D3CD] hover:bg-[#173F35] hover:text-white'
+                      ? 'bg-[#2447E0] text-white'
+                      : 'bg-[#141A2E] text-[#C2C6D3] hover:bg-[#2A3A66] hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -1150,8 +1150,8 @@ export function DealRoomV4Workspace({
             statusBanner.tone === 'error'
               ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
               : statusBanner.tone === 'success'
-                ? 'border-[#99D5CE] bg-[#EBF7F5] text-[#0F766E]'
-                : 'border-[#DFD9CC] bg-[#FAF8F3] text-[#10211B]'
+                ? 'border-[#9CA8D2] bg-[#EBF7F5] text-[#0E7A55]'
+                : 'border-[#D9DCE5] bg-[#FBFBFC] text-[#121A2E]'
           }`}
         >
           <span>{statusBanner.text}</span>
@@ -1169,13 +1169,13 @@ export function DealRoomV4Workspace({
       {showCreateModal && (
         <form onSubmit={handleCreateRoom} className="dossier-sheet rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
               Provision New Tenant-Isolated Deal Room
             </span>
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className="text-[#6B7A74] hover:text-[#10211B]"
+              className="text-[#5E6680] hover:text-[#121A2E]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1187,26 +1187,26 @@ export function DealRoomV4Workspace({
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               placeholder="Company Name *"
-              className="lg:col-span-2 rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+              className="lg:col-span-2 rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
             />
             <input
               type="text"
               value={newRoomSector}
               onChange={(e) => setNewRoomSector(e.target.value)}
               placeholder="Sector"
-              className="rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
             />
             <input
               type="text"
               value={newRoomStage}
               onChange={(e) => setNewRoomStage(e.target.value)}
               placeholder="Stage"
-              className="rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
             />
             <select
               value={newRoomCurrency}
               onChange={(e) => setNewRoomCurrency(e.target.value as 'INR' | 'USD')}
-              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 font-mono"
+              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono"
             >
               <option value="INR">INR (₹ Cr)</option>
               <option value="USD">USD ($M)</option>
@@ -1216,7 +1216,7 @@ export function DealRoomV4Workspace({
               value={newRoomGeo}
               onChange={(e) => setNewRoomGeo(e.target.value)}
               placeholder="Geography"
-              className="rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1225,12 +1225,12 @@ export function DealRoomV4Workspace({
               value={newRoomUrl}
               onChange={(e) => setNewRoomUrl(e.target.value)}
               placeholder="Company Website URL (optional)"
-              className="flex-1 min-w-[220px] rounded-lg border border-[#DFD9CC] bg-white px-3 py-1.5 text-xs"
+              className="flex-1 min-w-[220px] rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
             />
             <button
               type="submit"
               disabled={creatingRoom}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {creatingRoom && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Create Deal Room
@@ -1243,13 +1243,13 @@ export function DealRoomV4Workspace({
       {showHandoffModal && (
         <form onSubmit={handleImportHandoff} className="dossier-sheet rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
               Import ThesisRadar Handoff Packet (POST /api/handoff/import)
             </span>
             <button
               type="button"
               onClick={() => setShowHandoffModal(false)}
-              className="text-[#6B7A74] hover:text-[#10211B]"
+              className="text-[#5E6680] hover:text-[#121A2E]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1260,13 +1260,13 @@ export function DealRoomV4Workspace({
             value={handoffJson}
             onChange={(e) => setHandoffJson(e.target.value)}
             placeholder="Paste exported ThesisRadar ascension-handoff-1.0 JSON packet here…"
-            className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 font-mono text-xs"
+            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 font-mono text-xs"
           />
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={importingHandoff}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {importingHandoff && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Import &amp; Provision Deal Room
@@ -1284,11 +1284,11 @@ export function DealRoomV4Workspace({
         >
           {!selectedRoom ? (
             <section className="dossier-sheet rounded-2xl p-10 text-center space-y-3">
-              <FolderKanban className="w-8 h-8 text-[#8E6923] mx-auto" />
-              <h2 className="font-serif text-xl font-semibold text-[#0B251F]">
+              <FolderKanban className="w-8 h-8 text-[#1E3FBF] mx-auto" />
+              <h2 className="font-serif text-xl font-semibold text-[#0E1A36]">
                 Empty Deal Room Ledger (0 Active Deals)
               </h2>
-              <p className="text-xs text-[#52655E] max-w-lg mx-auto">
+              <p className="text-xs text-[#4D5670] max-w-lg mx-auto">
                 MeridianVC starts genuinely empty with zero fictional companies. Create your first
                 Deal Room or import a ThesisRadar handoff packet above to unlock the 10-tab
                 institutional diligence workspace.
@@ -1297,16 +1297,16 @@ export function DealRoomV4Workspace({
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#D4AF37]" /> Create First Deal Room
+                  <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" /> Create First Deal Room
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowHandoffModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] text-[#10211B] px-4 py-2 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] text-[#121A2E] px-4 py-2 text-xs font-semibold"
                 >
-                  <Import className="w-3.5 h-3.5 text-[#8E6923]" /> Import from ThesisRadar
+                  <Import className="w-3.5 h-3.5 text-[#1E3FBF]" /> Import from ThesisRadar
                 </button>
               </div>
             </section>
@@ -1317,35 +1317,35 @@ export function DealRoomV4Workspace({
                 <div className="space-y-5">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
                     <div className="dossier-sheet rounded-xl p-4">
-                      <div className="text-[10px] uppercase text-[#6B7A74]">Documents</div>
-                      <div className="text-2xl font-bold text-[#0B251F] mt-1 tabular-nums">
+                      <div className="text-[10px] uppercase text-[#5E6680]">Documents</div>
+                      <div className="text-2xl font-bold text-[#0E1A36] mt-1 tabular-nums">
                         {selectedRoom.documents.length}
                       </div>
-                      <div className="text-[10px] text-[#52655E]">Versioned binary files</div>
+                      <div className="text-[10px] text-[#4D5670]">Versioned binary files</div>
                     </div>
                     <div className="dossier-sheet rounded-xl p-4">
-                      <div className="text-[10px] uppercase text-[#6B7A74]">Extracted Facts</div>
-                      <div className="text-2xl font-bold text-[#0F766E] mt-1 tabular-nums">
+                      <div className="text-[10px] uppercase text-[#5E6680]">Extracted Facts</div>
+                      <div className="text-2xl font-bold text-[#0E7A55] mt-1 tabular-nums">
                         {selectedRoom.extractedFacts.length}
                       </div>
-                      <div className="text-[10px] text-[#52655E]">Page / slide / cell cited</div>
+                      <div className="text-[10px] text-[#4D5670]">Page / slide / cell cited</div>
                     </div>
                     <div className="dossier-sheet rounded-xl p-4">
-                      <div className="text-[10px] uppercase text-[#6B7A74]">Open Contradictions</div>
+                      <div className="text-[10px] uppercase text-[#5E6680]">Open Contradictions</div>
                       <div className="text-2xl font-bold text-[#991B1B] mt-1 tabular-nums">
                         {openContradictionsCount}
                       </div>
-                      <div className="text-[10px] text-[#52655E]">
+                      <div className="text-[10px] text-[#4D5670]">
                         {selectedRoom.contradictions.length} total detected
                       </div>
                     </div>
                     <div className="dossier-sheet rounded-xl p-4">
-                      <div className="text-[10px] uppercase text-[#6B7A74]">IC Quorum Votes</div>
-                      <div className="text-2xl font-bold text-[#8E6923] mt-1 tabular-nums">
+                      <div className="text-[10px] uppercase text-[#5E6680]">IC Quorum Votes</div>
+                      <div className="text-2xl font-bold text-[#1E3FBF] mt-1 tabular-nums">
                         {selectedRoom.icWorkflow.quorumStatus.votesCastCount}/
                         {selectedRoom.icWorkflow.quorumStatus.quorumRequiredCount}
                       </div>
-                      <div className="text-[10px] text-[#52655E]">
+                      <div className="text-[10px] text-[#4D5670]">
                         Stage: {selectedRoom.icWorkflow.stage.replace(/_/g, ' ')}
                       </div>
                     </div>
@@ -1355,10 +1355,10 @@ export function DealRoomV4Workspace({
                   <section className="dossier-sheet rounded-2xl p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                           Single-Snapshot Institutional Exports (Identical Figures Across All 4 Formats)
                         </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                           Download IC Deliverables for {selectedRoom.companyName}
                         </h3>
                       </div>
@@ -1367,9 +1367,9 @@ export function DealRoomV4Workspace({
                           <a
                             key={fmt}
                             href={`/api/deals/${encodeURIComponent(selectedRoom.id)}/export?format=${fmt}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-mono uppercase font-semibold"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-xs font-mono uppercase font-semibold"
                           >
-                            <Download className="w-3.5 h-3.5 text-[#D4AF37]" />.{fmt}
+                            <Download className="w-3.5 h-3.5 text-[#8EA2F7]" />.{fmt}
                           </a>
                         ))}
                       </div>
@@ -1378,20 +1378,20 @@ export function DealRoomV4Workspace({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-                      <h3 className="font-serif text-base font-semibold text-[#0B251F] flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-[#B68D40]" />
+                      <h3 className="font-serif text-base font-semibold text-[#0E1A36] flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-[#4A67E8]" />
                         Active Diligence Gaps ({selectedRoom.diligenceGaps.length})
                       </h3>
                       {selectedRoom.diligenceGaps.length === 0 ? (
-                        <div className="text-xs text-[#0F766E] flex items-center gap-1.5">
+                        <div className="text-xs text-[#0E7A55] flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4" /> Core primary deck and financial
                           schedules uploaded.
                         </div>
                       ) : (
-                        <ul className="space-y-1.5 text-xs text-[#344E47]">
+                        <ul className="space-y-1.5 text-xs text-[#343A4E]">
                           {selectedRoom.diligenceGaps.map((g, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <span className="font-mono text-[#8E6923]">•</span>
+                              <span className="font-mono text-[#1E3FBF]">•</span>
                               <span>{g}</span>
                             </li>
                           ))}
@@ -1400,14 +1400,14 @@ export function DealRoomV4Workspace({
                     </section>
 
                     <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-                      <h3 className="font-serif text-base font-semibold text-[#0B251F]">
+                      <h3 className="font-serif text-base font-semibold text-[#0E1A36]">
                         Orchestration Shortcuts
                       </h3>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => setActiveTab('documents')}
-                          className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-2 text-xs font-semibold text-[#0B251F]"
+                          className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-2 text-xs font-semibold text-[#0E1A36]"
                         >
                           Upload Deal Documents
                         </button>
@@ -1417,7 +1417,7 @@ export function DealRoomV4Workspace({
                             setActiveTab('diligence');
                             void handleRunDiligencePlan('plan_and_run');
                           }}
-                          className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3 py-2 text-xs font-semibold"
+                          className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-2 text-xs font-semibold"
                         >
                           Run 17-Capability Diligence
                         </button>
@@ -1425,7 +1425,7 @@ export function DealRoomV4Workspace({
                           <button
                             type="button"
                             onClick={onOpenFounderPortal}
-                            className="rounded-lg border border-[#B68D40] bg-[#FAF8F3] px-3 py-2 text-xs font-semibold text-[#8E6923]"
+                            className="rounded-lg border border-[#4A67E8] bg-[#FBFBFC] px-3 py-2 text-xs font-semibold text-[#1E3FBF]"
                           >
                             Open Founder Data Portal
                           </button>
@@ -1442,13 +1442,13 @@ export function DealRoomV4Workspace({
                   <section className="dossier-sheet rounded-2xl p-5 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                           Native Multi-Format Binary Ingestion · PDF / XLSX / PPTX / DOCX / CSV / TXT
                         </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                           Upload Deal Room Documents
                         </h3>
-                        <p className="text-xs text-[#52655E]">
+                        <p className="text-xs text-[#4D5670]">
                           Separates versioned raw files from extracted facts, preserves native
                           currency &amp; exact page/slide/cell citations, and strictly separates{' '}
                           <strong>extraction accuracy</strong> from{' '}
@@ -1459,7 +1459,7 @@ export function DealRoomV4Workspace({
                         <select
                           value={uploadCategory}
                           onChange={(e) => setUploadCategory(e.target.value)}
-                          className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 text-xs"
+                          className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
                         >
                           <option value="pitch_deck">Pitch Deck</option>
                           <option value="management_accounts">Management Accounts / P&amp;L</option>
@@ -1474,17 +1474,17 @@ export function DealRoomV4Workspace({
                           onChange={(e) =>
                             setUploadCurrencyHint(e.target.value as '' | 'INR' | 'USD')
                           }
-                          className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 font-mono text-xs"
+                          className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono text-xs"
                         >
                           <option value="">Auto-detect currency</option>
                           <option value="INR">Hint: INR</option>
                           <option value="USD">Hint: USD</option>
                         </select>
-                        <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold cursor-pointer">
                           {uploadingDocs ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8EA2F7]" />
                           ) : (
-                            <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
+                            <Upload className="w-3.5 h-3.5 text-[#8EA2F7]" />
                           )}
                           <span>{uploadingDocs ? 'Ingesting…' : 'Upload File(s)'}</span>
                           <input
@@ -1499,7 +1499,7 @@ export function DealRoomV4Workspace({
                     </div>
 
                     {selectedRoom.documents.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FAF8F3] p-6 text-center text-xs text-[#52655E]">
+                      <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FBFBFC] p-6 text-center text-xs text-[#4D5670]">
                         No documents uploaded yet. Upload a real `.pdf`, `.xlsx`, `.pptx`, `.docx`,
                         or `.csv` schedule to extract cited metrics and detect cross-document
                         contradictions automatically.
@@ -1508,7 +1508,7 @@ export function DealRoomV4Workspace({
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
-                            <tr className="border-b border-[#EFECE3] font-mono text-[10px] uppercase text-[#6B7A74]">
+                            <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
                               <th className="py-2 pr-3">File / Version</th>
                               <th className="py-2 pr-3">Category / Origin</th>
                               <th className="py-2 pr-3">Extraction Status</th>
@@ -1516,24 +1516,24 @@ export function DealRoomV4Workspace({
                               <th className="py-2">SHA-256</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#F1EDE4]">
+                          <tbody className="divide-y divide-[#EEF0F5]">
                             {selectedRoom.documents.map((doc) => (
                               <tr key={doc.id} className="align-top">
                                 <td className="py-2.5 pr-3">
-                                  <div className="font-semibold text-[#0B251F]">
+                                  <div className="font-semibold text-[#0E1A36]">
                                     {doc.fileName}{' '}
-                                    <span className="font-mono text-[10px] text-[#8E6923]">
+                                    <span className="font-mono text-[10px] text-[#1E3FBF]">
                                       v{doc.version}
                                     </span>
                                   </div>
-                                  <div className="font-mono text-[10px] text-[#6B7A74]">
+                                  <div className="font-mono text-[10px] text-[#5E6680]">
                                     {doc.pageOrSlideCount} page/slide(s) ·{' '}
                                     {(doc.byteSize / 1024).toFixed(1)} KB
                                   </div>
                                 </td>
-                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#52655E]">
+                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#4D5670]">
                                   <div>{doc.docCategory}</div>
-                                  <div className="text-[#8E6923]">
+                                  <div className="text-[#1E3FBF]">
                                     {doc.documentOrigin || 'management_accounts_pnl'}
                                   </div>
                                 </td>
@@ -1541,8 +1541,8 @@ export function DealRoomV4Workspace({
                                   <span
                                     className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                                       doc.extractionStatus === 'extracted'
-                                        ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
-                                        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                        ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
+                                        : 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]'
                                     }`}
                                   >
                                     {doc.extractionStatus}
@@ -1552,14 +1552,14 @@ export function DealRoomV4Workspace({
                                   <div>
                                     Native: <strong>{doc.detectedCurrency}</strong> ({doc.detectedPeriod})
                                   </div>
-                                  <div className="text-[#6B7A74]">
+                                  <div className="text-[#5E6680]">
                                     FX:{' '}
                                     {doc.fxInrPerUsd
                                       ? `Explicit ${doc.fxInrPerUsd}`
                                       : 'None (native preserved)'}
                                   </div>
                                 </td>
-                                <td className="py-2.5 font-mono text-[10px] text-[#6B7A74]">
+                                <td className="py-2.5 font-mono text-[10px] text-[#5E6680]">
                                   {doc.sha256.slice(0, 14)}…
                                 </td>
                               </tr>
@@ -1572,11 +1572,11 @@ export function DealRoomV4Workspace({
 
                   <section className="dossier-sheet rounded-2xl p-5 space-y-3">
                     <div>
-                      <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                      <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                         Extracted Facts &amp; 9-Tier Epistemic Provenance (
                         {selectedRoom.extractedFacts.length})
                       </h3>
-                      <p className="text-xs text-[#52655E]">
+                      <p className="text-xs text-[#4D5670]">
                         Management accounts and founder spreadsheets remain{' '}
                         <code className="font-mono">company_reported_information</code> /{' '}
                         <code className="font-mono">self_reported_unverified</code> regardless of
@@ -1585,14 +1585,14 @@ export function DealRoomV4Workspace({
                     </div>
 
                     {selectedRoom.extractedFacts.length === 0 ? (
-                      <p className="text-xs text-[#6B7A74] py-4 text-center">
+                      <p className="text-xs text-[#5E6680] py-4 text-center">
                         No extracted financial facts yet.
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                           <thead>
-                            <tr className="border-b border-[#EFECE3] font-mono text-[10px] uppercase text-[#6B7A74]">
+                            <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
                               <th className="py-2 pr-3">Metric &amp; Native Value</th>
                               <th className="py-2 pr-3">Exact Location / Period</th>
                               <th className="py-2 pr-3">9-Tier Epistemic Class</th>
@@ -1600,38 +1600,38 @@ export function DealRoomV4Workspace({
                               <th className="py-2">Verification Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#F1EDE4]">
+                          <tbody className="divide-y divide-[#EEF0F5]">
                             {selectedRoom.extractedFacts.slice(0, 60).map((f) => (
                               <tr key={f.id} className="align-top">
                                 <td className="py-2.5 pr-3">
-                                  <div className="font-semibold text-[#0B251F]">{f.metricLabel}</div>
-                                  <div className="font-mono text-[11px] text-[#344E47]">
+                                  <div className="font-semibold text-[#0E1A36]">{f.metricLabel}</div>
+                                  <div className="font-mono text-[11px] text-[#343A4E]">
                                     {f.nativeAmount?.formattedNative || f.rawQuote}
                                   </div>
                                 </td>
-                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#52655E]">
+                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#4D5670]">
                                   <div>{f.sourceLocation}</div>
                                   <div>
                                     {f.period} · {f.accountingBasis}
                                   </div>
                                 </td>
                                 <td className="py-2.5 pr-3">
-                                  <span className="rounded bg-[#FAF8F3] border border-[#DFD9CC] px-2 py-0.5 font-mono text-[10px] text-[#0B251F]">
+                                  <span className="rounded bg-[#FBFBFC] border border-[#D9DCE5] px-2 py-0.5 font-mono text-[10px] text-[#0E1A36]">
                                     {(f.epistemicClass || 'company_reported_information').replace(
                                       /_/g,
                                       ' '
                                     )}
                                   </span>
                                 </td>
-                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#0F766E]">
+                                <td className="py-2.5 pr-3 font-mono text-[10px] text-[#0E7A55]">
                                   {f.extractionAccuracy || 'high'} ({Math.round(f.confidence * 100)}%)
                                 </td>
                                 <td className="py-2.5">
                                   <span
                                     className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                                       f.verificationStatus === 'independently_verified'
-                                        ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
-                                        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                        ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
+                                        : 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]'
                                     }`}
                                   >
                                     {(f.verificationStatus || 'self_reported_unverified').replace(
@@ -1654,12 +1654,12 @@ export function DealRoomV4Workspace({
               {activeTab === 'financials' && (
                 <div className="space-y-5">
                   <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-3">
                       <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                           Deterministic Business-Model Financial Studio
                         </div>
-                        <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                        <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                           {selectedRoom.companyName} · P&amp;L, Runway &amp; Return Projections
                         </h3>
                       </div>
@@ -1677,7 +1677,7 @@ export function DealRoomV4Workspace({
                               )
                             );
                           }}
-                          className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs"
+                          className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs"
                         >
                           <option value="consumer_d2c">Consumer / D2C Omnichannel</option>
                           <option value="b2b_saas">B2B SaaS / AI</option>
@@ -1687,7 +1687,7 @@ export function DealRoomV4Workspace({
                           type="button"
                           disabled={savingModel}
                           onClick={() => void handleSaveModelToRoom()}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
                           {savingModel && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                           Save Model to Deal Room
@@ -1705,7 +1705,7 @@ export function DealRoomV4Workspace({
                         { k: 'monthlyNetBurnM' as const, label: 'Monthly Burn' },
                       ].map((f) => (
                         <div key={f.k}>
-                          <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                          <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                             {f.label}
                           </label>
                           <input
@@ -1718,43 +1718,43 @@ export function DealRoomV4Workspace({
                                 [f.k]: Number(e.target.value),
                               }))
                             }
-                            className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                           />
                         </div>
                       ))}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-                      <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3">
-                        <div className="text-[10px] uppercase text-[#6B7A74]">Runway (Y1)</div>
-                        <div className="text-lg font-bold text-[#0B251F]">
+                      <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
+                        <div className="text-[10px] uppercase text-[#5E6680]">Runway (Y1)</div>
+                        <div className="text-lg font-bold text-[#0E1A36]">
                           {modelResult.metrics.runwayMonths?.formatted ?? 'Self-Sustaining'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3">
-                        <div className="text-[10px] uppercase text-[#6B7A74]">Gross Margin</div>
-                        <div className="text-lg font-bold text-[#0F766E]">
+                      <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
+                        <div className="text-[10px] uppercase text-[#5E6680]">Gross Margin</div>
+                        <div className="text-lg font-bold text-[#0E7A55]">
                           {modelResult.metrics.grossMarginPct?.formatted ?? 'n/a'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3">
-                        <div className="text-[10px] uppercase text-[#6B7A74]">Contribution Margin</div>
-                        <div className="text-lg font-bold text-[#8E6923]">
+                      <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
+                        <div className="text-[10px] uppercase text-[#5E6680]">Contribution Margin</div>
+                        <div className="text-lg font-bold text-[#1E3FBF]">
                           {modelResult.metrics.contributionMarginPct?.formatted ?? 'n/a'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3">
-                        <div className="text-[10px] uppercase text-[#6B7A74]">Exit MOIC / IRR</div>
-                        <div className="text-lg font-bold text-[#0B251F]">
+                      <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
+                        <div className="text-[10px] uppercase text-[#5E6680]">Exit MOIC / IRR</div>
+                        <div className="text-lg font-bold text-[#0E1A36]">
                           {modelResult.exitSummary.moic ?? 'n/a'}x ·{' '}
                           {modelResult.exitSummary.irrPct ?? 'n/a'}%
                         </div>
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
+                    <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
                       <table className="w-full text-left text-xs font-mono tabular-nums">
-                        <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] uppercase text-[#6B7A74]">
+                        <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] uppercase text-[#5E6680]">
                           <tr>
                             <th className="px-3 py-2">Year</th>
                             <th className="px-3 py-2">Revenue</th>
@@ -1764,7 +1764,7 @@ export function DealRoomV4Workspace({
                             <th className="px-3 py-2">Ending Cash</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFECE3]">
+                        <tbody className="divide-y divide-[#EEF0F5]">
                           {modelResult.projections.map((yr) => (
                             <tr key={yr.year} className="bg-white">
                               <td className="px-3 py-2 font-bold">{yr.year}</td>
@@ -1788,13 +1788,13 @@ export function DealRoomV4Workspace({
 
                   <section className="dossier-sheet rounded-2xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                      <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                         Cap-Table Intelligence &amp; 100% Ownership Reconciliation
                       </h3>
                       <span
                         className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold border ${
                           capResult.ownershipSumsTo100
-                            ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
+                            ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
                             : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                         }`}
                       >
@@ -1805,7 +1805,7 @@ export function DealRoomV4Workspace({
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                           Pre-Money
                         </label>
                         <input
@@ -1813,11 +1813,11 @@ export function DealRoomV4Workspace({
                           step="any"
                           value={capPreMoney}
                           onChange={(e) => setCapPreMoney(Number(e.target.value))}
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                           New Raise
                         </label>
                         <input
@@ -1825,11 +1825,11 @@ export function DealRoomV4Workspace({
                           step="any"
                           value={capNewRaise}
                           onChange={(e) => setCapNewRaise(Number(e.target.value))}
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                           Post ESOP %
                         </label>
                         <input
@@ -1837,11 +1837,11 @@ export function DealRoomV4Workspace({
                           step="any"
                           value={capEsopPct}
                           onChange={(e) => setCapEsopPct(Number(e.target.value))}
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                           SAFE Principal
                         </label>
                         <input
@@ -1849,11 +1849,11 @@ export function DealRoomV4Workspace({
                           step="any"
                           value={capSafePrincipal}
                           onChange={(e) => setCapSafePrincipal(Number(e.target.value))}
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                        <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                           SAFE Val Cap
                         </label>
                         <input
@@ -1861,7 +1861,7 @@ export function DealRoomV4Workspace({
                           step="any"
                           value={capSafeCap}
                           onChange={(e) => setCapSafeCap(Number(e.target.value))}
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
                         />
                       </div>
                     </div>
@@ -1869,7 +1869,7 @@ export function DealRoomV4Workspace({
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
                         <thead>
-                          <tr className="border-b border-[#EFECE3] text-[10px] uppercase text-[#6B7A74]">
+                          <tr className="border-b border-[#EEF0F5] text-[10px] uppercase text-[#5E6680]">
                             <th className="py-2 pr-3 font-sans">Stakeholder</th>
                             <th className="py-2 pr-3 font-sans">Class</th>
                             <th className="py-2 pr-3 text-right">Pre-Round %</th>
@@ -1877,19 +1877,19 @@ export function DealRoomV4Workspace({
                             <th className="py-2 text-right">Liq Pref</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#F1EDE4]">
+                        <tbody className="divide-y divide-[#EEF0F5]">
                           {capResult.stakeholders.map((s) => (
                             <tr key={`${s.stakeholderName}-${s.shareClassName}`}>
-                              <td className="py-2 pr-3 font-sans font-medium text-[#10211B]">
+                              <td className="py-2 pr-3 font-sans font-medium text-[#121A2E]">
                                 {s.stakeholderName}
                               </td>
-                              <td className="py-2 pr-3 font-sans text-[#52655E]">
+                              <td className="py-2 pr-3 font-sans text-[#4D5670]">
                                 {s.shareClassName}
                               </td>
                               <td className="py-2 pr-3 text-right">
                                 {s.preRoundOwnershipPct.toFixed(2)}%
                               </td>
-                              <td className="py-2 pr-3 text-right font-bold text-[#0B251F]">
+                              <td className="py-2 pr-3 text-right font-bold text-[#0E1A36]">
                                 {s.postRoundOwnershipPct.toFixed(2)}%
                               </td>
                               <td className="py-2 text-right">{s.liquidationPrefAmountM}</td>
@@ -1898,7 +1898,7 @@ export function DealRoomV4Workspace({
                         </tbody>
                       </table>
                     </div>
-                    <p className="text-[11px] text-[#6B7A74]">{capResult.legalDisclaimer}</p>
+                    <p className="text-[11px] text-[#5E6680]">{capResult.legalDisclaimer}</p>
                   </section>
                 </div>
               )}
@@ -1907,19 +1907,19 @@ export function DealRoomV4Workspace({
               {activeTab === 'forensics' && (
                 <div className="space-y-6">
                   <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-                    <div className="border-b border-[#EFECE3] pb-3">
-                      <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                    <div className="border-b border-[#EEF0F5] pb-3">
+                      <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                         Cross-Document Deck-vs-P&amp;L Contradictions (
                         {selectedRoom.contradictions.length})
                       </h3>
-                      <p className="text-xs text-[#52655E]">
+                      <p className="text-xs text-[#4D5670]">
                         Reconciles units, currencies, periods, and accounting definitions before
                         raising materiality flags.
                       </p>
                     </div>
 
                     {selectedRoom.contradictions.length === 0 ? (
-                      <p className="text-xs text-[#52655E] py-3">
+                      <p className="text-xs text-[#4D5670] py-3">
                         No cross-document contradictions detected across current uploads.
                       </p>
                     ) : (
@@ -1927,37 +1927,37 @@ export function DealRoomV4Workspace({
                         {selectedRoom.contradictions.map((c) => (
                           <div
                             key={c.id}
-                            className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4 space-y-3 text-xs"
+                            className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-3 text-xs"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span className="rounded bg-[#991B1B] text-white px-2 py-0.5 font-mono text-[10px] uppercase">
                                   {c.materiality}
                                 </span>
-                                <strong className="text-sm text-[#0B251F]">{c.metricLabel}</strong>
+                                <strong className="text-sm text-[#0E1A36]">{c.metricLabel}</strong>
                                 <span className="font-mono text-[11px] text-[#991B1B]">
                                   {c.quantitativeDelta.summary}
                                 </span>
                               </div>
-                              <span className="rounded-full bg-white border border-[#DFD9CC] px-2.5 py-0.5 font-mono text-[10px] text-[#52655E]">
+                              <span className="rounded-full bg-white border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px] text-[#4D5670]">
                                 {c.resolution.status.replace(/_/g, ' ')}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              <div className="rounded-lg bg-white border border-[#EFECE3] p-3">
-                                <div className="font-mono text-[10px] uppercase text-[#8E6923]">
+                              <div className="rounded-lg bg-white border border-[#EEF0F5] p-3">
+                                <div className="font-mono text-[10px] uppercase text-[#1E3FBF]">
                                   Claim A · {c.claimA.sourceLocation}
                                 </div>
-                                <div className="font-mono font-bold text-[#0B251F] mt-0.5">
+                                <div className="font-mono font-bold text-[#0E1A36] mt-0.5">
                                   {c.claimA.rawValueFormatted} ({c.claimA.period})
                                 </div>
                               </div>
-                              <div className="rounded-lg bg-white border border-[#EFECE3] p-3">
-                                <div className="font-mono text-[10px] uppercase text-[#0F766E]">
+                              <div className="rounded-lg bg-white border border-[#EEF0F5] p-3">
+                                <div className="font-mono text-[10px] uppercase text-[#0E7A55]">
                                   Claim B · {c.claimB.sourceLocation}
                                 </div>
-                                <div className="font-mono font-bold text-[#0B251F] mt-0.5">
+                                <div className="font-mono font-bold text-[#0E1A36] mt-0.5">
                                   {c.claimB.rawValueFormatted} ({c.claimB.period})
                                 </div>
                               </div>
@@ -1974,14 +1974,14 @@ export function DealRoomV4Workspace({
                                   }))
                                 }
                                 placeholder="Resolution note / accounting basis reconciliation…"
-                                className="flex-1 min-w-[200px] rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs"
+                                className="flex-1 min-w-[200px] rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs"
                               />
                               <button
                                 type="button"
                                 onClick={() =>
                                   void handleResolveContradiction(c.id, 'resolved_benign', 'claim_b')
                                 }
-                                className="rounded-lg bg-[#0F766E] text-white px-3 py-1.5 text-[11px] font-semibold"
+                                className="rounded-lg bg-[#0E7A55] text-white px-3 py-1.5 text-[11px] font-semibold"
                               >
                                 Resolve Benign
                               </button>
@@ -1990,7 +1990,7 @@ export function DealRoomV4Workspace({
                                 onClick={() =>
                                   void handleResolveContradiction(c.id, 'founder_queried')
                                 }
-                                className="rounded-lg bg-[#B68D40] text-[#0B251F] px-3 py-1.5 text-[11px] font-bold"
+                                className="rounded-lg bg-[#4A67E8] text-white px-3 py-1.5 text-[11px] font-bold"
                               >
                                 Query Founder
                               </button>
@@ -2026,15 +2026,15 @@ export function DealRoomV4Workspace({
               {/* TAB 5: DILIGENCE (17-Capability Dynamic Pause/Resume Plan) */}
               {activeTab === 'diligence' && (
                 <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFECE3] pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEF0F5] pb-3">
                     <div>
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                         Ascension V4 · 17-Capability Autonomous Diligence Plan (/api/diligence/plan)
                       </div>
-                      <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                      <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                         Dynamic Diligence Orchestration &amp; Incremental Pause/Resume
                       </h3>
-                      <p className="text-xs text-[#52655E]">
+                      <p className="text-xs text-[#4D5670]">
                         Pauses cleanly on missing documents and resumes ONLY newly unblocked or
                         affected capabilities without re-running completed investigations.
                       </p>
@@ -2044,12 +2044,12 @@ export function DealRoomV4Workspace({
                         type="button"
                         disabled={diligenceBusy}
                         onClick={() => void handleRunDiligencePlan('plan_and_run')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
                       >
                         {diligenceBusy ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8EA2F7]" />
                         ) : (
-                          <Play className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <Play className="w-3.5 h-3.5 text-[#8EA2F7]" />
                         )}
                         Plan &amp; Run 17 Capabilities
                       </button>
@@ -2057,7 +2057,7 @@ export function DealRoomV4Workspace({
                         type="button"
                         disabled={diligenceBusy}
                         onClick={() => void handleRunDiligencePlan('resume')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#DFBC49] text-[#0B251F] px-3.5 py-2 text-xs font-bold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold disabled:opacity-50"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Incremental Resume
@@ -2066,7 +2066,7 @@ export function DealRoomV4Workspace({
                         type="button"
                         disabled={runningControlPlane}
                         onClick={() => void handleRunControlPlaneDiligence()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-2 text-xs font-semibold text-[#10211B] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-2 text-xs font-semibold text-[#121A2E] disabled:opacity-50"
                       >
                         {runningControlPlane && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         Control-Plane Run
@@ -2075,7 +2075,7 @@ export function DealRoomV4Workspace({
                   </div>
 
                   {!diligencePlan ? (
-                    <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FAF8F3] p-8 text-center text-xs text-[#52655E]">
+                    <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FBFBFC] p-8 text-center text-xs text-[#4D5670]">
                       No 17-capability diligence plan generated for {selectedRoom.companyName} yet.
                       Click &ldquo;Plan &amp; Run 17 Capabilities&rdquo; to evaluate available
                       documents and pause cleanly where required schedules are missing.
@@ -2083,13 +2083,13 @@ export function DealRoomV4Workspace({
                   ) : (
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                        <span className="rounded-full bg-[#0B251F] text-[#E5D2A3] px-3 py-1">
+                        <span className="rounded-full bg-[#0E1A36] text-[#B8C4F5] px-3 py-1">
                           Status: {diligencePlan.status.replace(/_/g, ' ')}
                         </span>
-                        <span className="rounded-full bg-[#EBF7F5] border border-[#99D5CE] text-[#0F766E] px-3 py-1">
+                        <span className="rounded-full bg-[#EBF7F5] border border-[#9CA8D2] text-[#0E7A55] px-3 py-1">
                           Completed: {diligencePlan.completedCount}/17
                         </span>
-                        <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] px-3 py-1">
+                        <span className="rounded-full bg-[#EEF1FD] border border-[#FDE68A] text-[#92400E] px-3 py-1">
                           Paused Awaiting Docs/Deps: {diligencePlan.pausedCount}/17
                         </span>
                       </div>
@@ -2103,22 +2103,22 @@ export function DealRoomV4Workspace({
                           return (
                             <div
                               key={cap.capabilityId}
-                              className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-2 text-xs"
+                              className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2 text-xs"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <div className="font-semibold text-[#0B251F]">{cap.name}</div>
-                                  <div className="font-mono text-[10px] text-[#6B7A74]">
+                                  <div className="font-semibold text-[#0E1A36]">{cap.name}</div>
+                                  <div className="font-mono text-[10px] text-[#5E6680]">
                                     {cap.specialistRole}
                                   </div>
                                 </div>
                                 <span
                                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase font-semibold shrink-0 ${
                                     isDone
-                                      ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
+                                      ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
                                       : isPaused
-                                        ? 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
-                                        : 'bg-white text-[#52655E] border-[#DFD9CC]'
+                                        ? 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]'
+                                        : 'bg-white text-[#4D5670] border-[#D9DCE5]'
                                   }`}
                                 >
                                   {isDone ? (
@@ -2129,7 +2129,7 @@ export function DealRoomV4Workspace({
                                   {cap.status.replace(/_/g, ' ')}
                                 </span>
                               </div>
-                              <div className="font-mono text-[10px] text-[#8E6923]">
+                              <div className="font-mono text-[10px] text-[#1E3FBF]">
                                 Executions: {cap.executionCount}
                                 {cap.lastRunAt ? ` · Last: ${cap.lastRunAt.slice(11, 19)}` : ''}
                               </div>
@@ -2139,7 +2139,7 @@ export function DealRoomV4Workspace({
                                 </div>
                               )}
                               {cap.findings.length > 0 && (
-                                <p className="text-[11px] text-[#344E47] line-clamp-2">
+                                <p className="text-[11px] text-[#343A4E] line-clamp-2">
                                   {cap.findings[0]}
                                 </p>
                               )}
@@ -2149,8 +2149,8 @@ export function DealRoomV4Workspace({
                       </div>
 
                       {diligencePlan.recommendedFounderRequests.length > 0 && (
-                        <div className="rounded-xl border border-[#DFD9CC] bg-white p-4 space-y-2.5">
-                          <div className="font-mono text-[10px] uppercase text-[#8E6923] font-semibold">
+                        <div className="rounded-xl border border-[#D9DCE5] bg-white p-4 space-y-2.5">
+                          <div className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold">
                             Recommended Founder Requests to Unblock Paused Capabilities (
                             {diligencePlan.recommendedFounderRequests.length})
                           </div>
@@ -2158,20 +2158,20 @@ export function DealRoomV4Workspace({
                             {diligencePlan.recommendedFounderRequests.map((req) => (
                               <div
                                 key={req.capabilityId}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EFECE3] bg-[#FAF8F3] px-3 py-2 text-xs"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] px-3 py-2 text-xs"
                               >
                                 <div>
-                                  <strong className="text-[#0B251F]">{req.title}</strong>
-                                  <span className="text-[#52655E] ml-2">
+                                  <strong className="text-[#0E1A36]">{req.title}</strong>
+                                  <span className="text-[#4D5670] ml-2">
                                     ({req.missingDocuments.join(', ')})
                                   </span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => void handleDispatchCapabilityRequest(req)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-2.5 py-1 text-[11px] font-semibold"
                                 >
-                                  <Send className="w-3 h-3 text-[#D4AF37]" /> Create Portal Request
+                                  <Send className="w-3 h-3 text-[#8EA2F7]" /> Create Portal Request
                                 </button>
                               </div>
                             ))}
@@ -2192,7 +2192,7 @@ export function DealRoomV4Workspace({
               {activeTab === 'risks' && (
                 <div className="space-y-5">
                   <form onSubmit={handleAddRisk} className="dossier-sheet rounded-2xl p-5 space-y-3">
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                       Log Structural Risk or Falsification Trigger into Decision Graph
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
@@ -2202,7 +2202,7 @@ export function DealRoomV4Workspace({
                         value={newRiskTitle}
                         onChange={(e) => setNewRiskTitle(e.target.value)}
                         placeholder="Risk Title (e.g., Marketplace ad-spend dependence)"
-                        className="rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+                        className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
                       />
                       <input
                         type="text"
@@ -2210,14 +2210,14 @@ export function DealRoomV4Workspace({
                         value={newRiskDesc}
                         onChange={(e) => setNewRiskDesc(e.target.value)}
                         placeholder="Quantified downside & falsification threshold…"
-                        className="md:col-span-2 rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+                        className="md:col-span-2 rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
                       />
                     </div>
                     <div className="flex justify-end">
                       <button
                         type="submit"
                         disabled={addingRisk}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
                       >
                         {addingRisk && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         Record Risk Node
@@ -2226,11 +2226,11 @@ export function DealRoomV4Workspace({
                   </form>
 
                   <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-                    <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                    <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                       Consolidated Risk &amp; Unanswered Question Register ({riskNodes.length})
                     </h3>
                     {riskNodes.length === 0 ? (
-                      <p className="text-xs text-[#52655E]">
+                      <p className="text-xs text-[#4D5670]">
                         No explicit risk or unanswered-question nodes logged yet. Add one above or
                         run Financial Forensics.
                       </p>
@@ -2247,7 +2247,7 @@ export function DealRoomV4Workspace({
                                 {r.decisionRole.replace(/_/g, ' ')}
                               </span>
                             </div>
-                            <p className="text-[#344E47]">{r.content}</p>
+                            <p className="text-[#343A4E]">{r.content}</p>
                           </div>
                         ))}
                       </div>
@@ -2261,11 +2261,11 @@ export function DealRoomV4Workspace({
                 <div className="space-y-4">
                   <div className="dossier-sheet rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                      <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                         Editable Investment Memo Studio ({selectedRoom.icWorkflow.memoSections.length}{' '}
                         Sections)
                       </h3>
-                      <p className="text-xs text-[#52655E]">
+                      <p className="text-xs text-[#4D5670]">
                         All edits are versioned and automatically reflected in single-snapshot
                         binary exports.
                       </p>
@@ -2275,9 +2275,9 @@ export function DealRoomV4Workspace({
                         <a
                           key={fmt}
                           href={`/api/deals/${encodeURIComponent(selectedRoom.id)}/export?format=${fmt}`}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-2.5 py-1.5 font-mono text-[11px] uppercase"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-2.5 py-1.5 font-mono text-[11px] uppercase"
                         >
-                          <Download className="w-3 h-3 text-[#D4AF37]" />.{fmt}
+                          <Download className="w-3 h-3 text-[#8EA2F7]" />.{fmt}
                         </a>
                       ))}
                     </div>
@@ -2287,12 +2287,12 @@ export function DealRoomV4Workspace({
                     const isEditing = editingSectionId === sec.id;
                     return (
                       <article key={sec.id} className="dossier-sheet rounded-2xl p-5 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE3] pb-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF0F5] pb-2">
                           <div>
-                            <h4 className="font-serif text-base font-semibold text-[#0B251F]">
+                            <h4 className="font-serif text-base font-semibold text-[#0E1A36]">
                               {sec.title}
                             </h4>
-                            <div className="font-mono text-[10px] text-[#6B7A74]">
+                            <div className="font-mono text-[10px] text-[#5E6680]">
                               v{sec.version} · Last edited by {sec.lastEditedBy} ·{' '}
                               {sec.lastEditedAt.slice(0, 16).replace('T', ' ')}
                             </div>
@@ -2304,7 +2304,7 @@ export function DealRoomV4Workspace({
                                 setEditingSectionId(sec.id);
                                 setEditingSectionDraft(sec.content);
                               }}
-                              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-1 text-xs font-semibold text-[#0B251F]"
+                              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-1 text-xs font-semibold text-[#0E1A36]"
                             >
                               Edit Section
                             </button>
@@ -2316,27 +2316,27 @@ export function DealRoomV4Workspace({
                               rows={6}
                               value={editingSectionDraft}
                               onChange={(e) => setEditingSectionDraft(e.target.value)}
-                              className="w-full rounded-lg border border-[#0B251F] bg-white p-3 text-xs font-sans"
+                              className="w-full rounded-lg border border-[#0E1A36] bg-white p-3 text-xs font-sans"
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setEditingSectionId(null)}
-                                className="rounded-lg border border-[#DFD9CC] px-3 py-1.5 text-xs"
+                                className="rounded-lg border border-[#D9DCE5] px-3 py-1.5 text-xs"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleSaveMemoSection(sec.id)}
-                                className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3.5 py-1.5 text-xs font-semibold"
+                                className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold"
                               >
                                 Save v{sec.version + 1}
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div className="text-xs text-[#344E47] whitespace-pre-wrap leading-relaxed">
+                          <div className="text-xs text-[#343A4E] whitespace-pre-wrap leading-relaxed">
                             {sec.content}
                           </div>
                         )}
@@ -2349,9 +2349,9 @@ export function DealRoomV4Workspace({
               {/* TAB 9: IC GOVERNANCE */}
               {activeTab === 'ic' && (
                 <div className="space-y-5">
-                  <div className="rounded-xl border border-[#99D5CE] bg-[#EBF7F5] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0B251F]">
+                  <div className="rounded-xl border border-[#9CA8D2] bg-[#EBF7F5] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0E1A36]">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#0F766E]" />
+                      <ShieldCheck className="w-4 h-4 text-[#0E7A55]" />
                       <span>
                         <strong>Human IC Governance Invariant:</strong>{' '}
                         <code className="font-mono">aiAutonomousApprovalPermitted: false</code>.
@@ -2359,7 +2359,7 @@ export function DealRoomV4Workspace({
                         and record investment decisions.
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-[#0F766E]">
+                    <span className="font-mono text-[10px] text-[#0E7A55]">
                       Quorum: {selectedRoom.icWorkflow.quorumStatus.votesCastCount}/
                       {selectedRoom.icWorkflow.quorumStatus.quorumRequiredCount} (
                       {selectedRoom.icWorkflow.quorumStatus.quorumMet ? 'MET ✓' : 'PENDING'})
@@ -2369,7 +2369,7 @@ export function DealRoomV4Workspace({
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <section className="dossier-sheet rounded-2xl p-5 space-y-4">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                           Binding Human Partner Voting
                         </h3>
                         <button
@@ -2381,7 +2381,7 @@ export function DealRoomV4Workspace({
                               'Submitted memo to Partner Review.'
                             )
                           }
-                          className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold text-[#0B251F]"
+                          className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1 text-[11px] font-semibold text-[#0E1A36]"
                         >
                           Submit for Review
                         </button>
@@ -2396,7 +2396,7 @@ export function DealRoomV4Workspace({
                                 e.target.value as 'approve' | 'conditional' | 'reject' | 'abstain'
                               )
                             }
-                            className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 font-semibold"
+                            className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-semibold"
                           >
                             <option value="approve">APPROVE</option>
                             <option value="conditional">CONDITIONAL</option>
@@ -2417,7 +2417,7 @@ export function DealRoomV4Workspace({
                                 `Recorded binding human vote (${voteChoice.toUpperCase()}).`
                               )
                             }
-                            className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3 py-2 font-semibold disabled:opacity-50"
+                            className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-2 font-semibold disabled:opacity-50"
                           >
                             Cast Binding Vote (Partner+)
                           </button>
@@ -2427,11 +2427,11 @@ export function DealRoomV4Workspace({
                           value={voteRationale}
                           onChange={(e) => setVoteRationale(e.target.value)}
                           placeholder="Partner vote rationale & closing conditions…"
-                          className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2"
+                          className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
                         />
 
-                        <div className="pt-2 border-t border-[#EFECE3] space-y-2">
-                          <div className="font-mono text-[10px] uppercase text-[#8E6923] font-semibold">
+                        <div className="pt-2 border-t border-[#EEF0F5] space-y-2">
+                          <div className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold">
                             Record Final Quorum Decision
                           </div>
                           <div className="flex flex-wrap gap-2">
@@ -2442,7 +2442,7 @@ export function DealRoomV4Workspace({
                                   e.target.value as 'APPROVE' | 'CONDITIONAL' | 'REJECT' | 'DEFER'
                                 )
                               }
-                              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono"
+                              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono"
                             >
                               <option value="APPROVE">APPROVE</option>
                               <option value="CONDITIONAL">CONDITIONAL</option>
@@ -2454,7 +2454,7 @@ export function DealRoomV4Workspace({
                               value={decisionRationale}
                               onChange={(e) => setDecisionRationale(e.target.value)}
                               placeholder="Final IC resolution rationale…"
-                              className="flex-1 min-w-[140px] rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5"
+                              className="flex-1 min-w-[140px] rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5"
                             />
                             <button
                               type="button"
@@ -2470,21 +2470,21 @@ export function DealRoomV4Workspace({
                                   `Recorded final binding IC decision: ${decisionChoice}.`
                                 )
                               }
-                              className="rounded-lg bg-[#D4AF37] text-[#0B251F] px-3 py-1.5 font-bold disabled:opacity-50"
+                              className="rounded-lg bg-[#2447E0] text-white px-3 py-1.5 font-bold disabled:opacity-50"
                             >
                               Commit Decision
                             </button>
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-[#EFECE3] grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="pt-2 border-t border-[#EEF0F5] grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div className="flex gap-1.5">
                             <input
                               type="text"
                               value={recusalReason}
                               onChange={(e) => setRecusalReason(e.target.value)}
                               placeholder="Conflict recusal reason…"
-                              className="flex-1 min-w-0 rounded-lg border border-[#DFD9CC] bg-white px-2 py-1"
+                              className="flex-1 min-w-0 rounded-lg border border-[#D9DCE5] bg-white px-2 py-1"
                             />
                             <button
                               type="button"
@@ -2510,7 +2510,7 @@ export function DealRoomV4Workspace({
                               value={commentText}
                               onChange={(e) => setCommentText(e.target.value)}
                               placeholder="Partner comment…"
-                              className="flex-1 min-w-0 rounded-lg border border-[#DFD9CC] bg-white px-2 py-1"
+                              className="flex-1 min-w-0 rounded-lg border border-[#D9DCE5] bg-white px-2 py-1"
                             />
                             <button
                               type="button"
@@ -2525,7 +2525,7 @@ export function DealRoomV4Workspace({
                                   'Posted partner IC comment.'
                                 )
                               }
-                              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1 font-semibold disabled:opacity-50 shrink-0"
+                              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1 font-semibold disabled:opacity-50 shrink-0"
                             >
                               Comment
                             </button>
@@ -2534,47 +2534,47 @@ export function DealRoomV4Workspace({
                       </div>
 
                       {selectedRoom.icWorkflow.humanVotes.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-[#EFECE3]">
-                          <div className="font-mono text-[10px] uppercase text-[#6B7A74]">
+                        <div className="space-y-2 pt-2 border-t border-[#EEF0F5]">
+                          <div className="font-mono text-[10px] uppercase text-[#5E6680]">
                             Recorded Human Votes ({selectedRoom.icWorkflow.humanVotes.length})
                           </div>
                           {selectedRoom.icWorkflow.humanVotes.map((v) => (
                             <div
                               key={v.id}
-                              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] p-2.5 text-xs"
+                              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-2.5 text-xs"
                             >
                               <div className="flex justify-between font-semibold">
                                 <span>{v.memberName}</span>
-                                <span className="font-mono uppercase text-[#0F766E]">{v.vote}</span>
+                                <span className="font-mono uppercase text-[#0E7A55]">{v.vote}</span>
                               </div>
-                              <p className="text-[#4F615A] mt-0.5">{v.rationale}</p>
+                              <p className="text-[#4F5361] mt-0.5">{v.rationale}</p>
                             </div>
                           ))}
                         </div>
                       )}
 
                       {selectedRoom.icWorkflow.finalDecision && (
-                        <div className="rounded-xl border-2 border-[#0B251F] bg-[#0B251F] text-[#FAF8F3] p-3.5 text-xs">
-                          <div className="font-mono text-[10px] uppercase text-[#E5D2A3]">
+                        <div className="rounded-xl border-2 border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC] p-3.5 text-xs">
+                          <div className="font-mono text-[10px] uppercase text-[#B8C4F5]">
                             Binding Final Human IC Decision
                           </div>
                           <div className="font-serif text-lg font-bold mt-0.5">
                             {selectedRoom.icWorkflow.finalDecision.decision}
                           </div>
-                          <p className="text-[#D3DED9] mt-0.5">
+                          <p className="text-[#D3D6DE] mt-0.5">
                             {selectedRoom.icWorkflow.finalDecision.rationale}
                           </p>
                         </div>
                       )}
                     </section>
 
-                    <section className="dossier-sheet rounded-2xl p-5 space-y-4 border-l-4 border-l-[#B68D40]">
+                    <section className="dossier-sheet rounded-2xl p-5 space-y-4 border-l-4 border-l-[#4A67E8]">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#92400E] font-bold">
+                          <span className="rounded bg-[#EEF1FD] border border-[#FDE68A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#92400E] font-bold">
                             NON-BINDING · CANNOT VOTE OR APPROVE
                           </span>
-                          <h3 className="font-serif text-lg font-semibold text-[#0B251F] mt-1">
+                          <h3 className="font-serif text-lg font-semibold text-[#0E1A36] mt-1">
                             AI-Simulated IC Perspectives
                           </h3>
                         </div>
@@ -2587,19 +2587,19 @@ export function DealRoomV4Workspace({
                               'Generated non-binding AI-Simulated IC Perspectives.'
                             )
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
                           {icBusy ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                            <Sparkles className="w-3.5 h-3.5 text-[#8EA2F7]" />
                           )}
                           Generate Perspectives
                         </button>
                       </div>
 
                       {selectedRoom.icWorkflow.aiSimulatedPerspectives.length === 0 ? (
-                        <p className="text-xs text-[#52655E]">
+                        <p className="text-xs text-[#4D5670]">
                           Generate multi-lens adversarial perspectives grounded in uploaded
                           documents. Strictly advisory and isolated from human quorum math.
                         </p>
@@ -2608,17 +2608,17 @@ export function DealRoomV4Workspace({
                           {selectedRoom.icWorkflow.aiSimulatedPerspectives.map((p) => (
                             <div
                               key={p.id}
-                              className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-1.5 text-xs"
+                              className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-1.5 text-xs"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <strong className="text-[#0B251F]">{p.lensName}</strong>
+                                <strong className="text-[#0E1A36]">{p.lensName}</strong>
                                 <span className="font-mono text-[9px] uppercase text-[#92400E]">
                                   AI-Simulated · Non-Binding
                                 </span>
                               </div>
-                              <p className="text-[#344E47]">{p.stanceSummary}</p>
+                              <p className="text-[#343A4E]">{p.stanceSummary}</p>
                               {p.openQuestions.length > 0 && (
-                                <div className="text-[11px] text-[#8E6923]">
+                                <div className="text-[11px] text-[#1E3FBF]">
                                   <strong>Key Question:</strong> {p.openQuestions[0]}
                                 </div>
                               )}
@@ -2628,8 +2628,8 @@ export function DealRoomV4Workspace({
                       )}
 
                       {icPolicy && (
-                        <div className="pt-3 border-t border-[#EFECE3] space-y-2 text-xs">
-                          <div className="font-mono text-[10px] uppercase text-[#6B7A74]">
+                        <div className="pt-3 border-t border-[#EEF0F5] space-y-2 text-xs">
+                          <div className="font-mono text-[10px] uppercase text-[#5E6680]">
                             IC Roster ({icPolicy.icRoster.length} Members · Quorum{' '}
                             {icPolicy.quorumRequiredCount})
                           </div>
@@ -2637,7 +2637,7 @@ export function DealRoomV4Workspace({
                             {icPolicy.icRoster.map((m) => (
                               <span
                                 key={m.email}
-                                className="rounded-full bg-[#FAF8F3] border border-[#DFD9CC] px-2.5 py-0.5 font-mono text-[10px]"
+                                className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px]"
                               >
                                 {m.name} ({m.role})
                               </span>
@@ -2649,14 +2649,14 @@ export function DealRoomV4Workspace({
                               value={newRosterName}
                               onChange={(e) => setNewRosterName(e.target.value)}
                               placeholder="Partner Name"
-                              className="flex-1 min-w-[110px] rounded border border-[#DFD9CC] px-2 py-1"
+                              className="flex-1 min-w-[110px] rounded border border-[#D9DCE5] px-2 py-1"
                             />
                             <input
                               type="email"
                               value={newRosterEmail}
                               onChange={(e) => setNewRosterEmail(e.target.value)}
                               placeholder="partner@fund.com"
-                              className="flex-1 min-w-[140px] rounded border border-[#DFD9CC] px-2 py-1"
+                              className="flex-1 min-w-[140px] rounded border border-[#D9DCE5] px-2 py-1"
                             />
                             <button
                               type="button"
@@ -2680,7 +2680,7 @@ export function DealRoomV4Workspace({
                                   'Updated Fund IC Roster.'
                                 );
                               }}
-                              className="rounded bg-[#0B251F] text-[#FAF8F3] px-2.5 py-1 font-semibold disabled:opacity-50"
+                              className="rounded bg-[#0E1A36] text-[#FBFBFC] px-2.5 py-1 font-semibold disabled:opacity-50"
                             >
                               + Roster
                             </button>
@@ -2695,8 +2695,8 @@ export function DealRoomV4Workspace({
               {/* TAB 10: ACTIVITY */}
               {activeTab === 'activity' && (
                 <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#EFECE3] pb-3">
-                    <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#EEF0F5] pb-3">
+                    <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                       Chronological Deal Room Activity &amp; Audit Ledger
                     </h3>
                     <button
@@ -2705,7 +2705,7 @@ export function DealRoomV4Workspace({
                         void loadRooms();
                         void loadDealRoomExtras(selectedRoom.id);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1 text-xs font-mono"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1 text-xs font-mono"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${roomsLoading ? 'animate-spin' : ''}`} />
                       Refresh
@@ -2716,16 +2716,16 @@ export function DealRoomV4Workspace({
                     {selectedRoom.documents.map((d) => (
                       <div
                         key={`doc-${d.id}`}
-                        className="rounded-xl border border-[#EFECE3] bg-[#FAF8F3] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                        className="rounded-xl border border-[#EEF0F5] bg-[#FBFBFC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div>
-                          <span className="font-mono text-[10px] uppercase text-[#0F766E] font-bold mr-2">
+                          <span className="font-mono text-[10px] uppercase text-[#0E7A55] font-bold mr-2">
                             DOCUMENT
                           </span>
                           <strong>{d.fileName}</strong> (v{d.version}, {d.extractionStatus}) uploaded
                           by {d.uploadedBy}
                         </div>
-                        <span className="font-mono text-[10px] text-[#6B7A74]">
+                        <span className="font-mono text-[10px] text-[#5E6680]">
                           {d.uploadedAt.slice(0, 19).replace('T', ' ')}
                         </span>
                       </div>
@@ -2733,16 +2733,16 @@ export function DealRoomV4Workspace({
                     {roomSubmissions.map((s) => (
                       <div
                         key={`sub-${s.id}`}
-                        className="rounded-xl border border-[#99D5CE] bg-[#EBF7F5]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                        className="rounded-xl border border-[#9CA8D2] bg-[#EBF7F5]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div>
-                          <span className="font-mono text-[10px] uppercase text-[#8E6923] font-bold mr-2">
+                          <span className="font-mono text-[10px] uppercase text-[#1E3FBF] font-bold mr-2">
                             FOUNDER PORTAL
                           </span>
                           {s.submittedByEmail} submitted{' '}
                           <strong>{s.filename || 'written response'}</strong>
                         </div>
-                        <span className="font-mono text-[10px] text-[#6B7A74]">
+                        <span className="font-mono text-[10px] text-[#5E6680]">
                           {s.submittedAt.slice(0, 19).replace('T', ' ')}
                         </span>
                       </div>
@@ -2750,15 +2750,15 @@ export function DealRoomV4Workspace({
                     {(selectedRoom.icWorkflow.auditLog ?? []).map((a) => (
                       <div
                         key={a.id}
-                        className="rounded-xl border border-[#EFECE3] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                        className="rounded-xl border border-[#EEF0F5] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div>
-                          <span className="font-mono text-[10px] uppercase text-[#0B251F] font-bold mr-2">
+                          <span className="font-mono text-[10px] uppercase text-[#0E1A36] font-bold mr-2">
                             IC AUDIT
                           </span>
                           <strong>{a.actorName}</strong>: {a.action} — {a.details}
                         </div>
-                        <span className="font-mono text-[10px] text-[#6B7A74]">
+                        <span className="font-mono text-[10px] text-[#5E6680]">
                           {a.timestamp.slice(0, 19).replace('T', ' ')}
                         </span>
                       </div>
@@ -2766,7 +2766,7 @@ export function DealRoomV4Workspace({
                     {selectedRoom.documents.length === 0 &&
                       roomSubmissions.length === 0 &&
                       (selectedRoom.icWorkflow.auditLog ?? []).length === 0 && (
-                        <p className="text-center text-[#6B7A74] py-4">
+                        <p className="text-center text-[#5E6680] py-4">
                           Deal Room provisioned on{' '}
                           {selectedRoom.createdAt.slice(0, 19).replace('T', ' ')} by{' '}
                           {selectedRoom.createdBy}. Upload documents or run diligence to populate
@@ -2783,14 +2783,14 @@ export function DealRoomV4Workspace({
         {/* Contextual Deal-Grounded AI Assistant Panel */}
         {assistantOpen && (
           <aside className="lg:col-span-4 dossier-sheet rounded-2xl p-4 space-y-3 sticky top-24">
-            <div className="flex items-center justify-between border-b border-[#EFECE3] pb-2.5">
+            <div className="flex items-center justify-between border-b border-[#EEF0F5] pb-2.5">
               <div className="flex items-center gap-2">
-                <Bot className="w-4 h-4 text-[#0F766E]" />
+                <Bot className="w-4 h-4 text-[#0E7A55]" />
                 <div>
-                  <div className="font-serif text-sm font-semibold text-[#0B251F]">
+                  <div className="font-serif text-sm font-semibold text-[#0E1A36]">
                     Deal-Grounded AI Assistant
                   </div>
-                  <div className="font-mono text-[10px] text-[#6B7A74]">
+                  <div className="font-mono text-[10px] text-[#5E6680]">
                     Scoped to {selectedRoom?.companyName || 'Workspace'} · /api/assistant
                   </div>
                 </div>
@@ -2798,7 +2798,7 @@ export function DealRoomV4Workspace({
               <button
                 type="button"
                 onClick={() => setAssistantOpen(false)}
-                className="p-1 text-[#6B7A74] hover:text-[#10211B]"
+                className="p-1 text-[#5E6680] hover:text-[#121A2E]"
                 aria-label="Close assistant"
               >
                 <X className="w-4 h-4" />
@@ -2816,7 +2816,7 @@ export function DealRoomV4Workspace({
                   type="button"
                   disabled={assistantBusy}
                   onClick={(e) => void handleAskAssistant(e, prompt)}
-                  className="rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-2.5 py-1 text-[10px] text-[#344E47] text-left"
+                  className="rounded-full border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-2.5 py-1 text-[10px] text-[#343A4E] text-left"
                 >
                   {prompt}
                 </button>
@@ -2825,7 +2825,7 @@ export function DealRoomV4Workspace({
 
             <div className="max-h-80 overflow-y-auto space-y-2.5 pr-1">
               {assistantTurns.length === 0 ? (
-                <p className="text-xs text-[#6B7A74] py-4 text-center">
+                <p className="text-xs text-[#5E6680] py-4 text-center">
                   Ask questions grounded strictly in uploaded Deal Room facts, contradictions, and
                   evidence citations.
                 </p>
@@ -2835,13 +2835,13 @@ export function DealRoomV4Workspace({
                     key={t.id}
                     className={`rounded-xl p-3 text-xs space-y-1.5 ${
                       t.role === 'user'
-                        ? 'bg-[#0B251F] text-[#FAF8F3] ml-6'
-                        : 'bg-[#FAF8F3] border border-[#DFD9CC] text-[#10211B] mr-4'
+                        ? 'bg-[#0E1A36] text-[#FBFBFC] ml-6'
+                        : 'bg-[#FBFBFC] border border-[#D9DCE5] text-[#121A2E] mr-4'
                     }`}
                   >
                     <p className="whitespace-pre-wrap leading-relaxed">{t.text}</p>
                     {t.citations && t.citations.length > 0 && (
-                      <div className="pt-1 border-t border-[#DFD9CC] font-mono text-[10px] text-[#8E6923] space-y-0.5">
+                      <div className="pt-1 border-t border-[#D9DCE5] font-mono text-[10px] text-[#1E3FBF] space-y-0.5">
                         {t.citations.slice(0, 4).map((c, idx) => (
                           <div key={idx} className="truncate">
                             • {c}
@@ -2860,17 +2860,17 @@ export function DealRoomV4Workspace({
                 value={assistantQuery}
                 onChange={(e) => setAssistantQuery(e.target.value)}
                 placeholder="Ask about this deal room…"
-                className="flex-1 rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs"
+                className="flex-1 rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
               />
               <button
                 type="submit"
                 disabled={assistantBusy || !assistantQuery.trim()}
-                className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-2 text-xs font-semibold disabled:opacity-50"
               >
                 {assistantBusy ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <Send className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 )}
               </button>
             </form>

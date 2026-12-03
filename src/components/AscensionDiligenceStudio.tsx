@@ -910,7 +910,7 @@ export function AscensionDiligenceStudio({
   };
 
   const inputCls =
-    'w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B] placeholder:text-[#8A9891] focus:border-[#B68D40] focus:outline-none';
+    'w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs text-[#121A2E] placeholder:text-[#8A8D98] focus:border-[#4A67E8] focus:outline-none';
 
   return (
     <div className="space-y-6 pb-20">
@@ -918,35 +918,35 @@ export function AscensionDiligenceStudio({
       <section className="forest-panel rounded-2xl p-5 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#B68D40]/45 bg-[#13382F] px-3 py-0.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3]">
-              <FlaskConical className="h-3 w-3 text-[#D4AF37]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#4A67E8]/45 bg-[#1C2A52] px-3 py-0.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#B8C4F5]">
+              <FlaskConical className="h-3 w-3 text-[#8EA2F7]" />
               Project Ascension · Institutional Deep Diligence Lab
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FAF8F3]">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FBFBFC]">
               Deep Diligence, Financial Sensitivity &amp; Virtual IC Studio
             </h1>
-            <p className="text-xs sm:text-sm text-[#B8CBC3] max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#B8BCCB] max-w-3xl">
               Multi-document contradiction reconciliation, deterministic formula-inspectable financial modeling,
               6-sector frameworks, AI-simulated 6-lens IC challenge (never auto-approves), editable Memo Studio, and ThesisRadar handoff sync.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <div className="rounded-xl bg-[#081D18] border border-[#245648] px-3 py-2">
-              <div className="text-[10px] uppercase text-[#8EA69E]">Active Focus Deal</div>
-              <div className="font-semibold text-[#FAF8F3]">{companyName}</div>
+            <div className="rounded-xl bg-[#0B0F1A] border border-[#263154] px-3 py-2">
+              <div className="text-[10px] uppercase text-[#8E94A6]">Active Focus Deal</div>
+              <div className="font-semibold text-[#FBFBFC]">{companyName}</div>
               <div className="text-[10px] text-[#5EEAD4]">{sector} · {stage}</div>
             </div>
-            <div className="rounded-xl bg-[#081D18] border border-[#245648] px-3 py-2">
-              <div className="text-[10px] uppercase text-[#8EA69E]">Disclosure Depth</div>
-              <div className="font-semibold text-[#E5D2A3] uppercase">{uxLayer}</div>
-              <div className="text-[10px] text-[#A6BCB4]">Switch in bottom dock</div>
+            <div className="rounded-xl bg-[#0B0F1A] border border-[#263154] px-3 py-2">
+              <div className="text-[10px] uppercase text-[#8E94A6]">Disclosure Depth</div>
+              <div className="font-semibold text-[#B8C4F5] uppercase">{uxLayer}</div>
+              <div className="text-[10px] text-[#A6ABBC]">Switch in bottom dock</div>
             </div>
           </div>
         </div>
 
         {/* Sub-Tab Bar */}
-        <div className="mt-5 flex flex-wrap gap-1.5 border-t border-[#1D473C] pt-4">
+        <div className="mt-5 flex flex-wrap gap-1.5 border-t border-[#1F2845] pt-4">
           {([
             { id: 'intake', label: '1. Multi-Doc Conflict Reconciler', icon: FileSpreadsheet },
             { id: 'financials', label: '2. Sector & Financial Sensitivity Lab', icon: Calculator },
@@ -963,8 +963,8 @@ export function AscensionDiligenceStudio({
                 onClick={() => setActiveTab(t.id)}
                 className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'bg-[#B68D40] text-[#0B251F] shadow-sm'
-                    : 'bg-[#13382F]/80 text-[#D3DED9] hover:bg-[#19473B] hover:text-white border border-[#245648]'
+                    ? 'bg-[#4A67E8] text-white shadow-sm'
+                    : 'bg-[#1C2A52]/80 text-[#D3D6DE] hover:bg-[#1E2642] hover:text-white border border-[#263154]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -983,10 +983,10 @@ export function AscensionDiligenceStudio({
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Multi-Document Deal Intake &amp; Version Conflict Reconciler
                 </h2>
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   Ingest pitch decks, audited P&amp;L CSVs, founder updates, transcripts &amp; reference notes. Detects numeric contradictions and persists linked EvidenceRecords.
                 </p>
               </div>
@@ -999,7 +999,7 @@ export function AscensionDiligenceStudio({
                     setDocs(KINETIX_CONFLICT_DOCS);
                     onNotify('Loaded Kinetix Deck (81% GM / $3.6M) vs P&L CSV (76% GM / $3.4M) conflict packet.', 'info');
                   }}
-                  className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-1.5 text-xs font-semibold text-[#0B251F] hover:border-[#B68D40]"
+                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-1.5 text-xs font-semibold text-[#0E1A36] hover:border-[#4A67E8]"
                 >
                   Load Deck vs CSV Conflict Preset
                 </button>
@@ -1017,7 +1017,7 @@ export function AscensionDiligenceStudio({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-white px-3 py-1.5 text-xs font-semibold text-[#10211B] hover:border-[#B68D40]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs font-semibold text-[#121A2E] hover:border-[#4A67E8]"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add Document
                 </button>
@@ -1026,7 +1026,7 @@ export function AscensionDiligenceStudio({
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Company Name</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Company Name</label>
                 <input
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -1034,7 +1034,7 @@ export function AscensionDiligenceStudio({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Sector Framework</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Sector Framework</label>
                 <select value={sector} onChange={(e) => setSector(e.target.value)} className={inputCls}>
                   {SECTOR_OPTIONS.map((s) => (
                     <option key={s.id} value={s.label}>
@@ -1044,11 +1044,11 @@ export function AscensionDiligenceStudio({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Stage</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Stage</label>
                 <input value={stage} onChange={(e) => setStage(e.target.value)} className={inputCls} />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Geography</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Geography</label>
                 <input value={geography} onChange={(e) => setGeography(e.target.value)} className={inputCls} />
               </div>
             </div>
@@ -1057,7 +1057,7 @@ export function AscensionDiligenceStudio({
               {docs.map((doc, idx) => (
                 <div
                   key={doc.id || idx}
-                  className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-2"
+                  className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <input
@@ -1067,13 +1067,13 @@ export function AscensionDiligenceStudio({
                           prev.map((d, i) => (i === idx ? { ...d, title: e.target.value } : d))
                         )
                       }
-                      className="flex-1 rounded border border-[#DFD9CC] bg-white px-2 py-1 text-xs font-semibold text-[#10211B]"
+                      className="flex-1 rounded border border-[#D9DCE5] bg-white px-2 py-1 text-xs font-semibold text-[#121A2E]"
                     />
                     {docs.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setDocs((prev) => prev.filter((_, i) => i !== idx))}
-                        className="p-1 text-[#6B7A74] hover:text-[#B91C1C]"
+                        className="p-1 text-[#5E6680] hover:text-[#B91C1C]"
                         aria-label="Remove document"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1090,7 +1090,7 @@ export function AscensionDiligenceStudio({
                           )
                         )
                       }
-                      className="rounded border border-[#DFD9CC] bg-white px-2 py-1 text-[11px]"
+                      className="rounded border border-[#D9DCE5] bg-white px-2 py-1 text-[11px]"
                     >
                       <option value="pitch_deck">Pitch Deck Text</option>
                       <option value="financial_csv">Financial P&amp;L CSV/TSV</option>
@@ -1109,7 +1109,7 @@ export function AscensionDiligenceStudio({
                           )
                         )
                       }
-                      className="rounded border border-[#DFD9CC] bg-white px-2 py-1 text-[11px]"
+                      className="rounded border border-[#D9DCE5] bg-white px-2 py-1 text-[11px]"
                     >
                       <option value="USD">USD ($)</option>
                       <option value="INR">INR (₹ / Cr)</option>
@@ -1126,23 +1126,23 @@ export function AscensionDiligenceStudio({
                       )
                     }
                     placeholder="Paste pitch deck slide text, P&L CSV lines, founder update, or transcript..."
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white p-2 font-mono text-[11px] text-[#10211B] focus:border-[#B68D40] focus:outline-none"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white p-2 font-mono text-[11px] text-[#121A2E] focus:border-[#4A67E8] focus:outline-none"
                   />
                 </div>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="text-[11px] font-mono text-[#6B7A74]">
+              <span className="text-[11px] font-mono text-[#5E6680]">
                 Currency normalized to USD · Missing disclosures explicitly held as Unknown · Persists to Org Evidence Ledger
               </span>
               <button
                 type="button"
                 disabled={ingestLoading}
                 onClick={() => void handleRunIntake()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold border border-[#B68D40]/60 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2.5 text-xs font-semibold border border-[#4A67E8]/60 disabled:opacity-50"
               >
-                <ShieldCheck className="h-4 w-4 text-[#D4AF37]" />
+                <ShieldCheck className="h-4 w-4 text-[#8EA2F7]" />
                 {ingestLoading ? 'Reconciling Documents...' : 'Reconcile Documents & Persist to Evidence Ledger'}
               </button>
             </div>
@@ -1153,43 +1153,43 @@ export function AscensionDiligenceStudio({
               {/* Readiness Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="dossier-sheet rounded-xl p-4">
-                  <div className="text-[10px] font-mono uppercase text-[#6B7A74]">Audit Readiness</div>
+                  <div className="text-[10px] font-mono uppercase text-[#5E6680]">Audit Readiness</div>
                   <div
                     className={`mt-1 text-base font-bold font-mono ${
                       reconciliation.confidenceSummary.auditReadiness === 'CONFLICT_BLOCKED'
                         ? 'text-[#B91C1C]'
                         : reconciliation.confidenceSummary.auditReadiness === 'DISCLOSURE_GAPS'
                           ? 'text-[#B45309]'
-                          : 'text-[#0F766E]'
+                          : 'text-[#0E7A55]'
                     }`}
                   >
                     {reconciliation.confidenceSummary.auditReadiness.replace(/_/g, ' ')}
                   </div>
                 </div>
                 <div className="dossier-sheet rounded-xl p-4">
-                  <div className="text-[10px] font-mono uppercase text-[#6B7A74]">Conflicts Detected</div>
+                  <div className="text-[10px] font-mono uppercase text-[#5E6680]">Conflicts Detected</div>
                   <div className="mt-1 text-xl font-bold font-mono text-[#B91C1C] tabular-nums">
                     {reconciliation.conflicts.length}
                   </div>
                 </div>
                 <div className="dossier-sheet rounded-xl p-4">
-                  <div className="text-[10px] font-mono uppercase text-[#6B7A74]">Core Disclosures</div>
-                  <div className="mt-1 text-xl font-bold font-mono text-[#10211B] tabular-nums">
+                  <div className="text-[10px] font-mono uppercase text-[#5E6680]">Core Disclosures</div>
+                  <div className="mt-1 text-xl font-bold font-mono text-[#121A2E] tabular-nums">
                     {reconciliation.confidenceSummary.disclosedCoreMetrics}/
                     {reconciliation.confidenceSummary.totalCoreMetrics}
                   </div>
                 </div>
                 <div className="dossier-sheet rounded-xl p-4 flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-mono uppercase text-[#6B7A74]">Evidence Persisted</div>
-                    <div className="mt-1 text-xl font-bold font-mono text-[#0F766E] tabular-nums">
+                    <div className="text-[10px] font-mono uppercase text-[#5E6680]">Evidence Persisted</div>
+                    <div className="mt-1 text-xl font-bold font-mono text-[#0E7A55] tabular-nums">
                       {persistedEvidenceCount}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleCarryToFinancialLab}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#B68D40] text-[#0B251F] px-2.5 py-1.5 text-[11px] font-bold"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#4A67E8] text-white px-2.5 py-1.5 text-[11px] font-bold"
                   >
                     To Lab <ArrowRight className="h-3 w-3" />
                   </button>
@@ -1207,7 +1207,7 @@ export function AscensionDiligenceStudio({
                     <button
                       type="button"
                       onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0E1A36] hover:text-[#B8C4F5] hover:border-[#4A67E8] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
                     >
                       <FileCheck2 className="h-3 w-3" />
                       Inspect Provenance
@@ -1228,36 +1228,36 @@ export function AscensionDiligenceStudio({
                       return (
                         <div key={c.id} className="rounded-xl border border-[#FCA5A5] bg-white p-4 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#10211B]">{c.metricLabel}</span>
+                            <span className="text-xs font-bold text-[#121A2E]">{c.metricLabel}</span>
                             <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#B91C1C]">
                               {c.severity} · Δ {c.deltaAbs} ({c.deltaPct}%)
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-[11px]">
-                            <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5 space-y-1">
-                              <div className="font-mono text-[10px] text-[#6B7A74] truncate">{c.docA.title}</div>
-                              <div className="text-sm font-bold font-mono text-[#10211B] tabular-nums">{c.docA.formatted}</div>
+                            <div className="rounded-lg bg-[#FBFBFC] border border-[#D9DCE5] p-2.5 space-y-1">
+                              <div className="font-mono text-[10px] text-[#5E6680] truncate">{c.docA.title}</div>
+                              <div className="text-sm font-bold font-mono text-[#121A2E] tabular-nums">{c.docA.formatted}</div>
                               <div className="flex items-center justify-between gap-1">
-                                <span className="text-[10px] text-[#8E6923] font-mono truncate">{c.docA.provenance.replace(/_/g, ' ')}</span>
+                                <span className="text-[10px] text-[#1E3FBF] font-mono truncate">{c.docA.provenance.replace(/_/g, ' ')}</span>
                                 <button
                                   type="button"
                                   onClick={() => openEvidenceInspector(evA.query)}
-                                  className="shrink-0 rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
+                                  className="shrink-0 rounded bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
                                   title="Inspect claim provenance in Evidence Drawer"
                                 >
                                   {evA.evId ? `[${evA.evId}]` : 'Inspect'}
                                 </button>
                               </div>
                             </div>
-                            <div className="rounded-lg bg-[#EBF7F5] border border-[#99D5CE] p-2.5 space-y-1">
-                              <div className="font-mono text-[10px] text-[#0F766E] truncate">{c.docB.title}</div>
-                              <div className="text-sm font-bold font-mono text-[#0B251F] tabular-nums">{c.docB.formatted}</div>
+                            <div className="rounded-lg bg-[#EBF7F5] border border-[#9CA8D2] p-2.5 space-y-1">
+                              <div className="font-mono text-[10px] text-[#0E7A55] truncate">{c.docB.title}</div>
+                              <div className="text-sm font-bold font-mono text-[#0E1A36] tabular-nums">{c.docB.formatted}</div>
                               <div className="flex items-center justify-between gap-1">
-                                <span className="text-[10px] text-[#0F766E] font-mono truncate">{c.docB.provenance.replace(/_/g, ' ')}</span>
+                                <span className="text-[10px] text-[#0E7A55] font-mono truncate">{c.docB.provenance.replace(/_/g, ' ')}</span>
                                 <button
                                   type="button"
                                   onClick={() => openEvidenceInspector(evB.query)}
-                                  className="shrink-0 rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
+                                  className="shrink-0 rounded bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors"
                                   title="Inspect verified truth source in Evidence Drawer"
                                 >
                                   {evB.evId ? `[${evB.evId}]` : 'Inspect'}
@@ -1265,15 +1265,15 @@ export function AscensionDiligenceStudio({
                               </div>
                             </div>
                           </div>
-                          <p className="text-xs text-[#475852] leading-snug">{c.explanation}</p>
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#0B251F] bg-[#FBF6EA] border border-[#E5D2A3] rounded px-2.5 py-1.5">
+                          <p className="text-xs text-[#3F4863] leading-snug">{c.explanation}</p>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#0E1A36] bg-[#EEF1FD] border border-[#B8C4F5] rounded px-2.5 py-1.5">
                             <span>
                               Truth Anchor: <strong>{c.recommendedTruthSource}</strong>
                             </span>
                             <button
                               type="button"
                               onClick={() => openEvidenceInspector(evB.query)}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 text-[9.5px] font-semibold transition-colors"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-2 py-0.5 text-[9.5px] font-semibold transition-colors"
                             >
                               <FileCheck2 className="h-2.5 w-2.5" />
                               Inspect Provenance
@@ -1289,13 +1289,13 @@ export function AscensionDiligenceStudio({
               {/* Normalized Metrics & Missing Disclosures */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="dossier-sheet rounded-2xl p-5 lg:col-span-2">
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B] mb-3">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E] mb-3">
                     Normalized Metric Ledger (USD · Zero Fabricated Defaults)
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-[#DFD9CC] text-left font-mono text-[10px] uppercase text-[#6B7A74]">
+                        <tr className="border-b border-[#D9DCE5] text-left font-mono text-[10px] uppercase text-[#5E6680]">
                           <th className="py-2 pr-3">Metric</th>
                           <th className="py-2 pr-3">Normalized Value</th>
                           <th className="py-2 pr-3">Provenance</th>
@@ -1310,8 +1310,8 @@ export function AscensionDiligenceStudio({
                             m.provenance === 'independently_calculated' ? 'verified_fact' : 'founder_provided'
                           );
                           return (
-                            <tr key={m.key} className="border-b border-[#EFECE3]">
-                              <td className="py-2 pr-3 font-medium text-[#10211B]">{m.label}</td>
+                            <tr key={m.key} className="border-b border-[#EEF0F5]">
+                              <td className="py-2 pr-3 font-medium text-[#121A2E]">{m.label}</td>
                               <td className="py-2 pr-3 font-mono font-bold tabular-nums">
                                 {m.formatted}
                                 {m.hasConflict && (
@@ -1324,22 +1324,22 @@ export function AscensionDiligenceStudio({
                                 <span
                                   className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
                                     m.provenance === 'independently_calculated'
-                                      ? 'bg-[#EBF7F5] text-[#0F766E]'
+                                      ? 'bg-[#EBF7F5] text-[#0E7A55]'
                                       : m.provenance === 'company_reported'
-                                        ? 'bg-[#FBF6EA] text-[#8E6923]'
+                                        ? 'bg-[#EEF1FD] text-[#1E3FBF]'
                                         : 'bg-[#F3F4F6] text-[#6B7280]'
                                   }`}
                                 >
                                   {m.provenance.replace(/_/g, ' ')}
                                 </span>
                               </td>
-                              <td className="py-2 font-mono text-[11px] text-[#52655E]">
+                              <td className="py-2 font-mono text-[11px] text-[#4D5670]">
                                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                                   <span>{m.truthSourceDocTitle || 'Undisclosed'}</span>
                                   <button
                                     type="button"
                                     onClick={() => openEvidenceInspector(evRef.query)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#8E6923] transition-colors"
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#4A67E8]/50 bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#1E3FBF] transition-colors"
                                   >
                                     {evRef.evId ? `[${evRef.evId}]` : 'Inspect Provenance'}
                                   </button>
@@ -1354,20 +1354,20 @@ export function AscensionDiligenceStudio({
                 </div>
 
                 <div className="dossier-sheet rounded-2xl p-5 space-y-3">
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                     Missing Disclosures ({reconciliation.missingDisclosures.length})
                   </h3>
                   <div className="space-y-2">
                     {reconciliation.missingDisclosures.map((md) => (
                       <div
                         key={md.metricKey}
-                        className="rounded-xl border border-[#E5D2A3] bg-[#FBF6EA] p-3 text-xs space-y-1"
+                        className="rounded-xl border border-[#B8C4F5] bg-[#EEF1FD] p-3 text-xs space-y-1"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-[#10211B]">{md.label}</span>
-                          <span className="font-mono text-[9px] uppercase text-[#8E6923]">{md.severity}</span>
+                          <span className="font-semibold text-[#121A2E]">{md.label}</span>
+                          <span className="font-mono text-[9px] uppercase text-[#1E3FBF]">{md.severity}</span>
                         </div>
-                        <p className="text-[11px] text-[#52655E]">{md.promptToFounder}</p>
+                        <p className="text-[11px] text-[#4D5670]">{md.promptToFounder}</p>
                       </div>
                     ))}
                   </div>
@@ -1387,10 +1387,10 @@ export function AscensionDiligenceStudio({
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Sector-Specific Diligence Framework &amp; Deterministic Financial Lab
                 </h2>
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   Clear any input to verify strict <code className="font-mono">Unknown</code> honesty. Click any metric card to inspect its exact deterministic formula.
                 </p>
               </div>
@@ -1398,9 +1398,9 @@ export function AscensionDiligenceStudio({
                 type="button"
                 onClick={() => void runFinancialModel(true)}
                 disabled={finLoading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B251F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold border border-[#B68D40]/60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold border border-[#4A67E8]/60"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#8EA2F7]" />
                 {finLoading ? 'Computing...' : 'Save Model Snapshot to Org'}
               </button>
             </div>
@@ -1413,8 +1413,8 @@ export function AscensionDiligenceStudio({
                   onClick={() => setSector(opt.label)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold border transition ${
                     sector === opt.label
-                      ? 'bg-[#0B251F] text-[#FAF8F3] border-[#B68D40]'
-                      : 'bg-[#FAF8F3] text-[#475852] border-[#DFD9CC] hover:border-[#B68D40]'
+                      ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#4A67E8]'
+                      : 'bg-[#FBFBFC] text-[#3F4863] border-[#D9DCE5] hover:border-[#4A67E8]'
                   }`}
                 >
                   {opt.label}
@@ -1451,7 +1451,7 @@ export function AscensionDiligenceStudio({
                 ['seriesBPreM', 'Series B Pre ($M)'],
               ] as const).map(([key, label]) => (
                 <div key={key}>
-                  <label className="block text-[10px] font-mono text-[#6B7A74] truncate mb-0.5">
+                  <label className="block text-[10px] font-mono text-[#5E6680] truncate mb-0.5">
                     {label}
                   </label>
                   <input
@@ -1459,7 +1459,7 @@ export function AscensionDiligenceStudio({
                     value={finInputs[key]}
                     onChange={(e) => setFinInputs((prev) => ({ ...prev, [key]: e.target.value }))}
                     placeholder="Unknown"
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs text-[#10211B] focus:bg-white focus:border-[#B68D40] focus:outline-none"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs text-[#121A2E] focus:bg-white focus:border-[#4A67E8] focus:outline-none"
                   />
                 </div>
               ))}
@@ -1479,7 +1479,7 @@ export function AscensionDiligenceStudio({
                     <button
                       type="button"
                       onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white hover:bg-[#0E1A36] hover:text-[#B8C4F5] hover:border-[#4A67E8] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#991B1B] transition-colors"
                     >
                       <FileCheck2 className="h-3 w-3" />
                       Inspect Provenance
@@ -1508,7 +1508,7 @@ export function AscensionDiligenceStudio({
                               <button
                                 type="button"
                                 onClick={() => openEvidenceInspector(reportedRef.query)}
-                                className="rounded-full border border-[#E5D2A3] bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#8E6923] transition-colors"
+                                className="rounded-full border border-[#B8C4F5] bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#1E3FBF] transition-colors"
                                 title="Inspect company-reported claim in Evidence Drawer"
                               >
                                 [{reportedRef.evId}]
@@ -1518,7 +1518,7 @@ export function AscensionDiligenceStudio({
                               <button
                                 type="button"
                                 onClick={() => openEvidenceInspector(verifiedRef.query)}
-                                className="rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-bold transition-colors"
+                                className="rounded-full bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-bold transition-colors"
                                 title="Inspect verified P&L record in Evidence Drawer"
                               >
                                 [{verifiedRef.evId}]
@@ -1527,7 +1527,7 @@ export function AscensionDiligenceStudio({
                             <button
                               type="button"
                               onClick={() => openEvidenceInspector(verifiedRef.query)}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#0B251F] hover:text-[#E5D2A3] hover:border-[#B68D40] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#991B1B] transition-colors"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#0E1A36] hover:text-[#B8C4F5] hover:border-[#4A67E8] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#991B1B] transition-colors"
                             >
                               <FileCheck2 className="h-2.5 w-2.5" />
                               Inspect Provenance
@@ -1569,15 +1569,15 @@ export function AscensionDiligenceStudio({
                       }}
                       className={`text-left rounded-xl border p-3.5 transition cursor-pointer flex flex-col justify-between gap-2 ${
                         selected
-                          ? 'bg-[#0B251F] text-[#FAF8F3] border-[#B68D40]'
-                          : 'dossier-sheet hover:border-[#B68D40]'
+                          ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#4A67E8]'
+                          : 'dossier-sheet hover:border-[#4A67E8]'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-1">
                           <span
                             className={`text-[10px] font-mono uppercase truncate ${
-                              selected ? 'text-[#A6BCB4]' : 'text-[#6B7A74]'
+                              selected ? 'text-[#A6ABBC]' : 'text-[#5E6680]'
                             }`}
                           >
                             {m.label}
@@ -1590,11 +1590,11 @@ export function AscensionDiligenceStudio({
                           className={`inline-block rounded-full px-2 py-0.5 font-mono text-[9px] uppercase ${
                             m.provenance === 'independently_calculated'
                               ? selected
-                                ? 'bg-[#0F766E] text-white'
-                                : 'bg-[#EBF7F5] text-[#0F766E]'
+                                ? 'bg-[#0E7A55] text-white'
+                                : 'bg-[#EBF7F5] text-[#0E7A55]'
                               : m.provenance === 'company_reported'
-                                ? 'bg-[#FBF6EA] text-[#8E6923]'
-                                : 'bg-[#EFECE3] text-[#6B7A74]'
+                                ? 'bg-[#EEF1FD] text-[#1E3FBF]'
+                                : 'bg-[#EEF0F5] text-[#5E6680]'
                           }`}
                         >
                           {m.provenance === 'independently_calculated'
@@ -1611,8 +1611,8 @@ export function AscensionDiligenceStudio({
                           }}
                           className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-semibold transition-colors ${
                             selected
-                              ? 'border-[#B68D40] bg-[#13382F] text-[#E5D2A3] hover:bg-[#B68D40] hover:text-[#0B251F]'
-                              : 'border-[#DFD9CC] bg-[#FAF8F3] text-[#0B251F] hover:border-[#B68D40] hover:bg-[#0B251F] hover:text-[#E5D2A3]'
+                              ? 'border-[#4A67E8] bg-[#1C2A52] text-[#B8C4F5] hover:bg-[#4A67E8] hover:text-white'
+                              : 'border-[#D9DCE5] bg-[#FBFBFC] text-white hover:border-[#4A67E8] hover:bg-[#0E1A36] hover:text-[#B8C4F5]'
                           }`}
                           title="Inspect supporting evidence in Provenance Drawer"
                         >
@@ -1639,32 +1639,32 @@ export function AscensionDiligenceStudio({
                   inspectedMetric.provenance === 'company_reported' ? 'founder_provided' : 'verified_fact'
                 );
                 return (
-                  <div className="rounded-xl border border-[#E5D2A3] bg-[#FBF6EA] p-4 flex flex-wrap items-start justify-between gap-3">
+                  <div className="rounded-xl border border-[#B8C4F5] bg-[#EEF1FD] p-4 flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#0B251F]">
-                        <Info className="h-4 w-4 text-[#8E6923]" />
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#0E1A36]">
+                        <Info className="h-4 w-4 text-[#1E3FBF]" />
                         <span>
                           Formula Inspector: {inspectedMetric.label} ({inspectedMetric.formatted})
                         </span>
                         <button
                           type="button"
                           onClick={() => openEvidenceInspector(inspectedEvRef.query)}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-2.5 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
                         >
                           <FileCheck2 className="h-2.5 w-2.5" />
                           {inspectedEvRef.evId ? `[${inspectedEvRef.evId}] · Inspect Provenance` : 'Inspect Provenance'}
                         </button>
                       </div>
-                      <div className="font-mono text-xs text-[#10211B]">
+                      <div className="font-mono text-xs text-[#121A2E]">
                         {inspectedMetric.formula}
                       </div>
                       {inspectedMetric.note && (
-                        <div className="text-xs text-[#52655E]">
+                        <div className="text-xs text-[#4D5670]">
                           {inspectedMetric.note}
                         </div>
                       )}
                     </div>
-                    <div className="font-mono text-[11px] text-[#52655E] bg-white rounded-lg border border-[#DFD9CC] px-3 py-2">
+                    <div className="font-mono text-[11px] text-[#4D5670] bg-white rounded-lg border border-[#D9DCE5] px-3 py-2">
                       Inputs: {JSON.stringify(inspectedMetric.inputsUsed)}
                     </div>
                   </div>
@@ -1690,15 +1690,15 @@ export function AscensionDiligenceStudio({
                 <div className="dossier-sheet rounded-2xl p-5 lg:col-span-2 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                      <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                         5×5 Sensitivity Matrix (Exit Multiple × ARR Growth → Net MOIC &amp; Net IRR)
                       </h3>
-                      <p className="text-[11px] font-mono text-[#6B7A74]">
+                      <p className="text-[11px] font-mono text-[#5E6680]">
                         {finModel.sensitivityMatrix.horizonYears}-yr horizon · {finModel.sensitivityMatrix.feeDragPct}% fee drag · {finModel.sensitivityMatrix.carryPct}% carry
                       </p>
                     </div>
                     {finModel.capTable.valid && (
-                      <span className="rounded-lg bg-[#EBF7F5] border border-[#99D5CE] px-2.5 py-1 font-mono text-[11px] text-[#0F766E]">
+                      <span className="rounded-lg bg-[#EBF7F5] border border-[#9CA8D2] px-2.5 py-1 font-mono text-[11px] text-[#0E7A55]">
                         Exit Own: {finModel.capTable.finalOwnershipPct}% · Invested: ${finModel.capTable.totalFundInvestedM}M
                       </span>
                     )}
@@ -1709,13 +1709,13 @@ export function AscensionDiligenceStudio({
                       <table className="w-full text-xs font-mono border-collapse">
                         <thead>
                           <tr>
-                            <th className="p-2 text-left text-[10px] uppercase text-[#6B7A74] border-b border-[#DFD9CC]">
+                            <th className="p-2 text-left text-[10px] uppercase text-[#5E6680] border-b border-[#D9DCE5]">
                               Multiple \ CAGR
                             </th>
                             {finModel.sensitivityMatrix.arrGrowthRatesPct.map((g) => (
                               <th
                                 key={g}
-                                className="p-2 text-center text-[11px] font-bold text-[#10211B] border-b border-[#DFD9CC]"
+                                className="p-2 text-center text-[11px] font-bold text-[#121A2E] border-b border-[#D9DCE5]"
                               >
                                 {g}% / yr
                               </th>
@@ -1727,23 +1727,23 @@ export function AscensionDiligenceStudio({
                             const mult = finModel.sensitivityMatrix.exitMultiples[rIdx];
                             return (
                               <tr key={mult}>
-                                <td className="p-2 font-bold text-[#0B251F] border-b border-[#EFECE3]">
+                                <td className="p-2 font-bold text-[#0E1A36] border-b border-[#EEF0F5]">
                                   {mult}x ARR
                                 </td>
                                 {row.map((cell) => {
                                   const moic = cell.netMoic ?? 0;
                                   const tone =
                                     moic >= 8
-                                      ? 'bg-[#0B251F] text-[#FAF8F3]'
+                                      ? 'bg-[#0E1A36] text-[#FBFBFC]'
                                       : moic >= 4.5
-                                        ? 'bg-[#0F766E] text-white'
+                                        ? 'bg-[#0E7A55] text-white'
                                         : moic >= 2.5
-                                          ? 'bg-[#EBF7F5] text-[#0B251F]'
+                                          ? 'bg-[#EBF7F5] text-[#0E1A36]'
                                           : moic >= 1.2
-                                            ? 'bg-[#FBF6EA] text-[#8E6923]'
+                                            ? 'bg-[#EEF1FD] text-[#1E3FBF]'
                                             : 'bg-[#FEF2F2] text-[#991B1B]';
                                   return (
-                                    <td key={`${mult}-${cell.arrCagrPct}`} className="p-1 border-b border-[#EFECE3]">
+                                    <td key={`${mult}-${cell.arrCagrPct}`} className="p-1 border-b border-[#EEF0F5]">
                                       <div className={`rounded-lg px-2 py-2 text-center ${tone}`}>
                                         <div className="font-bold tabular-nums">{cell.netMoic}x Net</div>
                                         <div className="text-[10px] opacity-85 tabular-nums">
@@ -1760,7 +1760,7 @@ export function AscensionDiligenceStudio({
                       </table>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-[#FAF8F3] border border-[#DFD9CC] p-4 text-xs text-[#52655E]">
+                    <div className="rounded-xl bg-[#FBFBFC] border border-[#D9DCE5] p-4 text-xs text-[#4D5670]">
                       Matrix unavailable — missing required inputs:{' '}
                       <strong>{finModel.sensitivityMatrix.missingInputs.join(', ')}</strong>.
                     </div>
@@ -1770,7 +1770,7 @@ export function AscensionDiligenceStudio({
                 {/* Bottom-Up vs Top-Down Market Sizing Comparator */}
                 <div className="dossier-sheet rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                    <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                       Bottom-Up vs Top-Down TAM
                     </h3>
                     <span
@@ -1778,40 +1778,40 @@ export function AscensionDiligenceStudio({
                         finModel.marketSizing.verdict === 'UNSUPPORTED_TOP_DOWN_TAM'
                           ? 'bg-[#FEF2F2] text-[#B91C1C]'
                           : finModel.marketSizing.verdict === 'CREDIBLE'
-                            ? 'bg-[#EBF7F5] text-[#0F766E]'
-                            : 'bg-[#FBF6EA] text-[#8E6923]'
+                            ? 'bg-[#EBF7F5] text-[#0E7A55]'
+                            : 'bg-[#EEF1FD] text-[#1E3FBF]'
                       }`}
                     >
                       {finModel.marketSizing.verdict.replace(/_/g, ' ')}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-                    <div className="rounded-xl bg-[#FAF8F3] border border-[#DFD9CC] p-3">
-                      <div className="text-[10px] text-[#6B7A74] uppercase">Top-Down Claim</div>
-                      <div className="text-base font-bold text-[#10211B] mt-0.5">
+                    <div className="rounded-xl bg-[#FBFBFC] border border-[#D9DCE5] p-3">
+                      <div className="text-[10px] text-[#5E6680] uppercase">Top-Down Claim</div>
+                      <div className="text-base font-bold text-[#121A2E] mt-0.5">
                         {finModel.marketSizing.claimedTopDownTamB !== null
                           ? `$${finModel.marketSizing.claimedTopDownTamB}B`
                           : 'Unknown'}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-[#EBF7F5] border border-[#99D5CE] p-3">
-                      <div className="text-[10px] text-[#0F766E] uppercase">Bottom-Up TAM</div>
-                      <div className="text-base font-bold text-[#0B251F] mt-0.5">
+                    <div className="rounded-xl bg-[#EBF7F5] border border-[#9CA8D2] p-3">
+                      <div className="text-[10px] text-[#0E7A55] uppercase">Bottom-Up TAM</div>
+                      <div className="text-base font-bold text-[#0E1A36] mt-0.5">
                         {finModel.marketSizing.bottomUpTamM !== null
                           ? `$${finModel.marketSizing.bottomUpTamM}M`
                           : 'Unknown'}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-white border border-[#DFD9CC] p-3">
-                      <div className="text-[10px] text-[#6B7A74] uppercase">Bottom-Up SAM</div>
-                      <div className="text-sm font-bold text-[#10211B]">
+                    <div className="rounded-xl bg-white border border-[#D9DCE5] p-3">
+                      <div className="text-[10px] text-[#5E6680] uppercase">Bottom-Up SAM</div>
+                      <div className="text-sm font-bold text-[#121A2E]">
                         {finModel.marketSizing.bottomUpSamM !== null
                           ? `$${finModel.marketSizing.bottomUpSamM}M`
                           : 'Unknown'}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-white border border-[#DFD9CC] p-3">
-                      <div className="text-[10px] text-[#6B7A74] uppercase">Inflation Ratio</div>
+                    <div className="rounded-xl bg-white border border-[#D9DCE5] p-3">
+                      <div className="text-[10px] text-[#5E6680] uppercase">Inflation Ratio</div>
                       <div className="text-sm font-bold text-[#B91C1C]">
                         {finModel.marketSizing.inflationRatio !== null
                           ? `${finModel.marketSizing.inflationRatio}x`
@@ -1819,7 +1819,7 @@ export function AscensionDiligenceStudio({
                       </div>
                     </div>
                   </div>
-                  <p className="text-xs text-[#475852] leading-relaxed">
+                  <p className="text-xs text-[#3F4863] leading-relaxed">
                     {finModel.marketSizing.explanation}
                   </p>
                 </div>
@@ -1828,14 +1828,14 @@ export function AscensionDiligenceStudio({
               {/* Multi-Round Cap Table Dilution + Sector KPI Scorecard */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="dossier-sheet rounded-2xl p-5 space-y-3">
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                     Multi-Round Cap Table Dilution &amp; Exit Scenarios
                   </h3>
                   {finModel.capTable.valid && (
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs font-mono">
                         <thead>
-                          <tr className="border-b border-[#DFD9CC] text-[10px] uppercase text-[#6B7A74] text-left">
+                          <tr className="border-b border-[#D9DCE5] text-[10px] uppercase text-[#5E6680] text-left">
                             <th className="py-1.5">Round</th>
                             <th className="py-1.5">Post-Money</th>
                             <th className="py-1.5">Fund Check</th>
@@ -1844,11 +1844,11 @@ export function AscensionDiligenceStudio({
                         </thead>
                         <tbody>
                           {finModel.capTable.rounds.map((r) => (
-                            <tr key={r.roundName} className="border-b border-[#EFECE3]">
-                              <td className="py-2 font-semibold text-[#10211B]">{r.roundName}</td>
+                            <tr key={r.roundName} className="border-b border-[#EEF0F5]">
+                              <td className="py-2 font-semibold text-[#121A2E]">{r.roundName}</td>
                               <td className="py-2">${r.postMoneyM}M</td>
                               <td className="py-2">${r.fundCheckThisRoundM}M</td>
-                              <td className="py-2 font-bold text-[#0F766E]">{r.ownershipAfterPct}%</td>
+                              <td className="py-2 font-bold text-[#0E7A55]">{r.ownershipAfterPct}%</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1857,12 +1857,12 @@ export function AscensionDiligenceStudio({
                   )}
                   <div className="grid grid-cols-3 gap-2 pt-1">
                     {finModel.scenarios.map((s) => (
-                      <div key={s.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3">
-                        <div className="text-[10px] font-mono uppercase text-[#8E6923]">{s.label}</div>
-                        <div className="text-base font-bold font-mono text-[#10211B] mt-0.5">
+                      <div key={s.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#1E3FBF]">{s.label}</div>
+                        <div className="text-base font-bold font-mono text-[#121A2E] mt-0.5">
                           {s.netMoic !== null ? `${s.netMoic}x Net` : 'Unknown'}
                         </div>
-                        <div className="text-[10px] font-mono text-[#52655E]">
+                        <div className="text-[10px] font-mono text-[#4D5670]">
                           EV {s.exitValuationM !== null ? `$${s.exitValuationM}M` : '—'} · {s.netIrrPct ?? '—'}% IRR
                         </div>
                       </div>
@@ -1874,12 +1874,12 @@ export function AscensionDiligenceStudio({
                   <div className="dossier-sheet rounded-2xl p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                        <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                           {finSectorAudit.frameworkName} Scorecard
                         </h3>
-                        <p className="text-[11px] text-[#6B7A74]">{finSectorAudit.valuationBasis}</p>
+                        <p className="text-[11px] text-[#5E6680]">{finSectorAudit.valuationBasis}</p>
                       </div>
-                      <span className="rounded-full bg-[#FAF8F3] border border-[#DFD9CC] px-2.5 py-1 font-mono text-[10px]">
+                      <span className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-1 font-mono text-[10px]">
                         Coverage: {finSectorAudit.coveragePct}%
                       </span>
                     </div>
@@ -1888,20 +1888,20 @@ export function AscensionDiligenceStudio({
                       {finSectorAudit.kpiEvaluations.map((k) => (
                         <div
                           key={k.key}
-                          className="flex items-center justify-between rounded-lg border border-[#EFECE3] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-lg border border-[#EEF0F5] px-3 py-2 text-xs"
                         >
-                          <span className="font-medium text-[#10211B]">{k.label}</span>
+                          <span className="font-medium text-[#121A2E]">{k.label}</span>
                           <div className="flex items-center gap-2 font-mono">
                             <span className="font-bold">{k.formattedValue}</span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[9px] uppercase ${
                                 k.rating === 'top_quartile'
-                                  ? 'bg-[#EBF7F5] text-[#0F766E]'
+                                  ? 'bg-[#EBF7F5] text-[#0E7A55]'
                                   : k.rating === 'red_flag'
                                     ? 'bg-[#FEF2F2] text-[#B91C1C]'
                                     : k.rating === 'unknown'
                                       ? 'bg-[#F3F4F6] text-[#6B7280]'
-                                      : 'bg-[#FBF6EA] text-[#8E6923]'
+                                      : 'bg-[#EEF1FD] text-[#1E3FBF]'
                               }`}
                             >
                               {k.rating.replace(/_/g, ' ')}
@@ -1912,10 +1912,10 @@ export function AscensionDiligenceStudio({
                     </div>
 
                     <div className="pt-1">
-                      <div className="text-[10px] font-mono uppercase text-[#8E6923] font-semibold mb-1.5">
+                      <div className="text-[10px] font-mono uppercase text-[#1E3FBF] font-semibold mb-1.5">
                         Dynamic Sector Founder Diligence Questions
                       </div>
-                      <ul className="space-y-1 text-xs text-[#475852] list-disc pl-4">
+                      <ul className="space-y-1 text-xs text-[#3F4863] list-disc pl-4">
                         {finSectorAudit.founderDiligenceQuestions.slice(0, 4).map((q, i) => (
                           <li key={i}>{q}</li>
                         ))}
@@ -1938,10 +1938,10 @@ export function AscensionDiligenceStudio({
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Falsifiable Investment Hypothesis Ledger
                 </h2>
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   Persisted per tenant organisation and mirrored to Org Memory. Explicitly tracks untested, validated, weakened, and falsified theses.
                 </p>
               </div>
@@ -1949,12 +1949,12 @@ export function AscensionDiligenceStudio({
                 type="button"
                 disabled={icLoading}
                 onClick={() => void handleGenerateVirtualIc({ silent: false })}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold border border-[#B68D40]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2.5 text-xs font-semibold border border-[#4A67E8]"
               >
                 {icLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#8EA2F7]" />
                 ) : (
-                  <Sparkles className="h-4 w-4 text-[#D4AF37]" />
+                  <Sparkles className="h-4 w-4 text-[#8EA2F7]" />
                 )}
                 {icLoading
                   ? 'Simulating 6-Lens IC...'
@@ -1966,35 +1966,35 @@ export function AscensionDiligenceStudio({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {hypotheses.map((h) => (
-                <div key={h.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4 space-y-2">
+                <div key={h.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase text-[#8E6923] font-bold">
+                    <span className="font-mono text-[10px] uppercase text-[#1E3FBF] font-bold">
                       {h.companyName} · {h.category}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {h.varianceClassification && (
-                        <span className="rounded bg-white border border-[#DFD9CC] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#475852]">
+                        <span className="rounded bg-white border border-[#D9DCE5] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#3F4863]">
                           {h.varianceClassification.replace(/_/g, ' ')}
                         </span>
                       )}
                       <span
                         className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                           h.status === 'validated'
-                            ? 'bg-[#EBF7F5] text-[#0F766E]'
+                            ? 'bg-[#EBF7F5] text-[#0E7A55]'
                             : h.status === 'falsified'
                               ? 'bg-[#FEF2F2] text-[#B91C1C]'
                               : h.status === 'weakened'
-                                ? 'bg-[#FBF6EA] text-[#8E6923]'
-                                : 'bg-white text-[#52655E] border border-[#DFD9CC]'
+                                ? 'bg-[#EEF1FD] text-[#1E3FBF]'
+                                : 'bg-white text-[#4D5670] border border-[#D9DCE5]'
                         }`}
                       >
                         {h.status}
                       </span>
                     </div>
                   </div>
-                  <div className="text-sm font-semibold text-[#10211B]">{h.title}</div>
-                  <p className="text-xs text-[#475852]">{h.statement}</p>
-                  <div className="text-[11px] text-[#6B7A74]">
+                  <div className="text-sm font-semibold text-[#121A2E]">{h.title}</div>
+                  <p className="text-xs text-[#3F4863]">{h.statement}</p>
+                  <div className="text-[11px] text-[#5E6680]">
                     <strong>Falsification Criteria:</strong> {h.falsificationCriteria}
                   </div>
                   <div className="flex flex-wrap gap-1 pt-1">
@@ -2005,8 +2005,8 @@ export function AscensionDiligenceStudio({
                         onClick={() => void handleUpdateHypothesisStatus(h.id, st)}
                         className={`rounded-md px-2 py-1 font-mono text-[10px] uppercase border ${
                           h.status === st
-                            ? 'bg-[#0B251F] text-[#FAF8F3] border-[#0B251F]'
-                            : 'bg-white text-[#52655E] border-[#DFD9CC] hover:border-[#B68D40]'
+                            ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#0E1A36]'
+                            : 'bg-white text-[#4D5670] border-[#D9DCE5] hover:border-[#4A67E8]'
                         }`}
                       >
                         {st}
@@ -2017,8 +2017,8 @@ export function AscensionDiligenceStudio({
               ))}
             </div>
 
-            <form onSubmit={handleCreateHypothesis} className="rounded-xl border border-[#DFD9CC] bg-white p-4 space-y-2.5">
-              <div className="font-mono text-[10px] uppercase font-semibold text-[#8E6923]">
+            <form onSubmit={handleCreateHypothesis} className="rounded-xl border border-[#D9DCE5] bg-white p-4 space-y-2.5">
+              <div className="font-mono text-[10px] uppercase font-semibold text-[#1E3FBF]">
                 + Register New Falsifiable Hypothesis for {companyName}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2056,7 +2056,7 @@ export function AscensionDiligenceStudio({
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+                  className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
                 >
                   Persist Hypothesis
                 </button>
@@ -2066,19 +2066,19 @@ export function AscensionDiligenceStudio({
 
           {/* Auto-Hydrating State for 6-Perspective Virtual IC & Memo Studio */}
           {icLoading && !virtualIc && (
-            <div className="rounded-2xl border-2 border-[#B68D40] bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl border-2 border-[#4A67E8] bg-[#0E1A36] text-[#FBFBFC] p-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <Loader2 className="h-5 w-5 animate-spin text-[#D4AF37] shrink-0 mt-0.5" />
+                <Loader2 className="h-5 w-5 animate-spin text-[#8EA2F7] shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#E5D2A3]">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#B8C4F5]">
                     Hydrating 6-Lens Virtual IC &amp; 8-Section Memo Studio
                   </div>
-                  <p className="text-xs text-[#D3DED9] mt-0.5">
+                  <p className="text-xs text-[#D3D6DE] mt-0.5">
                     Generating Growth, Downside, Technical, Market, Portfolio Construction &amp; Commercial Operator critiques for <strong>{companyName}</strong>…
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-[#13382F] border border-[#B68D40]/60 px-3 py-1 font-mono text-[10px] text-[#E5D2A3]">
+              <span className="rounded-full bg-[#1C2A52] border border-[#4A67E8]/60 px-3 py-1 font-mono text-[10px] text-[#B8C4F5]">
                 AI-Simulated · Human Gate Enforced
               </span>
             </div>
@@ -2087,26 +2087,26 @@ export function AscensionDiligenceStudio({
           {/* 6-Perspective Adversarial Virtual IC */}
           {virtualIc && (
             <div className="space-y-4">
-              <div className="rounded-xl border-2 border-[#B68D40] bg-[#0B251F] text-[#FAF8F3] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-xl border-2 border-[#4A67E8] bg-[#0E1A36] text-[#FBFBFC] p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <ShieldAlert className="h-5 w-5 text-[#D4AF37] shrink-0 mt-0.5" />
+                  <ShieldAlert className="h-5 w-5 text-[#8EA2F7] shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-mono text-[11px] font-bold uppercase text-[#E5D2A3]">
+                    <div className="font-mono text-[11px] font-bold uppercase text-[#B8C4F5]">
                       Governance Guardrail · AI-Simulated IC Perspective Only
                     </div>
-                    <p className="text-xs text-[#D3DED9] mt-0.5">{virtualIc.governanceBanner}</p>
+                    <p className="text-xs text-[#D3D6DE] mt-0.5">{virtualIc.governanceBanner}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F3] hover:bg-[#B68D40] text-[#0B251F] px-2.5 py-1 font-mono text-[10px] font-bold transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#FBFBFC] hover:bg-[#4A67E8] text-white px-2.5 py-1 font-mono text-[10px] font-bold transition-colors"
                   >
                     <FileCheck2 className="h-3 w-3" />
                     Inspect Provenance
                   </button>
-                  <span className="rounded-full bg-[#13382F] border border-[#B68D40] px-3 py-1 font-mono text-[10px] font-bold text-[#E5D2A3]">
+                  <span className="rounded-full bg-[#1C2A52] border border-[#4A67E8] px-3 py-1 font-mono text-[10px] font-bold text-[#B8C4F5]">
                     GATE: {virtualIc.humanApprovalGate.status.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -2117,35 +2117,35 @@ export function AscensionDiligenceStudio({
                   <div key={p.id} className="dossier-sheet rounded-2xl p-4 flex flex-col justify-between gap-2.5">
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded bg-[#FBF6EA] border border-[#E5D2A3] px-2 py-0.5 font-mono text-[9px] font-bold text-[#8E6923]">
+                        <span className="rounded bg-[#EEF1FD] border border-[#B8C4F5] px-2 py-0.5 font-mono text-[9px] font-bold text-[#1E3FBF]">
                           {p.badge}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
                             p.stance === 'SUPPORTIVE'
-                              ? 'bg-[#EBF7F5] text-[#0F766E]'
+                              ? 'bg-[#EBF7F5] text-[#0E7A55]'
                               : p.stance === 'CONCERNED'
                                 ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                                : 'bg-[#FBF6EA] text-[#8E6923]'
+                                : 'bg-[#EEF1FD] text-[#1E3FBF]'
                           }`}
                         >
                           {p.stance} · {p.convictionScore}/100
                         </span>
                       </div>
-                      <h3 className="font-serif text-base font-semibold text-[#10211B]">{p.title}</h3>
-                      <p className="text-xs text-[#475852]">{p.thesisSummary}</p>
-                      <ul className="space-y-1 text-[11px] text-[#10211B] list-disc pl-4">
+                      <h3 className="font-serif text-base font-semibold text-[#121A2E]">{p.title}</h3>
+                      <p className="text-xs text-[#3F4863]">{p.thesisSummary}</p>
+                      <ul className="space-y-1 text-[11px] text-[#121A2E] list-disc pl-4">
                         {p.keyPoints.map((pt, i) => (
                           <li key={i}>{pt}</li>
                         ))}
                       </ul>
                     </div>
                     <div className="space-y-2">
-                      <div className="rounded-lg bg-[#FAF8F3] border border-[#DFD9CC] p-2.5 text-[11px]">
-                        <div className="font-mono text-[9px] uppercase text-[#8E6923] font-bold">
+                      <div className="rounded-lg bg-[#FBFBFC] border border-[#D9DCE5] p-2.5 text-[11px]">
+                        <div className="font-mono text-[9px] uppercase text-[#1E3FBF] font-bold">
                           Challenge Question
                         </div>
-                        <div className="text-[#10211B] mt-0.5">{p.challengeQuestions[0]}</div>
+                        <div className="text-[#121A2E] mt-0.5">{p.challengeQuestions[0]}</div>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {p.citedEvidenceIds.length > 0 ? (
@@ -2154,7 +2154,7 @@ export function AscensionDiligenceStudio({
                               key={evId}
                               type="button"
                               onClick={() => openEvidenceInspector(evId)}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
+                              className="inline-flex items-center gap-1 rounded-full bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-colors"
                               title="Inspect cited evidence in Provenance Drawer"
                             >
                               <FileCheck2 className="h-2.5 w-2.5" />
@@ -2165,7 +2165,7 @@ export function AscensionDiligenceStudio({
                           <button
                             type="button"
                             onClick={() => openEvidenceInspector(companyName.split(/\s+/)[0] || '')}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#52655E] transition-colors"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#4D5670] transition-colors"
                           >
                             <FileCheck2 className="h-2.5 w-2.5" />
                             Inspect Provenance
@@ -2184,22 +2184,22 @@ export function AscensionDiligenceStudio({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <div className="dossier-sheet rounded-2xl p-5 lg:col-span-2 space-y-4">
                 <div>
-                  <h3 className="font-serif text-xl font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-xl font-semibold text-[#121A2E]">
                     Section-by-Section Investment Memo Studio
                   </h3>
-                  <p className="text-xs text-[#52655E]">
+                  <p className="text-xs text-[#4D5670]">
                     Edit any section inline or regenerate a single section with a custom partner directive without disturbing your edits elsewhere.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   {memoSections.map((sec) => (
-                    <div key={sec.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-2">
+                    <div key={sec.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-[#8E6923]" />
-                          <span className="text-xs font-bold text-[#10211B]">{sec.title}</span>
-                          <span className="font-mono text-[10px] text-[#6B7A74]">v{sec.version}</span>
+                          <FileText className="h-4 w-4 text-[#1E3FBF]" />
+                          <span className="text-xs font-bold text-[#121A2E]">{sec.title}</span>
+                          <span className="font-mono text-[10px] text-[#5E6680]">v{sec.version}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <input
@@ -2209,13 +2209,13 @@ export function AscensionDiligenceStudio({
                               setSectionDirectives((prev) => ({ ...prev, [sec.id]: e.target.value }))
                             }
                             placeholder="Optional focus directive..."
-                            className="rounded border border-[#DFD9CC] bg-white px-2 py-1 text-[11px] w-40"
+                            className="rounded border border-[#D9DCE5] bg-white px-2 py-1 text-[11px] w-40"
                           />
                           <button
                             type="button"
                             disabled={regenLoadingId === sec.id}
                             onClick={() => void handleRegenerateSection(sec.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-2.5 py-1 text-[11px] font-semibold"
                           >
                             <RefreshCw className={`h-3 w-3 ${regenLoadingId === sec.id ? 'animate-spin' : ''}`} />
                             Regenerate
@@ -2230,7 +2230,7 @@ export function AscensionDiligenceStudio({
                             prev.map((s) => (s.id === sec.id ? { ...s, content: e.target.value } : s))
                           )
                         }
-                        className="w-full rounded-lg border border-[#DFD9CC] bg-white p-2.5 font-mono text-[11px] text-[#10211B] focus:border-[#B68D40] focus:outline-none"
+                        className="w-full rounded-lg border border-[#D9DCE5] bg-white p-2.5 font-mono text-[11px] text-[#121A2E] focus:border-[#4A67E8] focus:outline-none"
                       />
                     </div>
                   ))}
@@ -2240,10 +2240,10 @@ export function AscensionDiligenceStudio({
               {/* 8 Export Formats Panel */}
               <div className="dossier-sheet rounded-2xl p-5 space-y-3 h-fit">
                 <div>
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                     8 Institutional Export Formats
                   </h3>
-                  <p className="text-xs text-[#52655E]">
+                  <p className="text-xs text-[#4D5670]">
                     All 8 formats are derived deterministically from one verified Deal Digital Twin.
                   </p>
                 </div>
@@ -2256,8 +2256,8 @@ export function AscensionDiligenceStudio({
                       onClick={() => void handleSelectExportFormat(fmt.id)}
                       className={`w-full text-left rounded-xl border px-3 py-2 transition ${
                         selectedExportFormat === fmt.id
-                          ? 'bg-[#0B251F] text-[#FAF8F3] border-[#B68D40]'
-                          : 'bg-[#FAF8F3] text-[#10211B] border-[#DFD9CC] hover:border-[#B68D40]'
+                          ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#4A67E8]'
+                          : 'bg-[#FBFBFC] text-[#121A2E] border-[#D9DCE5] hover:border-[#4A67E8]'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs font-semibold">
@@ -2269,9 +2269,9 @@ export function AscensionDiligenceStudio({
                 </div>
 
                 {exportPreview && (
-                  <div className="space-y-2 pt-2 border-t border-[#DFD9CC]">
+                  <div className="space-y-2 pt-2 border-t border-[#D9DCE5]">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold text-[#8E6923]">
+                      <span className="font-mono text-[10px] font-bold text-[#1E3FBF]">
                         {exportPreview.filename}
                       </span>
                       <div className="flex gap-1.5">
@@ -2281,20 +2281,20 @@ export function AscensionDiligenceStudio({
                             void navigator.clipboard.writeText(exportPreview.markdown);
                             onNotify(`Copied ${exportPreview.label} markdown.`, 'info');
                           }}
-                          className="inline-flex items-center gap-1 rounded border border-[#DFD9CC] bg-white px-2 py-1 text-[10px] font-semibold"
+                          className="inline-flex items-center gap-1 rounded border border-[#D9DCE5] bg-white px-2 py-1 text-[10px] font-semibold"
                         >
                           <Copy className="h-3 w-3" /> Copy
                         </button>
                         <button
                           type="button"
                           onClick={handleDownloadExport}
-                          className="inline-flex items-center gap-1 rounded bg-[#B68D40] text-[#0B251F] px-2.5 py-1 text-[10px] font-bold"
+                          className="inline-flex items-center gap-1 rounded bg-[#4A67E8] text-white px-2.5 py-1 text-[10px] font-bold"
                         >
                           <Download className="h-3 w-3" /> .md
                         </button>
                       </div>
                     </div>
-                    <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 font-mono text-[10px] text-[#10211B]">
+                    <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 font-mono text-[10px] text-[#121A2E]">
                       {exportPreview.markdown}
                     </pre>
                   </div>
@@ -2313,34 +2313,34 @@ export function AscensionDiligenceStudio({
           {/* Portfolio Intervention Tracker */}
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                 Portfolio Intervention Tracker
               </h2>
-              <p className="text-xs text-[#52655E]">
+              <p className="text-xs text-[#4D5670]">
                 Track concrete partner interventions separated by <strong>Thesis Drift</strong> vs <strong>Operating Variance</strong> with owner accountability and verified outcomes.
               </p>
             </div>
 
             <div className="space-y-2.5">
               {interventions.map((iv) => (
-                <div key={iv.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-2">
+                <div key={iv.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#8E6923]">
+                    <span className="font-mono text-[10px] font-bold uppercase text-[#1E3FBF]">
                       {iv.companyName} · {iv.driftVsVariance.replace(/_/g, ' ')}
                     </span>
-                    <span className="rounded-full bg-white border border-[#DFD9CC] px-2 py-0.5 font-mono text-[10px] uppercase font-semibold">
+                    <span className="rounded-full bg-white border border-[#D9DCE5] px-2 py-0.5 font-mono text-[10px] uppercase font-semibold">
                       {iv.status.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <div className="text-sm font-semibold text-[#10211B]">{iv.title}</div>
-                  <div className="text-xs text-[#475852]">
+                  <div className="text-sm font-semibold text-[#121A2E]">{iv.title}</div>
+                  <div className="text-xs text-[#3F4863]">
                     <strong>Owner:</strong> {iv.owner} · <strong>Target:</strong> {iv.targetDate}
                   </div>
-                  <div className="text-xs text-[#475852]">
+                  <div className="text-xs text-[#3F4863]">
                     <strong>Expected:</strong> {iv.expectedImpact}
                   </div>
                   {iv.observedOutcome && (
-                    <div className="rounded bg-[#EBF7F5] px-2.5 py-1.5 text-xs text-[#0F766E]">
+                    <div className="rounded bg-[#EBF7F5] px-2.5 py-1.5 text-xs text-[#0E7A55]">
                       <strong>Verified Outcome:</strong> {iv.observedOutcome}
                     </div>
                   )}
@@ -2352,8 +2352,8 @@ export function AscensionDiligenceStudio({
                         onClick={() => void handleAdvanceIntervention(iv.id, st)}
                         className={`rounded px-2 py-1 font-mono text-[10px] uppercase border ${
                           iv.status === st
-                            ? 'bg-[#0B251F] text-[#FAF8F3] border-[#0B251F]'
-                            : 'bg-white text-[#52655E] border-[#DFD9CC]'
+                            ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#0E1A36]'
+                            : 'bg-white text-[#4D5670] border-[#D9DCE5]'
                         }`}
                       >
                         {st.replace(/_/g, ' ')}
@@ -2364,8 +2364,8 @@ export function AscensionDiligenceStudio({
               ))}
             </div>
 
-            <form onSubmit={handleCreateIntervention} className="rounded-xl border border-[#DFD9CC] bg-white p-4 space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase text-[#8E6923]">
+            <form onSubmit={handleCreateIntervention} className="rounded-xl border border-[#D9DCE5] bg-white p-4 space-y-2">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#1E3FBF]">
                 + Log Partner Intervention
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2404,7 +2404,7 @@ export function AscensionDiligenceStudio({
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold"
+                className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold"
               >
                 Create Intervention
               </button>
@@ -2414,50 +2414,50 @@ export function AscensionDiligenceStudio({
           {/* Anti-Hindsight Decision Retrospective */}
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                 Investment Decision Retrospective (Anti-Hindsight Guard)
               </h2>
-              <p className="text-xs text-[#52655E]">
+              <p className="text-xs text-[#4D5670]">
                 Explicitly decouples <strong>Decision Process Quality at underwriting time</strong> from <strong>eventual financial outcome</strong> to avoid confusing lucky breaks with rigor or unlucky misses with poor underwriting.
               </p>
             </div>
 
             <div className="space-y-3">
               {retrospectives.map((r) => (
-                <div key={r.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4 space-y-2">
+                <div key={r.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-serif text-base font-semibold text-[#10211B]">
+                    <span className="font-serif text-base font-semibold text-[#121A2E]">
                       {r.companyName} ({r.decisionMade})
                     </span>
-                    <span className="rounded-full bg-[#0B251F] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[10px] font-bold">
+                    <span className="rounded-full bg-[#0E1A36] text-[#B8C4F5] px-2.5 py-0.5 font-mono text-[10px] font-bold">
                       {r.quadrantLabel}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                    <div className="rounded-lg bg-white border border-[#DFD9CC] p-2">
-                      <div className="text-[9px] uppercase text-[#6B7A74]">Process Quality</div>
-                      <div className="font-bold text-[#10211B]">{r.processQualityScore}/100</div>
+                    <div className="rounded-lg bg-white border border-[#D9DCE5] p-2">
+                      <div className="text-[9px] uppercase text-[#5E6680]">Process Quality</div>
+                      <div className="font-bold text-[#121A2E]">{r.processQualityScore}/100</div>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#DFD9CC] p-2">
-                      <div className="text-[9px] uppercase text-[#6B7A74]">Outcome</div>
-                      <div className="font-bold text-[#10211B]">{r.outcomeStatus}</div>
+                    <div className="rounded-lg bg-white border border-[#D9DCE5] p-2">
+                      <div className="text-[9px] uppercase text-[#5E6680]">Outcome</div>
+                      <div className="font-bold text-[#121A2E]">{r.outcomeStatus}</div>
                     </div>
-                    <div className="rounded-lg bg-white border border-[#DFD9CC] p-2">
-                      <div className="text-[9px] uppercase text-[#6B7A74]">MOIC</div>
-                      <div className="font-bold text-[#10211B]">
+                    <div className="rounded-lg bg-white border border-[#D9DCE5] p-2">
+                      <div className="text-[9px] uppercase text-[#5E6680]">MOIC</div>
+                      <div className="font-bold text-[#121A2E]">
                         {r.realizedOrCurrentMoic !== null ? `${r.realizedOrCurrentMoic}x` : 'Pending'}
                       </div>
                     </div>
                   </div>
-                  <div className="rounded-lg bg-[#FBF6EA] border border-[#E5D2A3] p-2.5 text-[11px] text-[#52655E]">
+                  <div className="rounded-lg bg-[#EEF1FD] border border-[#B8C4F5] p-2.5 text-[11px] text-[#4D5670]">
                     {r.hindsightBiasGuardNote}
                   </div>
                 </div>
               ))}
             </div>
 
-            <form onSubmit={handleCreateRetrospective} className="rounded-xl border border-[#DFD9CC] bg-white p-4 space-y-2">
-              <div className="font-mono text-[10px] font-bold uppercase text-[#8E6923]">
+            <form onSubmit={handleCreateRetrospective} className="rounded-xl border border-[#D9DCE5] bg-white p-4 space-y-2">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#1E3FBF]">
                 + Record Anti-Hindsight Decision Retrospective
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2488,7 +2488,7 @@ export function AscensionDiligenceStudio({
               />
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[9px] font-mono uppercase text-[#6B7A74]">Process Quality (0-100)</label>
+                  <label className="block text-[9px] font-mono uppercase text-[#5E6680]">Process Quality (0-100)</label>
                   <input
                     type="number"
                     min={0}
@@ -2499,7 +2499,7 @@ export function AscensionDiligenceStudio({
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-mono uppercase text-[#6B7A74]">Outcome Status</label>
+                  <label className="block text-[9px] font-mono uppercase text-[#5E6680]">Outcome Status</label>
                   <select
                     value={retOutcome}
                     onChange={(e) => setRetOutcome(e.target.value as RetrospectiveOutcomeStatus)}
@@ -2513,7 +2513,7 @@ export function AscensionDiligenceStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[9px] font-mono uppercase text-[#6B7A74]">Current/Realized MOIC</label>
+                  <label className="block text-[9px] font-mono uppercase text-[#5E6680]">Current/Realized MOIC</label>
                   <input
                     value={retMoic}
                     onChange={(e) => setRetMoic(e.target.value)}
@@ -2530,7 +2530,7 @@ export function AscensionDiligenceStudio({
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold"
+                className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold"
               >
                 Save Retrospective &amp; Mirror Lesson
               </button>
@@ -2547,10 +2547,10 @@ export function AscensionDiligenceStudio({
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                   ThesisRadar Handoff Inbox (ascension-handoff-1.0)
                 </h2>
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   Import sourcing packets directly into MeridianVC deal twins, evidence records &amp; initial hypotheses with zero duplicate research.
                 </p>
               </div>
@@ -2558,15 +2558,15 @@ export function AscensionDiligenceStudio({
                 <button
                   type="button"
                   onClick={() => void handleImportHandoff(SAMPLE_THESISRADAR_PACKET)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B251F] text-[#FAF8F3] px-3 py-2 text-xs font-semibold border border-[#B68D40]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E1A36] text-[#FBFBFC] px-3 py-2 text-xs font-semibold border border-[#4A67E8]"
                 >
-                  <GitBranch className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  <GitBranch className="h-3.5 w-3.5 text-[#8EA2F7]" />
                   Import Sample Packet
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCustomPacketEditor((v) => !v)}
-                  className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-xs font-semibold"
+                  className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-xs font-semibold"
                 >
                   {showCustomPacketEditor ? 'Hide JSON' : 'Paste JSON'}
                 </button>
@@ -2574,12 +2574,12 @@ export function AscensionDiligenceStudio({
             </div>
 
             {showCustomPacketEditor && (
-              <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 space-y-2">
+              <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 space-y-2">
                 <textarea
                   rows={8}
                   value={customPacketJson}
                   onChange={(e) => setCustomPacketJson(e.target.value)}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white p-2 font-mono text-[11px]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white p-2 font-mono text-[11px]"
                 />
                 <button
                   type="button"
@@ -2591,7 +2591,7 @@ export function AscensionDiligenceStudio({
                       onNotify('Invalid JSON in handoff packet editor.', 'warn');
                     }
                   }}
-                  className="rounded-lg bg-[#B68D40] text-[#0B251F] px-3 py-1.5 text-xs font-bold"
+                  className="rounded-lg bg-[#4A67E8] text-white px-3 py-1.5 text-xs font-bold"
                 >
                   Import JSON Packet
                 </button>
@@ -2600,28 +2600,28 @@ export function AscensionDiligenceStudio({
 
             <div className="space-y-3">
               {handoffInbox.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#DFD9CC] bg-[#FAF8F3] p-6 text-center text-xs text-[#6B7A74]">
+                <div className="rounded-xl border border-dashed border-[#D9DCE5] bg-[#FBFBFC] p-6 text-center text-xs text-[#5E6680]">
                   No ThesisRadar packets imported yet for this organisation. Click &ldquo;Import Sample Packet&rdquo; to test full twin &amp; evidence conversion.
                 </div>
               ) : (
                 handoffInbox.map((item) => (
                   <div
                     key={item.packet.packetId}
-                    className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4 space-y-2"
+                    className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-sm font-bold text-[#10211B]">{item.packet.companyName}</div>
-                        <div className="font-mono text-[10px] text-[#6B7A74]">
+                        <div className="text-sm font-bold text-[#121A2E]">{item.packet.companyName}</div>
+                        <div className="font-mono text-[10px] text-[#5E6680]">
                           {item.packet.packetId} · {item.packet.sector} · Match {item.packet.thesisMatchScore}/100 · Conf {item.packet.researchConfidence}/100
                         </div>
                       </div>
-                      <span className="rounded-full bg-[#0B251F] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[10px] uppercase">
+                      <span className="rounded-full bg-[#0E1A36] text-[#B8C4F5] px-2.5 py-0.5 font-mono text-[10px] uppercase">
                         {item.currentStatus.replace(/_/g, ' ')}
                       </span>
                     </div>
-                    <p className="text-xs text-[#475852]">{item.packet.pitchSummary}</p>
-                    <div className="flex flex-wrap gap-2 font-mono text-[10px] text-[#0F766E]">
+                    <p className="text-xs text-[#3F4863]">{item.packet.pitchSummary}</p>
+                    <div className="flex flex-wrap gap-2 font-mono text-[10px] text-[#0E7A55]">
                       <span>Entity Twin: {item.entityId}</span>
                       <span>· {item.evidenceIds.length} Signals Imported</span>
                       <span>· {item.hypothesisIds.length} Hypotheses Seeded</span>
@@ -2642,7 +2642,7 @@ export function AscensionDiligenceStudio({
                           autoHydratedIcKeyRef.current = null;
                           onNotify(`Switched studio focus to ${item.packet.companyName}.`, 'info');
                         }}
-                        className="rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#B68D40]"
+                        className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#4A67E8]"
                       >
                         Focus in Studio
                       </button>
@@ -2656,10 +2656,10 @@ export function AscensionDiligenceStudio({
           {/* Feedback Sync back to ThesisRadar */}
           <div className="dossier-sheet rounded-2xl p-5 space-y-4">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                 Structured Feedback Sync → ThesisRadar
               </h2>
-              <p className="text-xs text-[#52655E]">
+              <p className="text-xs text-[#4D5670]">
                 Closes the sourcing-to-diligence loop with structured status feedback, missing evidence requests, and optional SSRF-hardened HMAC webhook forwarding.
               </p>
             </div>
@@ -2667,7 +2667,7 @@ export function AscensionDiligenceStudio({
             <form onSubmit={handleSendFeedback} className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Packet ID</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Packet ID</label>
                   <input
                     value={fbPacketId}
                     onChange={(e) => setFbPacketId(e.target.value)}
@@ -2675,7 +2675,7 @@ export function AscensionDiligenceStudio({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Company Name</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Company Name</label>
                   <input
                     value={fbCompanyName}
                     onChange={(e) => setFbCompanyName(e.target.value)}
@@ -2684,7 +2684,7 @@ export function AscensionDiligenceStudio({
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Feedback Status</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Feedback Status</label>
                 <select
                   value={fbStatus}
                   onChange={(e) => setFbStatus(e.target.value as MeridianFeedbackStatus)}
@@ -2698,7 +2698,7 @@ export function AscensionDiligenceStudio({
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Structured Reason</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Structured Reason</label>
                 <textarea
                   rows={3}
                   value={fbReason}
@@ -2707,7 +2707,7 @@ export function AscensionDiligenceStudio({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">
                   Missing Evidence Items (comma-separated, optional)
                 </label>
                 <input
@@ -2723,7 +2723,7 @@ export function AscensionDiligenceStudio({
                   placeholder="Optional HTTPS ThesisRadar webhook URL"
                   className={`${inputCls} sm:col-span-2`}
                 />
-                <label className="flex items-center gap-1.5 text-xs text-[#52655E]">
+                <label className="flex items-center gap-1.5 text-xs text-[#4D5670]">
                   <input
                     type="checkbox"
                     checked={fbDryRun}
@@ -2734,27 +2734,27 @@ export function AscensionDiligenceStudio({
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0B251F] text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold border border-[#B68D40]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0E1A36] text-[#FBFBFC] px-4 py-2.5 text-xs font-semibold border border-[#4A67E8]"
               >
-                <Send className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <Send className="h-3.5 w-3.5 text-[#8EA2F7]" />
                 Record &amp; Sync Feedback to ThesisRadar
               </button>
             </form>
 
             {handoffFeedback.length > 0 && (
-              <div className="space-y-2 border-t border-[#DFD9CC] pt-3">
-                <div className="font-mono text-[10px] uppercase font-bold text-[#8E6923]">
+              <div className="space-y-2 border-t border-[#D9DCE5] pt-3">
+                <div className="font-mono text-[10px] uppercase font-bold text-[#1E3FBF]">
                   Synced Feedback Log ({handoffFeedback.length})
                 </div>
                 {handoffFeedback.slice(0, 5).map((f) => (
-                  <div key={f.id} className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 text-xs space-y-1">
+                  <div key={f.id} className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 text-xs space-y-1">
                     <div className="flex items-center justify-between font-mono text-[10px]">
-                      <span className="font-bold text-[#10211B]">
+                      <span className="font-bold text-[#121A2E]">
                         {f.companyName} · {f.status.toUpperCase()}
                       </span>
-                      <span className="text-[#0F766E]">{f.webhookStatus}</span>
+                      <span className="text-[#0E7A55]">{f.webhookStatus}</span>
                     </div>
-                    <p className="text-[#475852]">{f.reason}</p>
+                    <p className="text-[#3F4863]">{f.reason}</p>
                   </div>
                 ))}
               </div>

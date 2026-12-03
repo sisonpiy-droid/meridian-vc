@@ -25,13 +25,13 @@ const VOTE_STYLE: Record<
 > = {
   STRONG_YES: {
     label: 'Strong Yes',
-    activeCls: 'bg-[#0F766E] text-white border-[#0F766E]',
-    pillCls: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+    activeCls: 'bg-[#0E7A55] text-white border-[#0E7A55]',
+    pillCls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
   },
   CONDITIONAL: {
     label: 'Conditional',
-    activeCls: 'bg-[#B68D40] text-white border-[#B68D40]',
-    pillCls: 'bg-[#FBF6EA] text-[#8E6923] border-[#E5D2A3]',
+    activeCls: 'bg-[#4A67E8] text-white border-[#4A67E8]',
+    pillCls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]',
   },
   PASS: {
     label: 'Pass',
@@ -92,21 +92,21 @@ export function PartnerIcVotingCard({
   };
 
   return (
-    <div className="px-6 py-4 bg-white border-b border-[#EAE4D7] space-y-3.5">
+    <div className="px-6 py-4 bg-white border-b border-[#E3E6EE] space-y-3.5">
       {/* Quorum Progress Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#0B251F] text-[#D4AF37] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0E1A36] text-[#8EA2F7] flex items-center justify-center shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                 Live Partner IC Voting &amp; Decision Ledger
               </span>
-              <span className="text-[10px] font-mono text-[#6B7A74]">· {firmIdentity.firmName}</span>
+              <span className="text-[10px] font-mono text-[#5E6680]">· {firmIdentity.firmName}</span>
             </div>
-            <h3 className="font-serif text-base font-semibold text-[#10211B]">
+            <h3 className="font-serif text-base font-semibold text-[#121A2E]">
               Partner Conviction Tally — {companyName}
             </h3>
           </div>
@@ -114,10 +114,10 @@ export function PartnerIcVotingCard({
 
         {/* Live Quorum Status Badge */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[#6B7A74]">
-            <span className="text-[#0F766E] font-semibold">{strongYesCount} Yes</span>
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[#5E6680]">
+            <span className="text-[#0E7A55] font-semibold">{strongYesCount} Yes</span>
             <span>·</span>
-            <span className="text-[#8E6923] font-semibold">{conditionalCount} Cond.</span>
+            <span className="text-[#1E3FBF] font-semibold">{conditionalCount} Cond.</span>
             <span>·</span>
             <span className="text-[#B91C1C] font-semibold">{passCount} Pass</span>
           </div>
@@ -125,10 +125,10 @@ export function PartnerIcVotingCard({
           <div
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-mono font-semibold ${
               quorumMet
-                ? 'bg-[#EBF7F5] border-[#0F766E] text-[#0F766E]'
+                ? 'bg-[#EBF7F5] border-[#0E7A55] text-[#0E7A55]'
                 : declinedByQuorum
                 ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                : 'bg-[#FBF6EA] border-[#E5D2A3] text-[#8E6923]'
+                : 'bg-[#EEF1FD] border-[#B8C4F5] text-[#1E3FBF]'
             }`}
           >
             {quorumMet ? (
@@ -150,10 +150,10 @@ export function PartnerIcVotingCard({
       </div>
 
       {/* Quorum Progress Bar */}
-      <div className="h-1.5 w-full rounded-full bg-[#EFECE3] overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-[#EEF0F5] overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            quorumMet ? 'bg-[#0F766E]' : declinedByQuorum ? 'bg-[#B91C1C]' : 'bg-[#B68D40]'
+            quorumMet ? 'bg-[#0E7A55]' : declinedByQuorum ? 'bg-[#B91C1C]' : 'bg-[#4A67E8]'
           }`}
           style={{ width: `${declinedByQuorum ? 100 : progressPct}%` }}
         />
@@ -171,18 +171,18 @@ export function PartnerIcVotingCard({
               key={member.id}
               className={`rounded-xl border p-3 space-y-2.5 transition-colors ${
                 existing
-                  ? 'border-[#D4CBB8] bg-[#FAF8F3]'
-                  : 'border-[#EAE4D7] bg-white hover:border-[#D4CBB8]'
+                  ? 'border-[#D4CBB8] bg-[#FBFBFC]'
+                  : 'border-[#E3E6EE] bg-white hover:border-[#D4CBB8]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-full bg-[#0B251F] text-[#E5D2A3] font-mono text-[11px] font-bold flex items-center justify-center shrink-0 border border-[#B68D40]/40">
+                  <div className="w-7 h-7 rounded-full bg-[#0E1A36] text-[#B8C4F5] font-mono text-[11px] font-bold flex items-center justify-center shrink-0 border border-[#4A67E8]/40">
                     {member.initials}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[#10211B] truncate">{member.name}</div>
-                    <div className="text-[10px] text-[#6B7A74] truncate">{member.role}</div>
+                    <div className="text-xs font-semibold text-[#121A2E] truncate">{member.name}</div>
+                    <div className="text-[10px] text-[#5E6680] truncate">{member.role}</div>
                   </div>
                 </div>
                 {existing && (
@@ -192,7 +192,7 @@ export function PartnerIcVotingCard({
                       onClearVote(dealKey, member.id);
                       setNoteDrafts((prev) => ({ ...prev, [member.id]: '' }));
                     }}
-                    className="text-[10px] font-mono text-[#6B7A74] hover:text-[#B91C1C]"
+                    className="text-[10px] font-mono text-[#5E6680] hover:text-[#B91C1C]"
                     title="Clear vote"
                   >
                     Clear
@@ -213,7 +213,7 @@ export function PartnerIcVotingCard({
                       className={`inline-flex items-center justify-center gap-1 rounded-lg border px-1.5 py-1.5 text-[10px] font-semibold transition-colors ${
                         isSelected
                           ? meta.activeCls
-                          : 'border-[#DFD9CC] bg-white hover:bg-[#FAF8F3] text-[#475852]'
+                          : 'border-[#D9DCE5] bg-white hover:bg-[#FBFBFC] text-[#3F4863]'
                       }`}
                     >
                       {choice === 'STRONG_YES' && <ThumbsUp className="w-2.5 h-2.5" />}
@@ -226,7 +226,7 @@ export function PartnerIcVotingCard({
 
               {/* Short Conviction Note */}
               <div className="relative">
-                <MessageSquareText className="w-3 h-3 text-[#8A9891] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <MessageSquareText className="w-3 h-3 text-[#8A8D98] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={noteVal}
@@ -241,7 +241,7 @@ export function PartnerIcVotingCard({
                   placeholder={
                     existing ? 'Short conviction note (saved automatically)...' : 'Add conviction note & cast vote...'
                   }
-                  className="w-full rounded-lg border border-[#EAE4D7] bg-white pl-7 pr-2.5 py-1.5 text-[11px] text-[#10211B] placeholder:text-[#96A39D] focus:border-[#0B251F] focus:outline-none"
+                  className="w-full rounded-lg border border-[#E3E6EE] bg-white pl-7 pr-2.5 py-1.5 text-[11px] text-[#121A2E] placeholder:text-[#9699A3] focus:border-[#0E1A36] focus:outline-none"
                 />
               </div>
             </div>

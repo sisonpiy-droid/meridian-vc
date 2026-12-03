@@ -271,21 +271,21 @@ export function FounderPortalManagerView({
   return (
     <div className="space-y-6">
       {/* Masthead */}
-      <section className="rounded-2xl bg-[#0B251F] border border-[#194036] p-6 text-[#FAF8F3] space-y-4">
+      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#173F35] border border-[#B68D40]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#E5D2A3]">
+              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
                 Ascension V4 · Section 23 Founder Data Portal
               </span>
-              <span className="rounded-full bg-[#0F2F28] border border-[#25594B] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
+              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
                 HMAC Expiring Links · Zero Internal IC Exposure · Targeted Reruns
               </span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
               Founder Data Requests &amp; External Portal Manager
             </h2>
-            <p className="text-xs text-[#C2D3CD] max-w-3xl">
+            <p className="text-xs text-[#C2C6D3] max-w-3xl">
               Create structured diligence requests linked to open contradictions, issue expiring
               HMAC-signed <code>/founder-portal/[token]</code> links (only SHA-256 hash stored in
               SQL), and inspect uploads plus triggered incremental diligence workflows.
@@ -297,7 +297,7 @@ export function FounderPortalManagerView({
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="rounded-lg border border-[#245648] bg-[#081D18] px-3 py-2 text-xs text-[#FAF8F3]"
+                className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC]"
               >
                 <option value="">All Deal Rooms</option>
                 {rooms.map((r) => (
@@ -310,7 +310,7 @@ export function FounderPortalManagerView({
             <button
               type="button"
               onClick={() => void loadPortalAdmin()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#13382F] hover:bg-[#19473B] border border-[#25594B] px-3 py-2 text-xs font-mono text-[#E5D2A3]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Sync Portal
@@ -327,25 +327,25 @@ export function FounderPortalManagerView({
 
       {/* One-Time Newly Issued Link Banner */}
       {issuedLink && (
-        <section className="rounded-2xl border-2 border-[#B68D40] bg-[#FAF8F3] p-5 space-y-3 shadow-md">
+        <section className="rounded-2xl border-2 border-[#4A67E8] bg-[#FBFBFC] p-5 space-y-3 shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase text-[#8E6923] font-bold">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase text-[#1E3FBF] font-bold">
               <KeyRound className="w-4 h-4" />
               One-Time Expiring HMAC Founder Portal URL (Only SHA-256 Hash Stored in DB)
             </div>
             <button
               type="button"
               onClick={() => setIssuedLink(null)}
-              className="font-mono text-[10px] underline text-[#6B7A74]"
+              className="font-mono text-[10px] underline text-[#5E6680]"
             >
               Dismiss
             </button>
           </div>
-          <div className="rounded-xl border border-[#DFD9CC] bg-white p-3 font-mono text-xs text-[#0B251F] break-all">
+          <div className="rounded-xl border border-[#D9DCE5] bg-white p-3 font-mono text-xs text-[#0E1A36] break-all">
             {issuedLink.url}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#52655E]">
+            <span className="text-[#4D5670]">
               Recipient: <strong>{issuedLink.founderEmail}</strong> · Company:{' '}
               <strong>{issuedLink.companyName}</strong> · Expires:{' '}
               <span className="font-mono">{issuedLink.expiresAt.slice(0, 19).replace('T', ' ')} UTC</span>
@@ -360,16 +360,16 @@ export function FounderPortalManagerView({
                     ok ? 'success' : 'warn'
                   );
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
               >
-                <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Copy className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 Copy Link
               </button>
               <a
                 href={`/founder-portal/${encodeURIComponent(issuedLink.token)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B251F] bg-white text-[#0B251F] hover:bg-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0E1A36] bg-white text-[#0E1A36] hover:bg-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open External Portal
@@ -382,7 +382,7 @@ export function FounderPortalManagerView({
       {/* Create Request & Issue Invite Forms */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <form onSubmit={handleCreateRequest} className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
             <Plus className="w-3.5 h-3.5" /> Create Founder Diligence Request
           </div>
           {!selectedRoomId && (
@@ -396,13 +396,13 @@ export function FounderPortalManagerView({
             value={reqTitle}
             onChange={(e) => setReqTitle(e.target.value)}
             placeholder="Request Title (e.g., Audited FY26 P&L & Cash Flow Workbook)"
-            className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs"
+            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <select
               value={reqCategory}
               onChange={(e) => setReqCategory(e.target.value)}
-              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
             >
               {REQUEST_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -414,14 +414,14 @@ export function FounderPortalManagerView({
               type="date"
               value={reqDueDate}
               onChange={(e) => setReqDueDate(e.target.value)}
-              className="rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-2 font-mono text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-2 font-mono text-xs"
             />
           </div>
           {activeRoom && activeRoom.contradictions.length > 0 && (
             <select
               value={reqContradictionId}
               onChange={(e) => setReqContradictionId(e.target.value)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
             >
               <option value="">Link Open Contradiction (Optional)…</option>
               {activeRoom.contradictions.map((c) => (
@@ -436,18 +436,18 @@ export function FounderPortalManagerView({
             value={reqDescription}
             onChange={(e) => setReqDescription(e.target.value)}
             placeholder="Specific questions, required schedules, or reconciliation period…"
-            className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs"
+            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
           />
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={creatingReq || !selectedRoomId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {creatingReq ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
               )}
               Create Request
             </button>
@@ -455,7 +455,7 @@ export function FounderPortalManagerView({
         </form>
 
         <form onSubmit={handleIssueInvite} className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
             <Send className="w-3.5 h-3.5" /> Issue Expiring HMAC Founder Portal Invite
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -465,12 +465,12 @@ export function FounderPortalManagerView({
               value={founderEmail}
               onChange={(e) => setFounderEmail(e.target.value)}
               placeholder="founder@company.com"
-              className="rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
             />
             <select
               value={expiresHours}
               onChange={(e) => setExpiresHours(Number(e.target.value))}
-              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 font-mono text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono text-xs"
             >
               <option value={24}>Expires in 24 hours</option>
               <option value={72}>Expires in 72 hours (3 days)</option>
@@ -481,12 +481,12 @@ export function FounderPortalManagerView({
 
           {requests.length > 0 && (
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] uppercase text-[#6B7A74]">
+              <div className="font-mono text-[10px] uppercase text-[#5E6680]">
                 Scope Specific Requests (Leave Unchecked for All Room Requests)
               </div>
-              <div className="max-h-24 overflow-y-auto rounded-lg border border-[#EFECE3] bg-[#FAF8F3] p-2 space-y-1">
+              <div className="max-h-24 overflow-y-auto rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] p-2 space-y-1">
                 {requests.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-xs text-[#10211B]">
+                  <label key={r.id} className="flex items-center gap-2 text-xs text-[#121A2E]">
                     <input
                       type="checkbox"
                       checked={selectedRequestIds.includes(r.id)}
@@ -495,7 +495,7 @@ export function FounderPortalManagerView({
                           e.target.checked ? [...prev, r.id] : prev.filter((x) => x !== r.id)
                         )
                       }
-                      className="accent-[#0B251F]"
+                      className="accent-[#0E1A36]"
                     />
                     <span className="truncate">{r.title}</span>
                   </label>
@@ -505,13 +505,13 @@ export function FounderPortalManagerView({
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#0F766E]">
+            <span className="inline-flex items-center gap-1 text-[11px] text-[#0E7A55]">
               <ShieldCheck className="w-3.5 h-3.5" /> Internal IC data strictly isolated
             </span>
             <button
               type="submit"
               disabled={issuingInvite || !selectedRoomId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#DFBC49] text-[#0B251F] px-4 py-2 text-xs font-bold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-4 py-2 text-xs font-bold disabled:opacity-50"
             >
               {issuingInvite ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -526,11 +526,11 @@ export function FounderPortalManagerView({
 
       {/* Diligence Requests Table */}
       <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-        <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
           Scoped Diligence Requests ({requests.length})
         </h3>
         {requests.length === 0 ? (
-          <p className="text-xs text-[#52655E] py-4 text-center">
+          <p className="text-xs text-[#4D5670] py-4 text-center">
             No diligence requests created yet. Create a request above or dispatch one directly from
             a 20-Check Financial Forensics finding.
           </p>
@@ -538,20 +538,20 @@ export function FounderPortalManagerView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#EFECE3] font-mono text-[10px] uppercase text-[#6B7A74]">
+                <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
                   <th className="py-2 pr-3">Request</th>
                   <th className="py-2 pr-3">Category / Due</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">Founder Output &amp; Triggered Workflows</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1EDE4]">
+              <tbody className="divide-y divide-[#EEF0F5]">
                 {requests.map((r) => (
                   <tr key={r.id} className="align-top">
                     <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-[#10211B]">{r.title}</div>
+                      <div className="font-semibold text-[#121A2E]">{r.title}</div>
                       {r.description && (
-                        <div className="text-[#52655E] mt-0.5 line-clamp-2">{r.description}</div>
+                        <div className="text-[#4D5670] mt-0.5 line-clamp-2">{r.description}</div>
                       )}
                       {r.linkedContradictionId && (
                         <div className="font-mono text-[10px] text-[#991B1B] mt-0.5">
@@ -559,10 +559,10 @@ export function FounderPortalManagerView({
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-[11px] text-[#52655E]">
+                    <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-[11px] text-[#4D5670]">
                       <div>{r.category.replace(/_/g, ' ')}</div>
                       {r.dueDate && (
-                        <div className="inline-flex items-center gap-1 text-[#8E6923]">
+                        <div className="inline-flex items-center gap-1 text-[#1E3FBF]">
                           <CalendarClock className="w-3 h-3" /> {r.dueDate}
                         </div>
                       )}
@@ -571,8 +571,8 @@ export function FounderPortalManagerView({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                           r.status === 'submitted' || r.status === 'accepted'
-                            ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
-                            : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                            ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
+                            : 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]'
                         }`}
                       >
                         {r.status.replace(/_/g, ' ')}
@@ -580,20 +580,20 @@ export function FounderPortalManagerView({
                     </td>
                     <td className="py-2.5 text-[11px] space-y-1">
                       {r.founderResponse && (
-                        <div className="text-[#10211B]">{r.founderResponse}</div>
+                        <div className="text-[#121A2E]">{r.founderResponse}</div>
                       )}
                       {r.submittedDocumentIds.length > 0 && (
-                        <div className="font-mono text-[10px] text-[#0F766E]">
+                        <div className="font-mono text-[10px] text-[#0E7A55]">
                           Docs ingested: {r.submittedDocumentIds.join(', ')}
                         </div>
                       )}
                       {r.triggeredWorkflowIds.length > 0 && (
-                        <div className="font-mono text-[10px] text-[#8E6923]">
+                        <div className="font-mono text-[10px] text-[#1E3FBF]">
                           Incremental workflows triggered: {r.triggeredWorkflowIds.join(', ')}
                         </div>
                       )}
                       {!r.founderResponse && r.submittedDocumentIds.length === 0 && (
-                        <span className="text-[#7C8B85]">Pending founder response</span>
+                        <span className="text-[#7C808B]">Pending founder response</span>
                       )}
                     </td>
                   </tr>
@@ -607,11 +607,11 @@ export function FounderPortalManagerView({
       {/* Invites & Submissions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+          <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
             Active &amp; Historical Invites ({invites.length})
           </h3>
           {invites.length === 0 ? (
-            <p className="text-xs text-[#52655E]">No founder portal invites issued yet.</p>
+            <p className="text-xs text-[#4D5670]">No founder portal invites issued yet.</p>
           ) : (
             <div className="space-y-2.5">
               {invites.map((inv) => {
@@ -619,13 +619,13 @@ export function FounderPortalManagerView({
                 return (
                   <div
                     key={inv.id}
-                    className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-[#10211B]">
+                      <div className="font-semibold text-[#121A2E]">
                         {inv.companyName} · {inv.founderEmail}
                       </div>
-                      <div className="font-mono text-[10px] text-[#52655E] mt-0.5">
+                      <div className="font-mono text-[10px] text-[#4D5670] mt-0.5">
                         ID: {inv.id} · Expires: {inv.expiresAt.slice(0, 16).replace('T', ' ')} UTC
                       </div>
                     </div>
@@ -634,7 +634,7 @@ export function FounderPortalManagerView({
                         Revoked
                       </span>
                     ) : expired ? (
-                      <span className="rounded-full bg-[#FAF8F3] border border-[#DFD9CC] px-2.5 py-0.5 font-mono text-[10px] text-[#6B7A74]">
+                      <span className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px] text-[#5E6680]">
                         Expired
                       </span>
                     ) : (
@@ -654,36 +654,36 @@ export function FounderPortalManagerView({
         </section>
 
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+          <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
             Incoming Founder Submissions ({submissions.length})
           </h3>
           {submissions.length === 0 ? (
-            <p className="text-xs text-[#52655E]">No founder uploads or responses received yet.</p>
+            <p className="text-xs text-[#4D5670]">No founder uploads or responses received yet.</p>
           ) : (
             <div className="space-y-2.5">
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 text-xs space-y-1"
+                  className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#0B251F]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#0E1A36]">
                       {sub.filename ? (
                         <>
-                          <FileText className="w-3.5 h-3.5 text-[#8E6923]" /> {sub.filename}
+                          <FileText className="w-3.5 h-3.5 text-[#1E3FBF]" /> {sub.filename}
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" /> Written Response
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A55]" /> Written Response
                         </>
                       )}
                     </span>
-                    <span className="font-mono text-[10px] text-[#6B7A74]">
+                    <span className="font-mono text-[10px] text-[#5E6680]">
                       {sub.submittedAt.slice(0, 16).replace('T', ' ')}
                     </span>
                   </div>
-                  {sub.answerText && <p className="text-[#344E47]">{sub.answerText}</p>}
-                  <div className="font-mono text-[10px] text-[#6B7A74]">
+                  {sub.answerText && <p className="text-[#343A4E]">{sub.answerText}</p>}
+                  <div className="font-mono text-[10px] text-[#5E6680]">
                     By {sub.submittedByEmail} · SHA-256: {sub.payloadHash.slice(0, 16)}…
                   </div>
                 </div>

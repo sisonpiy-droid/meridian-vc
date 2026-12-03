@@ -101,14 +101,14 @@ import type { UxLayer } from '@/lib/platform/types';
 
 const MERIDIAN_PLATFORM_THEME: PlatformTheme = {
   mode: 'light',
-  accentBg: 'bg-[#0B251F]',
-  accentText: 'text-[#FAF8F3]',
-  accentBorder: 'border-[#B68D40]',
-  panelBg: 'bg-[#FAF8F3]/95',
+  accentBg: 'bg-[#0E1A36]',
+  accentText: 'text-[#FBFBFC]',
+  accentBorder: 'border-[#4A67E8]',
+  panelBg: 'bg-[#FBFBFC]/95',
   cardBg: 'bg-[#FFFFFF]',
-  borderColor: 'border-[#DFD9CC]',
-  primaryText: 'text-[#10211B]',
-  mutedText: 'text-[#52655E]',
+  borderColor: 'border-[#D9DCE5]',
+  primaryText: 'text-[#121A2E]',
+  mutedText: 'text-[#4D5670]',
 };
 
 interface MeridianAppProps {
@@ -950,18 +950,18 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F2EB] text-[#10211B] overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[#F2F4F8] text-[#121A2E] overflow-x-clip">
       {/* =================================================================== */}
       {/* DEEP FOREST INSTITUTIONAL MASTHEAD + MULTI-FUND SWITCHER            */}
       {/* =================================================================== */}
-      <header className="bg-[#0B251F] text-[#FAF8F3] border-b border-[#194036] relative z-40">
+      <header className="bg-[#0E1A36] text-[#FBFBFC] border-b border-[#1C233D] relative z-40">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Left: White-Label Firm Crest + Multi-Fund Workspace Switcher */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 -ml-1 rounded-lg text-[#D3DED9] hover:bg-[#13382F] hover:text-white"
+              className="lg:hidden p-2 -ml-1 rounded-lg text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -970,30 +970,30 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             <button
               type="button"
               onClick={() => navigate('guide')}
-              className="flex items-center gap-2.5 text-left group shrink-0"
+              className="flex items-center gap-2.5 text-left group shrink-0 lg:hidden"
             >
               {/* White-Label Brass Monogram Crest */}
-              <div className="w-9 h-9 rounded-lg bg-[#13382F] border border-[#B68D40]/60 flex items-center justify-center shrink-0 shadow-inner">
-                <span className="font-serif text-sm font-bold tracking-wider text-[#D4AF37]">
+              <div className="w-9 h-9 rounded-lg bg-[#1C2A52] border border-[#4A67E8]/60 flex items-center justify-center shrink-0 shadow-inner">
+                <span className="font-serif text-sm font-bold tracking-wider text-[#8EA2F7]">
                   {firmIdentity.monogram}
                 </span>
               </div>
               <div className="hidden sm:block">
                 <div className="flex items-center gap-2">
-                  <span className="font-serif text-base font-bold tracking-tight text-[#FAF8F3]">
+                  <span className="font-serif text-base font-bold tracking-tight text-[#FBFBFC]">
                     {firmIdentity.firmName}
                   </span>
-                  <span className="hidden md:inline-flex rounded-full bg-[#13382F] border border-[#B68D40]/45 px-2 py-0.5 text-[9px] font-mono font-semibold text-[#E5D2A3]">
+                  <span className="hidden md:inline-flex rounded-full bg-[#1C2A52] border border-[#4A67E8]/45 px-2 py-0.5 text-[9px] font-mono font-semibold text-[#B8C4F5]">
                     Ascension V4
                   </span>
                 </div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8EA69E]">
+                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E94A6]">
                   MeridianVC · Institutional Venture OS
                 </div>
               </div>
             </button>
 
-            <span className="hidden sm:inline-block h-6 w-px bg-[#204D41] mx-1" />
+            <span className="hidden sm:inline-block h-6 w-px bg-[#222B4B] mx-1" />
 
             {/* Crisp Multi-Fund Switcher Dropdown */}
             <div ref={fundDropdownRef} className="relative min-w-0">
@@ -1002,32 +1002,32 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 onClick={() => setFundDropdownOpen((v) => !v)}
                 aria-expanded={fundDropdownOpen}
                 aria-haspopup="listbox"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#245648] bg-[#081D18] hover:border-[#B68D40] px-3 py-1.5 text-left transition-colors max-w-[230px] sm:max-w-[270px]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#263154] bg-[#0B0F1A] hover:border-[#4A67E8] px-3 py-1.5 text-left transition-colors max-w-[230px] sm:max-w-[270px]"
               >
-                <Layers className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                <Layers className="w-3.5 h-3.5 text-[#8EA2F7] shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#FAF8F3] truncate leading-tight">
+                  <div className="text-xs font-semibold text-[#FBFBFC] truncate leading-tight">
                     {fundProfile.fundName}
                   </div>
-                  <div className="text-[10px] font-mono text-[#A6BCB4] leading-tight">
+                  <div className="text-[10px] font-mono text-[#A6ABBC] leading-tight">
                     {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)} · {fundProfile.stageFocus} ·{' '}
                     {portfolio.length} cos
                   </div>
                 </div>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#D4AF37] shrink-0 transition-transform ${
+                  className={`w-3.5 h-3.5 text-[#8EA2F7] shrink-0 transition-transform ${
                     fundDropdownOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {fundDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#071A15] border border-[#245648] shadow-2xl overflow-hidden z-50">
-                  <div className="px-3.5 py-2.5 border-b border-[#183E34] flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3] font-semibold">
+                <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#0A0D17] border border-[#263154] shadow-2xl overflow-hidden z-50">
+                  <div className="px-3.5 py-2.5 border-b border-[#1B223B] flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#B8C4F5] font-semibold">
                       Switch Fund Workspace ({workspaces.length})
                     </span>
-                    <span className="text-[10px] font-mono text-[#8EA69E]">Isolated Ledgers</span>
+                    <span className="text-[10px] font-mono text-[#8E94A6]">Isolated Ledgers</span>
                   </div>
                   <div className="max-h-64 overflow-y-auto p-1.5 space-y-1">
                     {workspaces.map((ws) => {
@@ -1039,13 +1039,13 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                           onClick={() => handleSwitchWorkspace(ws.id)}
                           className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
                             isActive
-                              ? 'bg-[#13382F] border border-[#B68D40]/50 text-[#FAF8F3]'
-                              : 'hover:bg-[#0E2C24] text-[#D3DED9]'
+                              ? 'bg-[#1C2A52] border border-[#4A67E8]/50 text-[#FBFBFC]'
+                              : 'hover:bg-[#121728] text-[#D3D6DE]'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold truncate">{ws.fundProfile.fundName}</div>
-                            <div className="text-[10px] font-mono text-[#9BB0A8] mt-0.5">
+                            <div className="text-[10px] font-mono text-[#9BA0B0] mt-0.5">
                               {formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} ·{' '}
                               {ws.fundProfile.stageFocus} · {ws.portfolio.length} cos · {ws.diligenceHistory.length} IC
                             </div>
@@ -1055,14 +1055,14 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                       );
                     })}
                   </div>
-                  <div className="p-2 border-t border-[#183E34] bg-[#061511]">
+                  <div className="p-2 border-t border-[#1B223B] bg-[#080B13]">
                     <button
                       type="button"
                       onClick={() => {
                         setFundDropdownOpen(false);
                         setCreateFundOpen(true);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B68D40] hover:bg-[#C69C4B] text-[#0B251F] px-3 py-2 text-xs font-bold transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4A67E8] hover:bg-[#1A38C0] text-white px-3 py-2 text-xs font-bold transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Create New Fund
@@ -1075,23 +1075,23 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
           {/* Center Institutional Fund Ledger Strip (Desktop) */}
           <div className="hidden xl:flex items-center gap-3 text-xs font-mono tabular-nums">
-            <div className="flex items-center gap-2 rounded-lg bg-[#081D18] border border-[#194036] px-3 py-1.5">
-              <span className="text-[#8EA69E] text-[10px] uppercase">Reserves</span>
+            <div className="flex items-center gap-2 rounded-lg bg-[#0B0F1A] border border-[#1C233D] px-3 py-1.5">
+              <span className="text-[#8E94A6] text-[10px] uppercase">Reserves</span>
               <span className="font-semibold text-[#5EEAD4]">
                 {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
               </span>
-              <span className="text-[#265649]">|</span>
-              <span className="text-[#8EA69E] text-[10px] uppercase">IC Roster</span>
-              <span className="font-semibold text-[#FAF8F3]">{teamRoster.length}</span>
+              <span className="text-[#263156]">|</span>
+              <span className="text-[#8E94A6] text-[10px] uppercase">IC Roster</span>
+              <span className="font-semibold text-[#FBFBFC]">{teamRoster.length}</span>
             </div>
 
             <button
               type="button"
               onClick={() => navigate('portfolio')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#13382F] hover:bg-[#1B4A3E] border border-[#B68D40]/45 px-3 py-1.5 text-[11px] text-[#E5D2A3] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2A52] hover:bg-[#1F2846] border border-[#4A67E8]/45 px-3 py-1.5 text-[11px] text-[#B8C4F5] transition-colors"
               title="Active portfolio drift lessons fed into IC screening"
             >
-              <GitCompareArrows className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <GitCompareArrows className="w-3.5 h-3.5 text-[#8EA2F7]" />
               <span>{activePortfolioLessons.length} Live Lessons</span>
             </button>
           </div>
@@ -1101,29 +1101,29 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             <button
               type="button"
               onClick={() => openSettingsTab('team')}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#245144] bg-[#081D18] hover:border-[#B68D40] text-[#D3DED9] hover:text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#242F51] bg-[#0B0F1A] hover:border-[#4A67E8] text-[#D3D6DE] hover:text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
               title="Manage Firm Branding & IC Partner Roster"
             >
-              <Users className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Users className="w-3.5 h-3.5 text-[#8EA2F7]" />
               <span>Team ({teamRoster.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => openSettingsTab('fund')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#B68D40]/60 bg-[#13382F] hover:bg-[#1A483D] text-[#E5D2A3] px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#4A67E8]/60 bg-[#1C2A52] hover:bg-[#1E2744] text-[#B8C4F5] px-3 py-1.5 text-xs font-semibold transition-colors"
             >
-              <Sliders className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Sliders className="w-3.5 h-3.5 text-[#8EA2F7]" />
               <span className="hidden sm:inline">Fund Rules</span>
             </button>
 
             <button
               type="button"
               onClick={() => setCmdKOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#245144] bg-[#081D18] hover:border-[#B68D40] text-[#D3DED9] hover:text-white px-2.5 py-1.5 text-xs font-mono transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#242F51] bg-[#0B0F1A] hover:border-[#4A67E8] text-[#D3D6DE] hover:text-white px-2.5 py-1.5 text-xs font-mono transition-colors"
               title="Open Command Palette (Cmd+K)"
             >
-              <Command className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Command className="w-3.5 h-3.5 text-[#8EA2F7]" />
               <span>K</span>
             </button>
           </div>
@@ -1135,25 +1135,26 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       <nav
         aria-label="Primary workspace navigation"
-        className="sticky top-0 z-30 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DFD9CC]"
+        className="md:sticky md:top-0 lg:hidden z-30 bg-[#FBFBFC]/95 backdrop-blur border-b border-[#D9DCE5]"
       >
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EFECE3] py-2 overflow-x-auto">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EEF0F5] py-2 overflow-x-auto">
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => navigate('guide')}
+                aria-current={activeView === 'guide' ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   activeView === 'guide'
-                    ? 'bg-[#0B251F] text-[#FAF8F3]'
-                    : 'text-[#52655E] hover:bg-[#EFECE3] hover:text-[#0B251F]'
+                    ? 'bg-[#0E1A36] text-[#FBFBFC]'
+                    : 'text-[#4D5670] hover:bg-[#EEF0F5] hover:text-[#0E1A36]'
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#B68D40]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#4A67E8]" />
                 <span>Home</span>
               </button>
 
-              <span className="h-4 w-px bg-[#DFD9CC] mx-1" />
+              <span className="h-4 w-px bg-[#D9DCE5] mx-1" />
 
               {SECTION_29_GROUPS.map((grp) => {
                 const isGroupActive = activeView !== 'guide' && activeGroupId === grp.id;
@@ -1161,11 +1162,12 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                   <button
                     key={grp.id}
                     type="button"
+                    aria-current={isGroupActive ? 'page' : undefined}
                     onClick={() => navigate(grp.defaultView)}
                     className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       isGroupActive
-                        ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
-                        : 'text-[#52655E] hover:bg-[#EFECE3] hover:text-[#0B251F]'
+                        ? 'bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
+                        : 'text-[#4D5670] hover:bg-[#EEF0F5] hover:text-[#0E1A36]'
                     }`}
                   >
                     {grp.label}
@@ -1174,11 +1176,11 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               })}
             </div>
 
-            <div className="hidden md:flex items-center gap-2.5 text-[11px] font-mono text-[#6B7A74] shrink-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DFD9CC] px-2.5 py-0.5 text-[#10211B]">
+            <div className="hidden md:flex items-center gap-2.5 text-[11px] font-mono text-[#5E6680] shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#D9DCE5] px-2.5 py-0.5 text-[#121A2E]">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    llmConfig.provider === 'local' ? 'bg-[#0F766E]' : 'bg-[#B68D40]'
+                    llmConfig.provider === 'local' ? 'bg-[#0E7A55]' : 'bg-[#4A67E8]'
                   }`}
                 />
                 {llmConfig.provider === 'local'
@@ -1197,17 +1199,18 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => navigate(item.id)}
                     className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors border-b-2 ${
                       isActive
-                        ? 'border-[#B68D40] text-[#0B251F] bg-white/70'
-                        : 'border-transparent text-[#52655E] hover:text-[#0B251F] hover:bg-[#EFECE3]/60'
+                        ? 'border-[#4A67E8] text-[#0E1A36] bg-white/70'
+                        : 'border-transparent text-[#4D5670] hover:text-[#0E1A36] hover:bg-[#EEF0F5]/60'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#B68D40]' : 'text-[#7C8B85]'}`} />
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#4A67E8]' : 'text-[#7C808B]'}`} />
                     <span>{item.label}</span>
                     {item.id === 'portfolio' && (
-                      <span className="rounded-full bg-[#EFECE3] border border-[#DFD9CC] px-1.5 text-[10px] font-mono text-[#475852]">
+                      <span className="rounded-full bg-[#EEF0F5] border border-[#D9DCE5] px-1.5 text-[10px] font-mono text-[#3F4863]">
                         {portfolio.length}
                       </span>
                     )}
@@ -1224,23 +1227,23 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden flex bg-[#0B251F]/60 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 lg:hidden flex bg-[#0E1A36]/60 backdrop-blur-[2px]"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div
-            className="w-80 max-w-[85vw] h-full bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-col justify-between shadow-2xl border-r border-[#1C453A]"
+            className="w-80 max-w-[85vw] h-full bg-[#0E1A36] text-[#FBFBFC] p-5 flex flex-col justify-between shadow-2xl border-r border-[#1E2743]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-4 overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-[#194036] pb-4">
+              <div className="flex items-center justify-between border-b border-[#1C233D] pb-4">
                 <div>
-                  <div className="font-serif text-xl font-bold text-[#FAF8F3]">{firmIdentity.firmName}</div>
-                  <div className="text-[11px] font-mono text-[#E5D2A3]">{firmIdentity.planBadge}</div>
+                  <div className="font-serif text-xl font-bold text-[#FBFBFC]">{firmIdentity.firmName}</div>
+                  <div className="text-[11px] font-mono text-[#B8C4F5]">{firmIdentity.planBadge}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="p-1.5 rounded-lg text-[#9BB0A8] hover:bg-[#13382F] hover:text-white"
+                  className="p-1.5 rounded-lg text-[#9BA0B0] hover:bg-[#1C2A52] hover:text-white"
                   aria-label="Close navigation menu"
                 >
                   <X className="w-5 h-5" />
@@ -1248,8 +1251,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
 
               {/* Mobile Fund Switcher */}
-              <div className="rounded-xl bg-[#071B16] border border-[#1A4237] p-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#8EA69E]">
+              <div className="rounded-xl bg-[#0B0E17] border border-[#1D253F] p-3 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#8E94A6]">
                   <span>Active Fund ({workspaces.length})</span>
                   <button
                     type="button"
@@ -1257,7 +1260,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                       setMobileDrawerOpen(false);
                       setCreateFundOpen(true);
                     }}
-                    className="text-[#D4AF37] font-semibold"
+                    className="text-[#8EA2F7] font-semibold"
                   >
                     + New Fund
                   </button>
@@ -1265,7 +1268,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 <select
                   value={activeWorkspaceId}
                   onChange={(e) => handleSwitchWorkspace(e.target.value)}
-                  className="w-full rounded-lg bg-[#0D2A23] border border-[#245648] px-2.5 py-2 text-xs font-semibold text-[#FAF8F3]"
+                  className="w-full rounded-lg bg-[#111626] border border-[#263154] px-2.5 py-2 text-xs font-semibold text-[#FBFBFC]"
                 >
                   {workspaces.map((ws) => (
                     <option key={ws.id} value={ws.id}>
@@ -1275,14 +1278,14 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 </select>
                 <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
                   <div>
-                    <span className="text-[10px] text-[#8EA69E] block uppercase">Reserves</span>
+                    <span className="text-[10px] text-[#8E94A6] block uppercase">Reserves</span>
                     <span className="font-semibold text-[#5EEAD4]">
                       {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#8EA69E] block uppercase">IC Team</span>
-                    <span className="text-[#E5D2A3]">{teamRoster.length} partners</span>
+                    <span className="text-[10px] text-[#8E94A6] block uppercase">IC Team</span>
+                    <span className="text-[#B8C4F5]">{teamRoster.length} partners</span>
                   </div>
                 </div>
               </div>
@@ -1293,8 +1296,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                   onClick={() => navigate('guide')}
                   className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                     activeView === 'guide'
-                      ? 'bg-[#B68D40] text-[#0B251F] font-semibold'
-                      : 'text-[#D3DED9] hover:bg-[#13382F] hover:text-white'
+                      ? 'bg-[#4A67E8] text-white font-semibold'
+                      : 'text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white'
                   }`}
                 >
                   <BookOpen className="w-4 h-4" />
@@ -1303,7 +1306,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
                 {SECTION_29_GROUPS.map((grp) => (
                   <div key={grp.id} className="space-y-1 pt-2">
-                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#E5D2A3]">
+                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#B8C4F5]">
                       {grp.label}
                     </div>
                     {grp.items.map((item) => {
@@ -1316,8 +1319,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                           onClick={() => navigate(item.id)}
                           className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                             active
-                              ? 'bg-[#B68D40] text-[#0B251F] font-semibold'
-                              : 'text-[#D3DED9] hover:bg-[#13382F] hover:text-white'
+                              ? 'bg-[#4A67E8] text-white font-semibold'
+                              : 'text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -1330,7 +1333,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#194036] text-[11px] font-mono text-[#8EA69E]">
+            <div className="pt-4 border-t border-[#1C233D] text-[11px] font-mono text-[#8E94A6]">
               Press ⌘K anytime for Command Palette
             </div>
           </div>
@@ -1340,7 +1343,64 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       {/* MAIN INSTITUTIONAL WORKSPACE CANVAS                                 */}
       {/* =================================================================== */}
-      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-24">
+      <div className="flex-1 w-full lg:flex lg:items-start">
+        <aside
+          aria-label="Workspace navigation"
+          className="hidden lg:flex flex-col sticky top-0 self-start h-screen w-[244px] shrink-0 overflow-y-auto bg-[#0E1A36] text-[#E6E9F2]"
+        >
+          <button
+            type="button"
+            onClick={() => navigate('guide')}
+            className="flex items-center gap-3 px-5 py-5 text-left"
+          >
+            <span className="h-7 w-7 bg-[#F2F4F8] flex items-center justify-center"><span className="block h-2.5 w-2.5 bg-[#8EA2F7]" /></span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold tracking-tight text-white">MeridianVC</span>
+              <span className="block truncate text-[12px] text-[#8E9BC4]">{firmIdentity.firmName}</span>
+            </span>
+          </button>
+          <nav className="flex-1 px-3 pb-4">
+            {SECTION_29_GROUPS.map((grp) => {
+              const groupOn = activeView !== 'guide' && activeGroupId === grp.id;
+              return (
+                <div key={grp.id} className="mt-5 first:mt-1">
+                  <p className={`px-2 pb-1.5 text-[13px] font-semibold ${groupOn ? 'text-white' : 'text-[#8E9BC4]'}`}>{grp.label}</p>
+                  <ul>
+                    {grp.items.map((item) => {
+                      const on = activeView === item.id && activeView !== 'guide';
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            aria-current={on ? 'page' : undefined}
+                            onClick={() => navigate(item.id)}
+                            className={`group flex w-full items-center gap-2.5 px-2 py-1.5 text-left text-[13px] transition-colors ${on ? 'bg-white/12 text-white' : 'text-[#C3CAE0] hover:bg-white/6 hover:text-white'}`}
+                          >
+                            <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-white' : 'text-[#8E9BC4]'}`} />
+                            <span className="truncate">{item.label}</span>
+                            {item.id === 'portfolio' && (<span className="ml-auto font-mono text-[12px] text-[#8E9BC4] tabular-nums">{portfolio.length}</span>)}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </nav>
+          <div className="px-3 pb-5">
+            <button
+              type="button"
+              aria-current={activeView === 'guide' ? 'page' : undefined}
+              onClick={() => navigate('guide')}
+              className={`w-full px-2 py-2 text-left text-[13px] border-t border-white/15 transition-colors ${activeView === 'guide' ? 'text-white' : 'text-[#C3CAE0] hover:text-white'}`}
+            >
+              How to use
+            </button>
+          </div>
+        </aside>
+      <main className="flex-1 min-w-0 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-24">
         {activeView === 'guide' && (
           <HowToUseView
             firmIdentity={firmIdentity}
@@ -1503,16 +1563,17 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
           />
         )}
       </main>
+      </div>
 
       {/* Institutional Editorial Footer */}
-      <footer className="border-t border-[#DFD9CC] bg-[#FAF8F3] mt-auto">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7A74] font-mono">
+      <footer className="border-t border-[#D9DCE5] bg-[#FBFBFC] mt-auto">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E6680] font-mono">
           <span>
             {firmIdentity.firmName} · Powered by MeridianVC ({firmIdentity.planBadge}) · {workspaces.length} Fund
             Workspaces
           </span>
           <span>
-            Active Fund: <strong className="text-[#10211B]">{fundProfile.fundName}</strong> ({fundProfile.currency}) ·{' '}
+            Active Fund: <strong className="text-[#121A2E]">{fundProfile.fundName}</strong> ({fundProfile.currency}) ·{' '}
             {teamRoster.length} IC Members
           </span>
         </div>
@@ -1579,18 +1640,18 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
           role="status"
           className={`fixed bottom-20 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs ${
             toast.tone === 'success'
-              ? 'bg-[#0B251F] border-[#B68D40] text-[#FAF8F3]'
+              ? 'bg-[#0E1A36] border-[#4A67E8] text-[#FBFBFC]'
               : toast.tone === 'warn'
               ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-              : 'bg-white border-[#DFD9CC] text-[#10211B]'
+              : 'bg-white border-[#D9DCE5] text-[#121A2E]'
           }`}
         >
           {toast.tone === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#8EA2F7] shrink-0 mt-0.5" />
           ) : toast.tone === 'warn' ? (
             <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
           )}
           <span className="leading-snug flex-1">{toast.message}</span>
           <button

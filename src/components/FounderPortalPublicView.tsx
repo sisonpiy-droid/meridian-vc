@@ -91,11 +91,11 @@ const STATUS_BADGES: Record<
 > = {
   requested: {
     label: 'Awaiting Response',
-    className: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]',
+    className: 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]',
   },
   submitted: {
     label: 'Submitted',
-    className: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+    className: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
   },
   in_review: {
     label: 'In Review',
@@ -250,13 +250,13 @@ export function FounderPortalPublicView({ token }: { token: string }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F2EB] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F2F4F8] flex items-center justify-center p-6">
         <div className="dossier-sheet rounded-2xl p-8 max-w-md w-full text-center space-y-3">
-          <Loader2 className="w-7 h-7 text-[#0B251F] animate-spin mx-auto" />
-          <div className="font-serif text-lg font-semibold text-[#10211B]">
+          <Loader2 className="w-7 h-7 text-[#0E1A36] animate-spin mx-auto" />
+          <div className="font-serif text-lg font-semibold text-[#121A2E]">
             Verifying Expiring Founder Portal Token
           </div>
-          <p className="text-xs text-[#52655E]">
+          <p className="text-xs text-[#4D5670]">
             Validating HMAC signature and scoped diligence requests…
           </p>
         </div>
@@ -267,7 +267,7 @@ export function FounderPortalPublicView({ token }: { token: string }) {
   if (errorState || !portal) {
     const isExpired = errorState?.code === 'PORTAL_TOKEN_EXPIRED';
     return (
-      <div className="min-h-screen bg-[#F5F2EB] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F2F4F8] flex items-center justify-center p-6">
         <div className="dossier-sheet rounded-2xl p-8 max-w-lg w-full space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center shrink-0">
@@ -277,14 +277,14 @@ export function FounderPortalPublicView({ token }: { token: string }) {
               <div className="font-mono text-[10px] uppercase tracking-wider text-[#991B1B] font-semibold">
                 {errorState?.code || 'ACCESS_DENIED'}
               </div>
-              <h1 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h1 className="font-serif text-xl font-semibold text-[#121A2E]">
                 {isExpired ? 'Founder Portal Link Expired' : 'Invalid or Revoked Portal Link'}
               </h1>
             </div>
           </div>
-          <p className="text-sm text-[#4F615A] leading-relaxed">{errorState?.message}</p>
-          <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 text-xs text-[#52655E] space-y-1">
-            <div className="font-semibold text-[#10211B]">Security Notice</div>
+          <p className="text-sm text-[#4F5361] leading-relaxed">{errorState?.message}</p>
+          <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 text-xs text-[#4D5670] space-y-1">
+            <div className="font-semibold text-[#121A2E]">Security Notice</div>
             <p>
               MeridianVC Founder Portal links are HMAC-signed, time-limited, and revocable. Please
               contact your investment team to issue a fresh link if additional diligence items need
@@ -304,35 +304,35 @@ export function FounderPortalPublicView({ token }: { token: string }) {
   const requestTitleById = new Map(portal.requests.map((r) => [r.id, r.title]));
 
   return (
-    <div className="min-h-screen bg-[#F5F2EB] text-[#10211B] flex flex-col">
+    <div className="min-h-screen bg-[#F2F4F8] text-[#121A2E] flex flex-col">
       {/* Standalone Isolated Header — Zero Investor Navigation */}
-      <header className="bg-[#0B251F] text-[#FAF8F3] border-b border-[#194036]">
+      <header className="bg-[#0E1A36] text-[#FBFBFC] border-b border-[#1C233D]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#13382F] border border-[#B68D40]/60 flex items-center justify-center shrink-0">
-              <Lock className="w-4 h-4 text-[#D4AF37]" />
+            <div className="w-10 h-10 rounded-xl bg-[#1C2A52] border border-[#4A67E8]/60 flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4 text-[#8EA2F7]" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-serif text-lg font-bold tracking-tight">
                   {portal.companyName}
                 </span>
-                <span className="rounded-full bg-[#13382F] border border-[#B68D40]/50 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#E5D2A3]">
+                <span className="rounded-full bg-[#1C2A52] border border-[#4A67E8]/50 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#B8C4F5]">
                   External Founder Portal
                 </span>
               </div>
-              <div className="text-xs font-mono text-[#9BB0A8] mt-0.5">
+              <div className="text-xs font-mono text-[#9BA0B0] mt-0.5">
                 Invited Recipient: {portal.founderEmail}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#081D18] border border-[#1E4A3E] px-3.5 py-2 text-xs font-mono">
-            <div className="flex items-center gap-1.5 text-[#E5D2A3]">
-              <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+          <div className="rounded-xl bg-[#0B0F1A] border border-[#202948] px-3.5 py-2 text-xs font-mono">
+            <div className="flex items-center gap-1.5 text-[#B8C4F5]">
+              <Clock className="w-3.5 h-3.5 text-[#8EA2F7]" />
               <span>Link Expires</span>
             </div>
-            <div className="text-[#FAF8F3] mt-0.5 tabular-nums">
+            <div className="text-[#FBFBFC] mt-0.5 tabular-nums">
               {Number.isNaN(expiresDate.getTime())
                 ? portal.expiresAt
                 : expiresDate.toLocaleString()}
@@ -343,16 +343,16 @@ export function FounderPortalPublicView({ token }: { token: string }) {
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Strict Confidentiality & Visibility Isolation Notice */}
-        <section className="rounded-2xl border border-[#99D5CE] bg-[#EBF7F5] p-4 sm:p-5 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5" />
-          <div className="space-y-1 text-xs text-[#10211B]">
-            <div className="font-semibold text-[#0B251F] flex flex-wrap items-center gap-2">
+        <section className="rounded-2xl border border-[#9CA8D2] bg-[#EBF7F5] p-4 sm:p-5 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#0E7A55] shrink-0 mt-0.5" />
+          <div className="space-y-1 text-xs text-[#121A2E]">
+            <div className="font-semibold text-[#0E1A36] flex flex-wrap items-center gap-2">
               <span>Confidentiality &amp; Strict Scope Isolation Notice</span>
-              <span className="rounded bg-white border border-[#99D5CE] px-1.5 py-0.5 font-mono text-[10px] text-[#0F766E]">
+              <span className="rounded bg-white border border-[#9CA8D2] px-1.5 py-0.5 font-mono text-[10px] text-[#0E7A55]">
                 SCOPE: FOUNDER_EXTERNAL_ISOLATED
               </span>
             </div>
-            <p className="text-[#344E47] leading-relaxed">
+            <p className="text-[#343A4E] leading-relaxed">
               This secure workspace displays <strong>only</strong> the specific diligence document
               requests, questionnaires, deadlines, and submission history shared with{' '}
               <strong>{portal.companyName}</strong>. All uploaded documents are stored in an
@@ -366,15 +366,15 @@ export function FounderPortalPublicView({ token }: { token: string }) {
         {/* Progress KPI Strip */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="dossier-sheet rounded-xl p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B7A74]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6680]">
               Total Requests
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#0B251F] tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-[#0E1A36] tabular-nums">
               {portal.requests.length}
             </div>
           </div>
           <div className="dossier-sheet rounded-xl p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B7A74]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6680]">
               Awaiting Action
             </div>
             <div className="mt-1 font-mono text-2xl font-bold text-[#92400E] tabular-nums">
@@ -382,18 +382,18 @@ export function FounderPortalPublicView({ token }: { token: string }) {
             </div>
           </div>
           <div className="dossier-sheet rounded-xl p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B7A74]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6680]">
               Submitted / Accepted
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#0F766E] tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-[#0E7A55] tabular-nums">
               {submittedCount}
             </div>
           </div>
           <div className="dossier-sheet rounded-xl p-4">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B7A74]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#5E6680]">
               Submission Receipts
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#10211B] tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-[#121A2E] tabular-nums">
               {portal.submissions.length}
             </div>
           </div>
@@ -403,10 +403,10 @@ export function FounderPortalPublicView({ token }: { token: string }) {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-[#0B251F]">
+              <h2 className="font-serif text-xl font-semibold text-[#0E1A36]">
                 Requested Documents &amp; Diligence Questionnaire
               </h2>
-              <p className="text-xs text-[#52655E]">
+              <p className="text-xs text-[#4D5670]">
                 Upload requested schedules ({ALLOWED_EXTENSIONS_LABEL}) and/or provide written
                 explanations directly against each request.
               </p>
@@ -415,11 +415,11 @@ export function FounderPortalPublicView({ token }: { token: string }) {
 
           {portal.requests.length === 0 ? (
             <div className="dossier-sheet rounded-2xl p-8 text-center space-y-2">
-              <Info className="w-6 h-6 text-[#8E6923] mx-auto" />
-              <div className="font-serif text-base font-semibold text-[#10211B]">
+              <Info className="w-6 h-6 text-[#1E3FBF] mx-auto" />
+              <div className="font-serif text-base font-semibold text-[#121A2E]">
                 No Open Diligence Requests Assigned Yet
               </div>
-              <p className="text-xs text-[#52655E] max-w-md mx-auto">
+              <p className="text-xs text-[#4D5670] max-w-md mx-auto">
                 Your investment contact has issued this portal invite, and no scoped items are
                 currently open. Check back or refresh once items are assigned.
               </p>
@@ -439,10 +439,10 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                     key={reqItem.id}
                     className="dossier-sheet rounded-2xl p-5 space-y-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFECE3] pb-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEF0F5] pb-3.5">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-[#FAF8F3] border border-[#DFD9CC] px-2 py-0.5 font-mono text-[10px] uppercase text-[#52655E]">
+                          <span className="rounded bg-[#FBFBFC] border border-[#D9DCE5] px-2 py-0.5 font-mono text-[10px] uppercase text-[#4D5670]">
                             {CATEGORY_LABELS[reqItem.category] || reqItem.category}
                           </span>
                           <span
@@ -451,36 +451,36 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                             {statusMeta.label}
                           </span>
                           {reqItem.dueDate && (
-                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8E6923]">
+                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#1E3FBF]">
                               <CalendarClock className="w-3.5 h-3.5" />
                               Due {reqItem.dueDate}
                             </span>
                           )}
                         </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#0B251F]">
+                        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
                           {reqItem.title}
                         </h3>
                         {reqItem.description && (
-                          <p className="text-xs text-[#4F615A] leading-relaxed">
+                          <p className="text-xs text-[#4F5361] leading-relaxed">
                             {reqItem.description}
                           </p>
                         )}
                       </div>
-                      <span className="font-mono text-[10px] text-[#7C8B85] shrink-0">
+                      <span className="font-mono text-[10px] text-[#7C808B] shrink-0">
                         ID: {reqItem.id}
                       </span>
                     </div>
 
                     {reqItem.founderResponse && (
-                      <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 text-xs space-y-1">
-                        <div className="font-mono text-[10px] uppercase text-[#6B7A74] font-semibold">
+                      <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 text-xs space-y-1">
+                        <div className="font-mono text-[10px] uppercase text-[#5E6680] font-semibold">
                           Latest Recorded Founder Note
                         </div>
-                        <p className="text-[#10211B] whitespace-pre-wrap">
+                        <p className="text-[#121A2E] whitespace-pre-wrap">
                           {reqItem.founderResponse}
                         </p>
                         {reqItem.submittedDocumentIds.length > 0 && (
-                          <div className="font-mono text-[10px] text-[#0F766E] pt-1">
+                          <div className="font-mono text-[10px] text-[#0E7A55] pt-1">
                             {reqItem.submittedDocumentIds.length} document(s) attached
                           </div>
                         )}
@@ -492,11 +492,11 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                       <div className="space-y-1.5">
                         <label
                           htmlFor={`file-${reqItem.id}`}
-                          className="block font-mono text-[10px] uppercase tracking-wider text-[#52655E] font-semibold"
+                          className="block font-mono text-[10px] uppercase tracking-wider text-[#4D5670] font-semibold"
                         >
                           Upload Supporting File (Optional)
                         </label>
-                        <div className="rounded-xl border border-dashed border-[#C4BBA8] bg-[#FAF8F3] p-3 space-y-2">
+                        <div className="rounded-xl border border-dashed border-[#C4BBA8] bg-[#FBFBFC] p-3 space-y-2">
                           <input
                             id={`file-${reqItem.id}`}
                             type="file"
@@ -505,9 +505,9 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                               const picked = e.target.files?.[0] ?? null;
                               setFilesByRequest((prev) => ({ ...prev, [reqItem.id]: picked }));
                             }}
-                            className="block w-full text-xs text-[#10211B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0B251F] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#FAF8F3] hover:file:bg-[#13382F]"
+                            className="block w-full text-xs text-[#121A2E] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0E1A36] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#FBFBFC] hover:file:bg-[#1C2A52]"
                           />
-                          <div className="text-[11px] text-[#6B7A74] font-mono">
+                          <div className="text-[11px] text-[#5E6680] font-mono">
                             {selectedFile
                               ? `Selected: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
                               : `Accepted: ${ALLOWED_EXTENSIONS_LABEL}`}
@@ -518,7 +518,7 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                       <div className="space-y-1.5">
                         <label
                           htmlFor={`answer-${reqItem.id}`}
-                          className="block font-mono text-[10px] uppercase tracking-wider text-[#52655E] font-semibold"
+                          className="block font-mono text-[10px] uppercase tracking-wider text-[#4D5670] font-semibold"
                         >
                           Written Response / Clarification Note
                         </label>
@@ -533,7 +533,7 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                             }))
                           }
                           placeholder="Provide context, accounting basis, reporting period, or answers to this request…"
-                          className="w-full rounded-xl border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:outline-none"
+                          className="w-full rounded-xl border border-[#D9DCE5] bg-white px-3 py-2 text-xs text-[#121A2E] placeholder:text-[#8A8D98] focus:border-[#0E1A36] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -545,7 +545,7 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                     )}
 
                     {receipt && (
-                      <div className="rounded-lg border border-[#99D5CE] bg-[#EBF7F5] px-3.5 py-2.5 text-xs text-[#0F766E] flex flex-wrap items-center justify-between gap-2">
+                      <div className="rounded-lg border border-[#9CA8D2] bg-[#EBF7F5] px-3.5 py-2.5 text-xs text-[#0E7A55] flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 shrink-0" />
                           <span>
@@ -567,14 +567,14 @@ export function FounderPortalPublicView({ token }: { token: string }) {
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => void handleSubmit(reqItem)}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60"
                       >
                         {isSubmitting ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8EA2F7]" />
                         ) : selectedFile ? (
-                          <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <Upload className="w-3.5 h-3.5 text-[#8EA2F7]" />
                         ) : (
-                          <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <Send className="w-3.5 h-3.5 text-[#8EA2F7]" />
                         )}
                         {isSubmitting
                           ? 'Uploading & Verifying…'
@@ -592,51 +592,51 @@ export function FounderPortalPublicView({ token }: { token: string }) {
 
         {/* Submission History */}
         <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 border-b border-[#EFECE3] pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#EEF0F5] pb-3">
             <div className="flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#0F766E]" />
-              <h2 className="font-serif text-lg font-semibold text-[#0B251F]">
+              <FileCheck2 className="w-4 h-4 text-[#0E7A55]" />
+              <h2 className="font-serif text-lg font-semibold text-[#0E1A36]">
                 Submission History ({portal.submissions.length})
               </h2>
             </div>
-            <span className="font-mono text-[10px] text-[#6B7A74] uppercase">
+            <span className="font-mono text-[10px] text-[#5E6680] uppercase">
               Timestamped Audit Receipts
             </span>
           </div>
 
           {portal.submissions.length === 0 ? (
-            <p className="text-xs text-[#6B7A74] py-4 text-center">
+            <p className="text-xs text-[#5E6680] py-4 text-center">
               No submissions recorded yet on this portal invite.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EFECE3] font-mono text-[10px] uppercase text-[#6B7A74]">
+                  <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
                     <th className="py-2 pr-3">Submitted At</th>
                     <th className="py-2 pr-3">Request</th>
                     <th className="py-2 pr-3">Type</th>
                     <th className="py-2">Document / Response</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1EDE4]">
+                <tbody className="divide-y divide-[#EEF0F5]">
                   {portal.submissions.map((s) => (
                     <tr key={s.id} className="align-top">
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#52655E] whitespace-nowrap tabular-nums">
+                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#4D5670] whitespace-nowrap tabular-nums">
                         {s.submittedAt.slice(0, 19).replace('T', ' ')}
                       </td>
-                      <td className="py-2.5 pr-3 font-medium text-[#10211B]">
+                      <td className="py-2.5 pr-3 font-medium text-[#121A2E]">
                         {(s.requestId && requestTitleById.get(s.requestId)) || s.requestId || '—'}
                       </td>
                       <td className="py-2.5 pr-3">
-                        <span className="rounded bg-[#FAF8F3] border border-[#DFD9CC] px-2 py-0.5 font-mono text-[10px] text-[#52655E] whitespace-nowrap">
+                        <span className="rounded bg-[#FBFBFC] border border-[#D9DCE5] px-2 py-0.5 font-mono text-[10px] text-[#4D5670] whitespace-nowrap">
                           {s.submissionType.replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="py-2.5 text-[#344E47]">
+                      <td className="py-2.5 text-[#343A4E]">
                         {s.filename && (
-                          <div className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0B251F] font-semibold mr-2">
-                            <FileText className="w-3.5 h-3.5 text-[#8E6923]" />
+                          <div className="inline-flex items-center gap-1 font-mono text-[11px] text-[#0E1A36] font-semibold mr-2">
+                            <FileText className="w-3.5 h-3.5 text-[#1E3FBF]" />
                             {s.filename}
                           </div>
                         )}
@@ -651,7 +651,7 @@ export function FounderPortalPublicView({ token }: { token: string }) {
         </section>
       </main>
 
-      <footer className="border-t border-[#DFD9CC] bg-[#FAF8F3] py-4 px-4 sm:px-6 text-center text-[11px] font-mono text-[#6B7A74]">
+      <footer className="border-t border-[#D9DCE5] bg-[#FBFBFC] py-4 px-4 sm:px-6 text-center text-[11px] font-mono text-[#5E6680]">
         MeridianVC Secure External Founder Portal · Scoped &amp; Isolated · Invite ID:{' '}
         {portal.inviteId}
       </footer>

@@ -142,7 +142,7 @@ const CLASSIFICATION_STYLES: Record<
 > = {
   cleared: {
     label: 'Cleared',
-    badge: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+    badge: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
   },
   accounting_difference: {
     label: 'Accounting Difference',
@@ -150,7 +150,7 @@ const CLASSIFICATION_STYLES: Record<
   },
   reporting_inconsistency: {
     label: 'Reporting Inconsistency',
-    badge: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]',
+    badge: 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]',
   },
   risk_flag: {
     label: 'Risk Flag',
@@ -166,16 +166,16 @@ const CLASSIFICATION_STYLES: Record<
   },
   insufficient_documents: {
     label: 'Insufficient Documents',
-    badge: 'bg-[#FAF8F3] text-[#6B7A74] border-[#DFD9CC]',
+    badge: 'bg-[#FBFBFC] text-[#5E6680] border-[#D9DCE5]',
   },
 };
 
 const RATING_STYLES: Record<string, string> = {
-  strong: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+  strong: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
   acceptable: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
-  caution: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]',
+  caution: 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]',
   weak: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
-  insufficient_data: 'bg-[#FAF8F3] text-[#6B7A74] border-[#DFD9CC]',
+  insufficient_data: 'bg-[#FBFBFC] text-[#5E6680] border-[#D9DCE5]',
 };
 
 export function FinancialForensicsV4View({
@@ -608,21 +608,21 @@ export function FinancialForensicsV4View({
   return (
     <div className="space-y-6">
       {/* Forest Institutional Header */}
-      <section className="rounded-2xl bg-[#0B251F] border border-[#194036] p-6 text-[#FAF8F3] space-y-4">
+      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#173F35] border border-[#B68D40]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#E5D2A3]">
+              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
                 Ascension V4 · 20-Check Institutional Forensics
               </span>
-              <span className="rounded-full bg-[#0F2F28] border border-[#25594B] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
+              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
                 Zero Hardcoded FX · Non-Accusatory Taxonomy · 8 Quality Dimensions
               </span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
               Institutional Financial Forensics &amp; Quality Assessment
             </h2>
-            <p className="text-xs text-[#C2D3CD] max-w-3xl">
+            <p className="text-xs text-[#C2C6D3] max-w-3xl">
               Evaluates 20 deterministic forensic checks across revenue recognition, cash conversion,
               margins, concentration, cap table, and runway. Preserves native currency and enforces
               explicit dated or partner-approved FX policies before cross-currency comparisons.
@@ -642,7 +642,7 @@ export function FinancialForensicsV4View({
                     setReportingUnit(found.currency === 'INR' ? 'crores' : 'millions');
                   }
                 }}
-                className="rounded-lg border border-[#245648] bg-[#081D18] px-3 py-2 text-xs text-[#FAF8F3]"
+                className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC]"
               >
                 <option value="">Select Deal Room…</option>
                 {rooms.map((r) => (
@@ -656,7 +656,7 @@ export function FinancialForensicsV4View({
               type="button"
               disabled={loading || !selectedRoomId}
               onClick={() => void handleRunFullForensics(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#DFBC49] text-[#0B251F] px-3.5 py-2 text-xs font-bold transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -684,13 +684,13 @@ export function FinancialForensicsV4View({
 
       {/* Explicit FX Reconciliation Policy Selector (Zero Hardcoded FX) */}
       <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFECE3] pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EEF0F5] pb-3">
           <div>
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
               <ArrowRightLeft className="w-3.5 h-3.5" />
               Explicit FX Reconciliation Policy (Zero Hardcoded Default Rates)
             </div>
-            <p className="text-xs text-[#52655E] mt-0.5">
+            <p className="text-xs text-[#4D5670] mt-0.5">
               Native currencies are always preserved. Leave empty to require explicit FX
               reconciliation on cross-currency figures, or attach a dated sourced FX rate /
               partner-approved assumption below.
@@ -708,7 +708,7 @@ export function FinancialForensicsV4View({
                   setReportingUnit('millions');
                 }
               }}
-              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
@@ -728,7 +728,7 @@ export function FinancialForensicsV4View({
                     | 'audited_statutory_filing'
                 )
               }
-              className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs"
             >
               <option value="management_accounts_pnl">Origin: Management Accounts / P&amp;L</option>
               <option value="founder_spreadsheet">Origin: Founder Spreadsheet</option>
@@ -740,11 +740,11 @@ export function FinancialForensicsV4View({
 
         <form onSubmit={handleAddFxRate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end">
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">Base</label>
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">Base</label>
             <select
               value={fxBase}
               onChange={(e) => setFxBase(e.target.value as SupportedCurrency)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -752,11 +752,11 @@ export function FinancialForensicsV4View({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">Quote</label>
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">Quote</label>
             <select
               value={fxQuote}
               onChange={(e) => setFxQuote(e.target.value as SupportedCurrency)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -764,7 +764,7 @@ export function FinancialForensicsV4View({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
               Explicit Rate (1 {fxBase} = ?)
             </label>
             <input
@@ -774,31 +774,31 @@ export function FinancialForensicsV4View({
               value={fxRateInput}
               onChange={(e) => setFxRateInput(e.target.value)}
               placeholder="Enter sourced rate"
-              className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">Basis</label>
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">Basis</label>
             <select
               value={fxBasis}
               onChange={(e) => setFxBasis(e.target.value as FxRateBasis)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-1.5 text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2 py-1.5 text-xs"
             >
               <option value="dated_sourced_fx">Dated Sourced FX</option>
               <option value="user_approved_assumption">User-Approved Assumption</option>
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">As-Of Date</label>
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">As-Of Date</label>
             <input
               type="date"
               value={fxDate}
               onChange={(e) => setFxDate(e.target.value)}
-              className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono text-xs"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
               Source / Approver
             </label>
             <input
@@ -812,14 +812,14 @@ export function FinancialForensicsV4View({
               placeholder={
                 fxBasis === 'user_approved_assumption' ? 'Approving Partner' : 'e.g. RBI FBIL'
               }
-              className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
           >
-            <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
             Add FX Rate
           </button>
         </form>
@@ -827,7 +827,7 @@ export function FinancialForensicsV4View({
         {fxError && <p className="text-xs text-[#991B1B]">{fxError}</p>}
 
         {fxRates.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#D5CEBE] bg-[#FAF8F3] px-3.5 py-2 text-xs text-[#52655E]">
+          <div className="rounded-lg border border-dashed border-[#D5CEBE] bg-[#FBFBFC] px-3.5 py-2 text-xs text-[#4D5670]">
             <strong>Active FX Policy: None applied.</strong> Same-currency checks scale exactly
             (e.g., INR Lakhs ↔ INR Crores); cross-currency checks honestly flag{' '}
             <code className="font-mono text-[#6B21A8]">fx_reconciliation_required</code>.
@@ -837,7 +837,7 @@ export function FinancialForensicsV4View({
             {fxRates.map((r) => (
               <span
                 key={`${r.baseCurrency}-${r.quoteCurrency}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#99D5CE] bg-[#EBF7F5] px-3 py-1 text-xs font-mono text-[#0B251F]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#9CA8D2] bg-[#EBF7F5] px-3 py-1 text-xs font-mono text-[#0E1A36]"
               >
                 <span>
                   1 {r.baseCurrency} = {r.rate} {r.quoteCurrency} · {r.asOfDate} ({r.basis.replace(/_/g, ' ')})
@@ -863,11 +863,11 @@ export function FinancialForensicsV4View({
         )}
 
         {/* Expandable Structured Forensic Statement Inputs */}
-        <div className="pt-2 border-t border-[#EFECE3]">
+        <div className="pt-2 border-t border-[#EEF0F5]">
           <button
             type="button"
             onClick={() => setShowScheduleEditor((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B251F] hover:text-[#8E6923]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E1A36] hover:text-[#1E3FBF]"
           >
             {showScheduleEditor ? (
               <ChevronUp className="w-4 h-4" />
@@ -914,7 +914,7 @@ export function FinancialForensicsV4View({
                 { key: 'reportedMonthlyBurn', label: 'Reported Monthly Burn', val: sched.reportedMonthlyBurn },
               ].map((field) => (
                 <div key={field.key}>
-                  <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                  <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                     {field.label}
                   </label>
                   <input
@@ -926,12 +926,12 @@ export function FinancialForensicsV4View({
                       else setSched((prev) => ({ ...prev, [field.key]: e.target.value }));
                     }}
                     placeholder="Optional"
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono text-xs"
                   />
                 </div>
               ))}
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                   Deck Headline Currency
                 </label>
                 <select
@@ -942,7 +942,7 @@ export function FinancialForensicsV4View({
                       deckHeadlineCur: e.target.value as SupportedCurrency,
                     }))
                   }
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -950,13 +950,13 @@ export function FinancialForensicsV4View({
                 </select>
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[#6B7A74] mb-1">
+                <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
                   Native Scale Unit
                 </label>
                 <select
                   value={reportingUnit}
                   onChange={(e) => setReportingUnit(e.target.value as MonetaryUnit)}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 font-mono text-xs"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono text-xs"
                 >
                   {UNITS.map((u) => (
                     <option key={u} value={u}>{u}</option>
@@ -970,51 +970,51 @@ export function FinancialForensicsV4View({
 
       {!selectedRoomId ? (
         <div className="dossier-sheet rounded-2xl p-10 text-center space-y-2">
-          <FileSearch className="w-7 h-7 text-[#8E6923] mx-auto" />
-          <div className="font-serif text-lg font-semibold text-[#10211B]">
+          <FileSearch className="w-7 h-7 text-[#1E3FBF] mx-auto" />
+          <div className="font-serif text-lg font-semibold text-[#121A2E]">
             No Deal Room Selected
           </div>
-          <p className="text-xs text-[#52655E] max-w-md mx-auto">
+          <p className="text-xs text-[#4D5670] max-w-md mx-auto">
             Create a Deal Room and upload pitch decks / management P&amp;L schedules to run all 20
             institutional forensic checks and score the 8 financial quality dimensions.
           </p>
         </div>
       ) : !report ? (
-        <div className="dossier-sheet rounded-2xl p-8 text-center text-xs font-mono text-[#6B7A74]">
+        <div className="dossier-sheet rounded-2xl p-8 text-center text-xs font-mono text-[#5E6680]">
           {loading ? 'Executing 20-check financial forensics engine…' : 'Click "Run & Persist 20-Check Audit" to evaluate this deal room.'}
         </div>
       ) : (
         <>
           {/* Epistemic Provenance Disclosure */}
-          <section className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <section className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#8E6923] shrink-0" />
-              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-white border border-[#DFD9CC] text-[#10211B]">
+              <ShieldCheck className="w-4 h-4 text-[#1E3FBF] shrink-0" />
+              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-white border border-[#D9DCE5] text-[#121A2E]">
                 Epistemic: {report.epistemicSummary.epistemicClass.replace(/_/g, ' ')}
               </span>
-              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-white border border-[#DFD9CC] text-[#0F766E]">
+              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-white border border-[#D9DCE5] text-[#0E7A55]">
                 Extraction Accuracy: {report.epistemicSummary.extractionAccuracy}
               </span>
-              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
+              <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#EEF1FD] border border-[#FDE68A] text-[#92400E]">
                 Verification: {report.epistemicSummary.verificationStatus.replace(/_/g, ' ')}
               </span>
             </div>
-            <span className="text-[11px] text-[#52655E]">{report.epistemicSummary.note}</span>
+            <span className="text-[11px] text-[#4D5670]">{report.epistemicSummary.note}</span>
           </section>
 
           {/* 8-Dimension Financial Quality Assessment */}
           <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-3">
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E6923] font-semibold">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
                   8-Dimension Institutional Financial Quality Assessment
                 </div>
-                <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                   {report.companyName} · Quality Scorecard ({report.reportingCurrency})
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-bold text-[#0B251F] tabular-nums">
+                <span className="font-mono text-sm font-bold text-[#0E1A36] tabular-nums">
                   Overall:{' '}
                   {report.qualityAssessment.overallScore !== null
                     ? `${report.qualityAssessment.overallScore}/100`
@@ -1034,10 +1034,10 @@ export function FinancialForensicsV4View({
               {report.qualityAssessment.dimensions.map((dim) => (
                 <div
                   key={dim.dimensionId}
-                  className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3.5 space-y-2"
+                  className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="text-xs font-semibold text-[#10211B]">{dim.label}</div>
+                    <div className="text-xs font-semibold text-[#121A2E]">{dim.label}</div>
                     <span
                       className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase font-semibold shrink-0 ${
                         RATING_STYLES[dim.rating] || RATING_STYLES.insufficient_data
@@ -1047,20 +1047,20 @@ export function FinancialForensicsV4View({
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between font-mono">
-                    <span className="text-xl font-bold text-[#0B251F] tabular-nums">
+                    <span className="text-xl font-bold text-[#0E1A36] tabular-nums">
                       {dim.score !== null ? `${dim.score}` : '—'}
                     </span>
-                    <span className="text-[10px] text-[#6B7A74]">
+                    <span className="text-[10px] text-[#5E6680]">
                       {dim.checksEvaluated}/{dim.checksTotal} checks
                     </span>
                   </div>
                   {dim.drivers.length > 0 && (
-                    <div className="text-[11px] text-[#344E47] line-clamp-2">
+                    <div className="text-[11px] text-[#343A4E] line-clamp-2">
                       {dim.drivers[0]}
                     </div>
                   )}
                   {dim.gaps.length > 0 && (
-                    <div className="text-[10px] font-mono text-[#8E6923] line-clamp-2">
+                    <div className="text-[10px] font-mono text-[#1E3FBF] line-clamp-2">
                       Gap: {dim.gaps[0]}
                     </div>
                   )}
@@ -1071,12 +1071,12 @@ export function FinancialForensicsV4View({
 
           {/* 20-Check Forensic Matrix */}
           <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-3">
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#0B251F]">
+                <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
                   20-Check Forensic Ledger ({report.summary.evaluatedCount}/20 Evaluated)
                 </h3>
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   Cleared: {report.summary.clearedCount} · Accounting Diff:{' '}
                   {report.summary.accountingDifferencesCount} · Reporting Inconsistency:{' '}
                   {report.summary.reportingInconsistenciesCount} · Risk Flags:{' '}
@@ -1089,7 +1089,7 @@ export function FinancialForensicsV4View({
               <button
                 type="button"
                 onClick={() => void runReadOnlyRoomForensics(selectedRoomId)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 Refresh
@@ -1115,8 +1115,8 @@ export function FinancialForensicsV4View({
                   onClick={() => setFilterClass(pill.id)}
                   className={`rounded-full px-3 py-1 font-mono text-[11px] border transition-colors ${
                     filterClass === pill.id
-                      ? 'bg-[#0B251F] text-[#FAF8F3] border-[#0B251F]'
-                      : 'bg-[#FAF8F3] text-[#52655E] border-[#DFD9CC] hover:text-[#0B251F]'
+                      ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#0E1A36]'
+                      : 'bg-[#FBFBFC] text-[#4D5670] border-[#D9DCE5] hover:text-[#0E1A36]'
                   }`}
                 >
                   {pill.label}
@@ -1131,20 +1131,20 @@ export function FinancialForensicsV4View({
                 return (
                   <div
                     key={chk.checkId}
-                    className="rounded-xl border border-[#DFD9CC] bg-white overflow-hidden"
+                    className="rounded-xl border border-[#D9DCE5] bg-white overflow-hidden"
                   >
                     <button
                       type="button"
                       onClick={() =>
                         setExpandedChecks((prev) => ({ ...prev, [chk.checkId]: !prev[chk.checkId] }))
                       }
-                      className="w-full px-4 py-3 text-left flex flex-wrap items-center justify-between gap-2 hover:bg-[#FAF8F3]/70 transition-colors"
+                      className="w-full px-4 py-3 text-left flex flex-wrap items-center justify-between gap-2 hover:bg-[#FBFBFC]/70 transition-colors"
                     >
                       <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                        <span className="font-mono text-[11px] font-bold text-[#8E6923] w-6">
+                        <span className="font-mono text-[11px] font-bold text-[#1E3FBF] w-6">
                           #{String(chk.checkNumber).padStart(2, '0')}
                         </span>
-                        <span className="text-sm font-semibold text-[#10211B]">{chk.checkName}</span>
+                        <span className="text-sm font-semibold text-[#121A2E]">{chk.checkName}</span>
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${style.badge}`}
                         >
@@ -1162,7 +1162,7 @@ export function FinancialForensicsV4View({
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-[#6B7A74]">
+                      <div className="flex items-center gap-2 text-xs text-[#5E6680]">
                         <span className="hidden md:inline font-mono text-[11px] truncate max-w-xs">
                           {chk.quantitativeDetail}
                         </span>
@@ -1175,33 +1175,33 @@ export function FinancialForensicsV4View({
                     </button>
 
                     {isOpen && (
-                      <div className="px-4 pb-4 pt-2 border-t border-[#EFECE3] bg-[#FAF8F3]/50 space-y-3 text-xs">
-                        <p className="text-[#10211B] leading-relaxed">{chk.summary}</p>
-                        <div className="font-mono text-[11px] text-[#344E47] bg-white rounded-lg border border-[#EFECE3] px-3 py-2">
+                      <div className="px-4 pb-4 pt-2 border-t border-[#EEF0F5] bg-[#FBFBFC]/50 space-y-3 text-xs">
+                        <p className="text-[#121A2E] leading-relaxed">{chk.summary}</p>
+                        <div className="font-mono text-[11px] text-[#343A4E] bg-white rounded-lg border border-[#EEF0F5] px-3 py-2">
                           {chk.quantitativeDetail}
                         </div>
 
                         {chk.citations.length > 0 && (
                           <div className="space-y-1.5">
-                            <div className="font-mono text-[10px] uppercase text-[#6B7A74] font-semibold">
+                            <div className="font-mono text-[10px] uppercase text-[#5E6680] font-semibold">
                               Cited Figures (Native Currency &amp; Epistemic Provenance)
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                               {chk.citations.map((cit, idx) => (
                                 <div
                                   key={idx}
-                                  className="rounded-lg border border-[#DFD9CC] bg-white p-2.5 text-[11px] space-y-0.5"
+                                  className="rounded-lg border border-[#D9DCE5] bg-white p-2.5 text-[11px] space-y-0.5"
                                 >
-                                  <div className="font-mono font-bold text-[#0B251F]">
+                                  <div className="font-mono font-bold text-[#0E1A36]">
                                     {cit.originalFormatted}{' '}
-                                    <span className="font-normal text-[#6B7A74]">
+                                    <span className="font-normal text-[#5E6680]">
                                       ({cit.period})
                                     </span>
                                   </div>
-                                  <div className="text-[#52655E]">
+                                  <div className="text-[#4D5670]">
                                     {cit.documentRef} · {cit.location}
                                   </div>
-                                  <div className="font-mono text-[10px] text-[#8E6923]">
+                                  <div className="font-mono text-[10px] text-[#1E3FBF]">
                                     {cit.epistemicClass} · accuracy: {cit.extractionAccuracy} ·{' '}
                                     {cit.verificationStatus}
                                   </div>
@@ -1213,10 +1213,10 @@ export function FinancialForensicsV4View({
 
                         {chk.benignExplanations.length > 0 && (
                           <div className="space-y-1">
-                            <div className="font-mono text-[10px] uppercase text-[#6B7A74] font-semibold">
+                            <div className="font-mono text-[10px] uppercase text-[#5E6680] font-semibold">
                               Plausible Non-Accusatory / Benign Explanations
                             </div>
-                            <ul className="list-disc pl-4 space-y-0.5 text-[#344E47]">
+                            <ul className="list-disc pl-4 space-y-0.5 text-[#343A4E]">
                               {chk.benignExplanations.map((b, idx) => (
                                 <li key={idx}>{b}</li>
                               ))}
@@ -1231,23 +1231,23 @@ export function FinancialForensicsV4View({
                         )}
 
                         {chk.founderClarificationQuestion && (
-                          <div className="rounded-lg border border-[#DFD9CC] bg-white p-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="rounded-lg border border-[#D9DCE5] bg-white p-3 flex flex-wrap items-center justify-between gap-2">
                             <div className="space-y-0.5 flex-1 min-w-[200px]">
-                              <div className="font-mono text-[10px] uppercase text-[#8E6923] font-semibold">
+                              <div className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold">
                                 Founder Clarification Question
                               </div>
-                              <p className="text-[#10211B]">{chk.founderClarificationQuestion}</p>
+                              <p className="text-[#121A2E]">{chk.founderClarificationQuestion}</p>
                             </div>
                             <button
                               type="button"
                               disabled={sendingQuestionId === chk.checkId}
                               onClick={() => void handleDispatchFounderClarification(chk)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3 py-1.5 text-[11px] font-semibold shrink-0 disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-[11px] font-semibold shrink-0 disabled:opacity-50"
                             >
                               {sendingQuestionId === chk.checkId ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
-                                <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                                <Send className="w-3.5 h-3.5 text-[#8EA2F7]" />
                               )}
                               Send to Founder Portal
                             </button>
@@ -1264,19 +1264,19 @@ export function FinancialForensicsV4View({
           {/* Missing Statements + Founder Clarification Packet */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 font-serif text-base font-semibold text-[#0B251F]">
-                <AlertTriangle className="w-4 h-4 text-[#B68D40]" />
+              <div className="flex items-center gap-2 font-serif text-base font-semibold text-[#0E1A36]">
+                <AlertTriangle className="w-4 h-4 text-[#4A67E8]" />
                 Missing Financial Statements Checklist ({report.missingStatementsChecklist.length})
               </div>
               {report.missingStatementsChecklist.length === 0 ? (
-                <div className="flex items-center gap-2 text-xs text-[#0F766E]">
+                <div className="flex items-center gap-2 text-xs text-[#0E7A55]">
                   <CheckCircle2 className="w-4 h-4" /> All forensic schedules supplied.
                 </div>
               ) : (
-                <ul className="space-y-1.5 text-xs text-[#344E47]">
+                <ul className="space-y-1.5 text-xs text-[#343A4E]">
                   {report.missingStatementsChecklist.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="font-mono text-[10px] text-[#8E6923] mt-0.5">•</span>
+                      <span className="font-mono text-[10px] text-[#1E3FBF] mt-0.5">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -1286,7 +1286,7 @@ export function FinancialForensicsV4View({
 
             <section className="dossier-sheet rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-serif text-base font-semibold text-[#0B251F]">
+                <div className="flex items-center gap-2 font-serif text-base font-semibold text-[#0E1A36]">
                   <ShieldAlert className="w-4 h-4 text-[#991B1B]" />
                   Founder Clarification Packet ({report.founderClarificationPacket.length})
                 </div>
@@ -1303,24 +1303,24 @@ export function FinancialForensicsV4View({
                         ok ? 'success' : 'warn'
                       );
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1 text-[11px] font-mono text-[#10211B] hover:bg-white"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1 text-[11px] font-mono text-[#121A2E] hover:bg-white"
                   >
                     <Copy className="w-3 h-3" /> Copy Packet
                   </button>
                 )}
               </div>
               {report.founderClarificationPacket.length === 0 ? (
-                <p className="text-xs text-[#52655E]">
+                <p className="text-xs text-[#4D5670]">
                   No open forensic clarification questions generated yet.
                 </p>
               ) : (
-                <ul className="space-y-2 text-xs text-[#344E47]">
+                <ul className="space-y-2 text-xs text-[#343A4E]">
                   {report.founderClarificationPacket.map((q) => (
                     <li
                       key={q.checkId}
-                      className="rounded-lg border border-[#EFECE3] bg-[#FAF8F3] p-2.5"
+                      className="rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] p-2.5"
                     >
-                      <span className="font-mono text-[10px] uppercase text-[#8E6923] font-semibold mr-1.5">
+                      <span className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold mr-1.5">
                         [{q.materiality}]
                       </span>
                       {q.question}

@@ -135,26 +135,26 @@ export function AddPortfolioCompanyModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B251F]/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1A36]/65 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Add Portfolio Company"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-white border border-[#DFD9CC] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl rounded-2xl bg-white border border-[#D9DCE5] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#0B251F] text-[#FAF8F3] px-6 py-4 flex items-center justify-between border-b border-[#194036]">
+        <div className="bg-[#0E1A36] text-[#FBFBFC] px-6 py-4 flex items-center justify-between border-b border-[#1C233D]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#13382F] border border-[#B68D40]/50 flex items-center justify-center">
-              <Briefcase className="w-4 h-4 text-[#D4AF37]" />
+            <div className="w-9 h-9 rounded-lg bg-[#1C2A52] border border-[#4A67E8]/50 flex items-center justify-center">
+              <Briefcase className="w-4 h-4 text-[#8EA2F7]" />
             </div>
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#B8C4F5]">
                 15-Second Portfolio Onboarding · {fundProfile.fundName}
               </p>
-              <h2 className="font-serif text-xl font-semibold text-[#FAF8F3]">
+              <h2 className="font-serif text-xl font-semibold text-[#FBFBFC]">
                 Add Real Portfolio Company
               </h2>
             </div>
@@ -162,7 +162,7 @@ export function AddPortfolioCompanyModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#9BB0A8] hover:bg-[#13382F] hover:text-white"
+            className="p-1.5 rounded-lg text-[#9BA0B0] hover:bg-[#1C2A52] hover:text-white"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -172,7 +172,7 @@ export function AddPortfolioCompanyModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-6">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Company Name *
               </label>
               <input
@@ -181,18 +181,18 @@ export function AddPortfolioCompanyModal({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g., Helios Payments"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-6">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Partner Lead (Board / Deal Owner)
               </label>
               <select
                 value={partnerLeadId}
                 onChange={(e) => setPartnerLeadId(e.target.value)}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               >
                 {teamRoster.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -203,7 +203,7 @@ export function AddPortfolioCompanyModal({
             </div>
 
             <div className="sm:col-span-5">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Sector
               </label>
               <input
@@ -211,7 +211,7 @@ export function AddPortfolioCompanyModal({
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
                 list="meridian-sector-suggestions"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B]"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E]"
               />
               <datalist id="meridian-sector-suggestions">
                 {fundProfile.targetSectors.map((s) => (
@@ -221,13 +221,13 @@ export function AddPortfolioCompanyModal({
             </div>
 
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Stage
               </label>
               <select
                 value={stage}
                 onChange={(e) => setStage(e.target.value as FundStage)}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2 text-sm text-[#10211B]"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-sm text-[#121A2E]"
               >
                 {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
                   <option key={s} value={s}>
@@ -238,7 +238,7 @@ export function AddPortfolioCompanyModal({
             </div>
 
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Website (Optional)
               </label>
               <input
@@ -246,17 +246,17 @@ export function AddPortfolioCompanyModal({
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://company.com"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B]"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm font-mono text-[#121A2E]"
               />
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 space-y-3">
+          <div className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#8E6923] font-semibold">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#1E3FBF] font-semibold">
                 Position &amp; Live Operating Telemetry
               </span>
-              <span className="text-[10px] font-mono text-[#6B7A74]">
+              <span className="text-[10px] font-mono text-[#5E6680]">
                 Check: {formatMoneyM(investedM, fundProfile.currency, 1)} · Mark:{' '}
                 {formatMoneyM(currentValuationM, fundProfile.currency, 1)}
               </span>
@@ -264,29 +264,29 @@ export function AddPortfolioCompanyModal({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Invested ($M eq)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Invested ($M eq)</label>
                 <input
                   type="number"
                   step="0.1"
                   min="0.05"
                   value={investedM}
                   onChange={(e) => setInvestedM(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Current Val ($M eq)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Current Val ($M eq)</label>
                 <input
                   type="number"
                   step="0.5"
                   min="0.5"
                   value={currentValuationM}
                   onChange={(e) => setCurrentValuationM(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Ownership (%)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Ownership (%)</label>
                 <input
                   type="number"
                   step="0.1"
@@ -294,79 +294,79 @@ export function AddPortfolioCompanyModal({
                   max="50"
                   value={ownershipPct}
                   onChange={(e) => setOwnershipPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Current MRR ($K)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Current MRR ($K)</label>
                 <input
                   type="number"
                   step="5"
                   min="1"
                   value={mrrK}
                   onChange={(e) => setMrrK(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">MoM Growth (%)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">MoM Growth (%)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={momGrowthPct}
                   onChange={(e) => setMomGrowthPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Gross Margin (%)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Gross Margin (%)</label>
                 <input
                   type="number"
                   step="1"
                   value={grossMarginPct}
                   onChange={(e) => setGrossMarginPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Monthly Burn ($K)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Monthly Burn ($K)</label>
                 <input
                   type="number"
                   step="5"
                   min="0"
                   value={monthlyBurnK}
                   onChange={(e) => setMonthlyBurnK(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Cash on Hand ($M)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Cash on Hand ($M)</label>
                 <input
                   type="number"
                   step="0.1"
                   min="0.05"
                   value={cashOnHandM}
                   onChange={(e) => setCashOnHandM(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">NRR (%)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">NRR (%)</label>
                 <input
                   type="number"
                   step="1"
                   value={nrrPct}
                   onChange={(e) => setNrrPct(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
               Latest Update Summary (Optional)
             </label>
             <textarea
@@ -374,23 +374,23 @@ export function AddPortfolioCompanyModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional latest founder check-in or board note..."
-              className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EFECE3]">
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EEF0F5]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#DFD9CC] px-4 py-2 text-xs font-semibold text-[#475852] hover:bg-[#FAF8F3]"
+              className="rounded-lg border border-[#D9DCE5] px-4 py-2 text-xs font-semibold text-[#3F4863] hover:bg-[#FBFBFC]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-5 py-2 text-xs font-semibold shadow-sm"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-5 py-2 text-xs font-semibold shadow-sm"
             >
-              <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
               Add to {fundProfile.fundName}
             </button>
           </div>

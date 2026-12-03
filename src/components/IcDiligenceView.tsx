@@ -314,13 +314,13 @@ export function IcDiligenceView({
     if (decision === 'STRONG_INVEST') {
       return {
         label: 'STRONG INVEST',
-        cls: 'bg-[#EBF7F5] text-[#0F766E] border-[#0F766E]',
+        cls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#0E7A55]',
       };
     }
     if (decision === 'CONDITIONAL_DILIGENCE') {
       return {
         label: 'CONDITIONAL DILIGENCE',
-        cls: 'bg-[#FBF6EA] text-[#8E6923] border-[#B68D40]',
+        cls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#4A67E8]',
       };
     }
     return {
@@ -333,8 +333,8 @@ export function IcDiligenceView({
     if (role === 'lead-champion') {
       return {
         title: 'Lead Champion',
-        border: 'border-t-4 border-t-[#0F766E]',
-        pill: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
+        border: 'border-t-4 border-t-[#0E7A55]',
+        pill: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
       };
     }
     if (role === 'skeptical-bear') {
@@ -346,8 +346,8 @@ export function IcDiligenceView({
     }
     return {
       title: 'Fund Economist',
-      border: 'border-t-4 border-t-[#B68D40]',
-      pill: 'bg-[#FBF6EA] text-[#8E6923] border-[#E5D2A3]',
+      border: 'border-t-4 border-t-[#4A67E8]',
+      pill: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]',
     };
   };
 
@@ -362,13 +362,13 @@ export function IcDiligenceView({
       {/* Top Page Header + Mode Switch */}
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
             Pre-Investment Desk · {fundProfile.fundName}
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#10211B] mt-0.5">
+          <h1 className="font-serif text-3xl font-semibold text-[#121A2E] mt-0.5">
             IC Diligence &amp; Deal-Flow Triage
           </h1>
-          <p className="text-sm text-[#475852] mt-1">
+          <p className="text-sm text-[#3F4863] mt-1">
             Live URL grounding, bottom-up TAM verification, GMV aggregator audits, 3-partner adversarial IC debate, and
             1-click portfolio onboarding.
           </p>
@@ -380,21 +380,21 @@ export function IcDiligenceView({
             onClick={() => setShowBatchCsv((v) => !v)}
             className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
               showBatchCsv
-                ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                : 'border-[#DFD9CC] bg-white hover:border-[#0B251F] text-[#10211B]'
+                ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                : 'border-[#D9DCE5] bg-white hover:border-[#0E1A36] text-[#121A2E]'
             }`}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#B68D40]" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#4A67E8]" />
             Batch Deal-Flow CSV Triage
           </button>
 
           {activeResult && (
-            <div className="inline-flex rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('executive')}
                 className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  viewMode === 'executive' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852]'
+                  viewMode === 'executive' ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863]'
                 }`}
               >
                 Executive Dossier
@@ -403,7 +403,7 @@ export function IcDiligenceView({
                 type="button"
                 onClick={() => setViewMode('telemetry')}
                 className={`px-3 py-1.5 rounded-md font-semibold transition-colors ${
-                  viewMode === 'telemetry' ? 'bg-[#0B251F] text-[#FAF8F3]' : 'text-[#475852]'
+                  viewMode === 'telemetry' ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863]'
                 }`}
               >
                 Deep Telemetry &amp; Spans
@@ -415,16 +415,16 @@ export function IcDiligenceView({
 
       {/* Collapsible Batch Deal-Flow CSV Triage Drawer */}
       {showBatchCsv && (
-        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 border-l-4 border-l-[#B68D40]">
+        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 border-l-4 border-l-[#4A67E8]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                 Inbound Deal Pipeline Screening
               </p>
-              <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
                 Batch Deal-Flow CSV Triage
               </h2>
-              <p className="text-xs text-[#475852]">
+              <p className="text-xs text-[#3F4863]">
                 Upload or paste a CSV of inbound startups to run MeridianVC&apos;s full IC engine sequentially across
                 every company and rank by composite score.
               </p>
@@ -433,7 +433,7 @@ export function IcDiligenceView({
               <button
                 type="button"
                 onClick={() => setCsvText(SAMPLE_DEAL_CSV)}
-                className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
               >
                 Load Sample 3-Deal CSV
               </button>
@@ -447,7 +447,7 @@ export function IcDiligenceView({
               <button
                 type="button"
                 onClick={() => csvFileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
               >
                 <Upload className="w-3.5 h-3.5" /> Upload .csv
               </button>
@@ -459,28 +459,28 @@ export function IcDiligenceView({
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             placeholder="companyName,companyUrl,sector,stage,askAmountM,preMoneyValuationM,arrM,gmvM,grossMarginPct,netContributionMarginPct,claimedTamB,targetBuyersCount,acvUsd..."
-            className="w-full rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-3 font-mono text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 font-mono text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#6B7A74]">
-              Detected rows: <strong className="font-mono text-[#10211B]">{parseDealCsv(csvText).length}</strong>
+            <span className="text-xs text-[#5E6680]">
+              Detected rows: <strong className="font-mono text-[#121A2E]">{parseDealCsv(csvText).length}</strong>
             </span>
             <button
               type="button"
               disabled={batchRunning || !csvText.trim()}
               onClick={handleRunBatchCsv}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] disabled:opacity-50 text-[#FAF8F3] px-4 py-2 text-xs font-semibold"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] disabled:opacity-50 text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
             >
-              {batchRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 text-[#D4AF37]" />}
+              {batchRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 text-[#8EA2F7]" />}
               {batchRunning ? 'Screening Pipeline…' : 'Auto-Screen All Deals'}
             </button>
           </div>
 
           {batchRows.length > 0 && (
-            <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
+            <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
+                <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
                   <tr>
                     <th className="px-4 py-2.5">Company</th>
                     <th className="px-3 py-2.5">Sector</th>
@@ -492,11 +492,11 @@ export function IcDiligenceView({
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE3]">
+                <tbody className="divide-y divide-[#EEF0F5]">
                   {batchRows.map((row, idx) => (
-                    <tr key={`${row.deal.companyName}-${idx}`} className="hover:bg-[#FAF8F3]/70">
-                      <td className="px-4 py-2.5 font-semibold text-[#10211B]">{row.deal.companyName}</td>
-                      <td className="px-3 py-2.5 text-[#475852]">{row.deal.sector}</td>
+                    <tr key={`${row.deal.companyName}-${idx}`} className="hover:bg-[#FBFBFC]/70">
+                      <td className="px-4 py-2.5 font-semibold text-[#121A2E]">{row.deal.companyName}</td>
+                      <td className="px-3 py-2.5 text-[#3F4863]">{row.deal.sector}</td>
                       <td className="px-3 py-2.5 text-right font-mono font-bold tabular-nums">
                         {row.result ? `${row.result.scores.compositeScore}/100` : row.status === 'running' ? '…' : '—'}
                       </td>
@@ -510,17 +510,17 @@ export function IcDiligenceView({
                             {decisionBadge(row.result.icDecision).label}
                           </span>
                         ) : (
-                          <span className="font-mono text-[10px] uppercase text-[#6B7A74]">{row.status}</span>
+                          <span className="font-mono text-[10px] uppercase text-[#5E6680]">{row.status}</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-[11px] text-[#475852]">
+                      <td className="px-3 py-2.5 font-mono text-[11px] text-[#3F4863]">
                         {row.result ? row.result.tamAudit.verdict : '—'}
                       </td>
                       <td className="px-3 py-2.5">
                         {row.result?.unitEconomics.aggregatorTrapDetected ? (
                           <span className="text-[#B91C1C] font-mono font-semibold">AGGREGATOR TRAP</span>
                         ) : row.result ? (
-                          <span className="text-[#0F766E] font-mono">Clean</span>
+                          <span className="text-[#0E7A55] font-mono">Clean</span>
                         ) : (
                           '—'
                         )}
@@ -533,7 +533,7 @@ export function IcDiligenceView({
                           <button
                             type="button"
                             onClick={() => onSelectResult(row.result!)}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#0B251F] text-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#13382F]"
+                            className="inline-flex items-center gap-1 rounded-md bg-[#0E1A36] text-[#FBFBFC] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#1C2A52]"
                           >
                             Open Dossier <ArrowRight className="w-3 h-3" />
                           </button>
@@ -550,29 +550,29 @@ export function IcDiligenceView({
 
       {/* Single-Deal Diligence Launcher (2-Mode Intake: Quick Mode vs Full Financial Model) */}
       <form onSubmit={handleSubmitSingle} data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE3] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F5] pb-4">
           <div className="space-y-1">
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
               Single-Deal Underwriting Desk
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#10211B]">
+            <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
               Submit a Live Startup for Full IC Audit
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {/* 2-Mode Deal Intake Toggle */}
-            <div className="inline-flex rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-0.5 text-xs">
+            <div className="inline-flex rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setIntakeMode('quick')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   intakeMode === 'quick'
-                    ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
-                    : 'text-[#475852] hover:text-[#10211B]'
+                    ? 'bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
+                    : 'text-[#3F4863] hover:text-[#121A2E]'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Zap className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 Quick Mode
               </button>
               <button
@@ -580,11 +580,11 @@ export function IcDiligenceView({
                 onClick={() => setIntakeMode('full')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   intakeMode === 'full'
-                    ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
-                    : 'text-[#475852] hover:text-[#10211B]'
+                    ? 'bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
+                    : 'text-[#3F4863] hover:text-[#121A2E]'
                 }`}
               >
-                <Sliders className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Sliders className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 Full Financial Model
               </button>
             </div>
@@ -596,7 +596,7 @@ export function IcDiligenceView({
           <div className="flex flex-wrap items-center gap-1.5">
             {STARTER_DEALS.length > 0 && (
               <>
-                <span className="text-[11px] text-[#6B7A74] mr-1">Reference Deals:</span>
+                <span className="text-[11px] text-[#5E6680] mr-1">Reference Deals:</span>
                 {STARTER_DEALS.map((d) => (
                   <button
                     key={d.id}
@@ -605,8 +605,8 @@ export function IcDiligenceView({
                     onClick={() => handleSelectStarter(d)}
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       form.companyName === d.companyName
-                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#475852]'
+                        ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                        : 'border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#4A67E8] text-[#3F4863]'
                     }`}
                   >
                     {d.companyName.split(' ')[0]}
@@ -620,12 +620,12 @@ export function IcDiligenceView({
                 setForm({ ...EMPTY_DEAL, stage: fundProfile.stageFocus });
                 setQuickPitchNotes('');
               }}
-              className="rounded-full border border-dashed border-[#C4BBA8] px-2.5 py-1 text-[11px] text-[#6B7A74] hover:text-[#10211B]"
+              className="rounded-full border border-dashed border-[#C4BBA8] px-2.5 py-1 text-[11px] text-[#5E6680] hover:text-[#121A2E]"
             >
               Clear Form
             </button>
           </div>
-          <span className="text-[11px] text-[#6B7A74] font-mono">
+          <span className="text-[11px] text-[#5E6680] font-mono">
             Upload real PDF/XLSX/PPTX/DOCX deal packs inside Institutional Deal Rooms →
           </span>
         </div>
@@ -635,7 +635,7 @@ export function IcDiligenceView({
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
               <div className="md:col-span-5">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                   Startup Name *
                 </label>
                 <input
@@ -644,11 +644,11 @@ export function IcDiligenceView({
                   value={form.companyName}
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                   placeholder="e.g., VeriClaim AI or LedgerPulse"
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2.5 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="md:col-span-5">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                   Live Company URL (SSRF-Safe Grounding)
                 </label>
                 <input
@@ -656,17 +656,17 @@ export function IcDiligenceView({
                   value={form.companyUrl}
                   onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
                   placeholder="https://company.com"
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2.5 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                   Stage
                 </label>
                 <select
                   value={form.stage}
                   onChange={(e) => setForm({ ...form, stage: e.target.value as FundStage })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-2.5 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2.5 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
                 >
                   {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
                     <option key={s} value={s}>
@@ -678,7 +678,7 @@ export function IcDiligenceView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Raw Pitch / Founder Email Notes (Auto-Populates ARR, Ask, Valuation, Margin, Burn &amp; Claimed TAM)
               </label>
               <textarea
@@ -686,36 +686,36 @@ export function IcDiligenceView({
                 value={quickPitchNotes}
                 onChange={(e) => handleQuickPitchChange(e.target.value)}
                 placeholder='Paste raw founder pitch blurb or intro email, e.g. "Raising $2.5M Seed at $16M pre-money. At $1.85M ARR with 83% gross margin, $115k monthly burn, $2.4M cash, targeting $6.5B TAM..."'
-                className="w-full rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2.5 text-xs text-[#10211B] placeholder:text-[#8A9891] focus:border-[#0B251F] focus:bg-white focus:outline-none leading-relaxed"
+                className="w-full rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2.5 text-xs text-[#121A2E] placeholder:text-[#8A8D98] focus:border-[#0E1A36] focus:bg-white focus:outline-none leading-relaxed"
               />
             </div>
 
             {/* Live Auto-Populated Financial Snapshot Bar */}
-            <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
-                <span className="text-[10px] uppercase tracking-wider text-[#0F766E] font-bold">
+                <span className="text-[10px] uppercase tracking-wider text-[#0E7A55] font-bold">
                   Parsed Assumptions:
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   ARR <strong>{formatMoneyM(form.arrM, fundProfile.currency, 2)}</strong>
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   Ask <strong>{formatMoneyM(form.askAmountM, fundProfile.currency, 1)}</strong>
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   Pre <strong>{formatMoneyM(form.preMoneyValuationM, fundProfile.currency, 1)}</strong>
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   GM <strong>{form.grossMarginPct}%</strong>
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   Burn <strong>${form.monthlyBurnK}K/mo</strong>
                 </span>
-                <span className="rounded bg-white border border-[#DFD9CC] px-2 py-0.5 text-[#10211B]">
+                <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5 text-[#121A2E]">
                   TAM <strong>{formatTamB(form.claimedTamB, fundProfile.currency)}</strong>
                 </span>
                 {quickParsed && quickParsed.extractedFields.length > 0 && (
-                  <span className="text-[10px] text-[#0F766E]">
+                  <span className="text-[10px] text-[#0E7A55]">
                     ({quickParsed.extractedFields.length} auto-detected)
                   </span>
                 )}
@@ -724,7 +724,7 @@ export function IcDiligenceView({
               <button
                 type="button"
                 onClick={() => setShowCustomizeAssumptions((v) => !v)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B251F] hover:text-[#B68D40] shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E1A36] hover:text-[#4A67E8] shrink-0"
               >
                 {showCustomizeAssumptions ? (
                   <ChevronUp className="w-3.5 h-3.5" />
@@ -739,7 +739,7 @@ export function IcDiligenceView({
           /* FULL FINANCIAL MODEL MODE — CORE IDENTITY ROW */
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Company Name
               </label>
               <input
@@ -748,11 +748,11 @@ export function IcDiligenceView({
                 value={form.companyName}
                 onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                 placeholder="e.g., VeriClaim AI"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
             <div className="md:col-span-4">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Live Company URL
               </label>
               <input
@@ -760,28 +760,28 @@ export function IcDiligenceView({
                 value={form.companyUrl}
                 onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
                 placeholder="https://company.com"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Sector
               </label>
               <input
                 type="text"
                 value={form.sector}
                 onChange={(e) => setForm({ ...form, sector: e.target.value })}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
             <div className="md:col-span-1">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Stage
               </label>
               <select
                 value={form.stage}
                 onChange={(e) => setForm({ ...form, stage: e.target.value as FundStage })}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-2 text-xs text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2 py-2 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               >
                 {(['Pre-Seed', 'Seed', 'Series A', 'Growth'] as FundStage[]).map((s) => (
                   <option key={s} value={s}>
@@ -791,14 +791,14 @@ export function IcDiligenceView({
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
                 Geography
               </label>
               <input
                 type="text"
                 value={form.geography}
                 onChange={(e) => setForm({ ...form, geography: e.target.value })}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -806,25 +806,25 @@ export function IcDiligenceView({
 
         {/* Granular Financial Assumptions Grid (Shown always in Full Mode, or on-demand in Quick Mode) */}
         {(intakeMode === 'full' || showCustomizeAssumptions) && (
-          <div className="border-t border-[#EFECE3] pt-4 space-y-4">
+          <div className="border-t border-[#EEF0F5] pt-4 space-y-4">
             {intakeMode === 'quick' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Sector</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Sector</label>
                   <input
                     type="text"
                     value={form.sector}
                     onChange={(e) => setForm({ ...form, sector: e.target.value })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs text-[#121A2E]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Geography</label>
+                  <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Geography</label>
                   <input
                     type="text"
                     value={form.geography}
                     onChange={(e) => setForm({ ...form, geography: e.target.value })}
-                    className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                    className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs text-[#121A2E]"
                   />
                 </div>
               </div>
@@ -832,37 +832,37 @@ export function IcDiligenceView({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Ask ($M)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Ask ($M)</label>
                 <input
                   type="number"
                   step="0.1"
                   value={form.askAmountM}
                   onChange={(e) => setForm({ ...form, askAmountM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pre-Money ($M)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Pre-Money ($M)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={form.preMoneyValuationM}
                   onChange={(e) => setForm({ ...form, preMoneyValuationM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net ARR ($M)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Net ARR ($M)</label>
                 <input
                   type="number"
                   step="0.05"
                   value={form.arrM}
                   onChange={(e) => setForm({ ...form, arrM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">GMV ($M opt)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">GMV ($M opt)</label>
                 <input
                   type="number"
                   step="0.5"
@@ -871,85 +871,85 @@ export function IcDiligenceView({
                     setForm({ ...form, gmvM: e.target.value === '' ? undefined : Number(e.target.value) })
                   }
                   placeholder="—"
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Gross Margin %</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Gross Margin %</label>
                 <input
                   type="number"
                   step="1"
                   value={form.grossMarginPct}
                   onChange={(e) => setForm({ ...form, grossMarginPct: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Net Contrib. %</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Net Contrib. %</label>
                 <input
                   type="number"
                   step="1"
                   value={form.netContributionMarginPct}
                   onChange={(e) => setForm({ ...form, netContributionMarginPct: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">CAC ($)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">CAC ($)</label>
                 <input
                   type="number"
                   value={form.cacUsd}
                   onChange={(e) => setForm({ ...form, cacUsd: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">LTV ($)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">LTV ($)</label>
                 <input
                   type="number"
                   value={form.ltvUsd}
                   onChange={(e) => setForm({ ...form, ltvUsd: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Burn ($K/mo)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Burn ($K/mo)</label>
                 <input
                   type="number"
                   value={form.monthlyBurnK}
                   onChange={(e) => setForm({ ...form, monthlyBurnK: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Cash ($M)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Cash ($M)</label>
                 <input
                   type="number"
                   step="0.1"
                   value={form.cashOnHandM}
                   onChange={(e) => setForm({ ...form, cashOnHandM: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Claimed TAM ($B)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Claimed TAM ($B)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={form.claimedTamB}
                   onChange={(e) => setForm({ ...form, claimedTamB: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Retention Model</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Retention Model</label>
                 <select
                   value={form.retentionModel}
                   onChange={(e) =>
                     setForm({ ...form, retentionModel: e.target.value as DealInput['retentionModel'] })
                   }
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2 py-1.5 text-xs text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2 py-1.5 text-xs text-[#121A2E]"
                 >
                   <option value="saas-recurring">SaaS Recurring</option>
                   <option value="consumable-repeat">Consumable Repeat</option>
@@ -961,34 +961,34 @@ export function IcDiligenceView({
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-2">
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Target Buyers (#)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Target Buyers (#)</label>
                 <input
                   type="number"
                   value={form.targetBuyersCount}
                   onChange={(e) => setForm({ ...form, targetBuyersCount: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Annual ACV ($)</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Annual ACV ($)</label>
                 <input
                   type="number"
                   value={form.acvUsd}
                   onChange={(e) => setForm({ ...form, acvUsd: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-mono text-[#121A2E]"
                 />
               </div>
               <div className="md:col-span-4">
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Founder Claimed Moat</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Founder Claimed Moat</label>
                 <input
                   type="text"
                   value={form.claimedMoat}
                   onChange={(e) => setForm({ ...form, claimedMoat: e.target.value })}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs text-[#121A2E]"
                 />
               </div>
               <div className="md:col-span-4">
-                <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Pitch Summary</label>
+                <label className="block text-[10px] font-mono uppercase text-[#5E6680] mb-1">Pitch Summary</label>
                 <input
                   type="text"
                   value={form.pitchSummary}
@@ -996,20 +996,20 @@ export function IcDiligenceView({
                     setForm({ ...form, pitchSummary: e.target.value });
                     setQuickPitchNotes(e.target.value);
                   }}
-                  className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-2.5 py-1.5 text-xs text-[#10211B]"
+                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs text-[#121A2E]"
                 />
               </div>
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EFECE3]">
-          <div className="text-xs text-[#475852] flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-[#FAF8F3] border border-[#EAE4D7] px-2 py-1 font-mono text-[11px]">
-              <Layers className="w-3 h-3 text-[#B68D40]" />
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EEF0F5]">
+          <div className="text-xs text-[#3F4863] flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#FBFBFC] border border-[#E3E6EE] px-2 py-1 font-mono text-[11px]">
+              <Layers className="w-3 h-3 text-[#4A67E8]" />
               {activePortfolioLessons.length} Live Portfolio Precedents Active
             </span>
-            <span className="text-[#6B7A74]">
+            <span className="text-[#5E6680]">
               Negative Thesis Guardrails: <strong className="font-mono">{fundProfile.negativeThesis.length}</strong>
             </span>
           </div>
@@ -1017,9 +1017,9 @@ export function IcDiligenceView({
           <button
             type="submit"
             disabled={running}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] disabled:opacity-60 text-[#FAF8F3] font-semibold px-5 py-2.5 text-sm transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] disabled:opacity-60 text-[#FBFBFC] font-semibold px-5 py-2.5 text-sm transition-colors shadow-sm"
           >
-            {running ? <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" /> : <Sparkles className="w-4 h-4 text-[#D4AF37]" />}
+            {running ? <Loader2 className="w-4 h-4 animate-spin text-[#8EA2F7]" /> : <Sparkles className="w-4 h-4 text-[#8EA2F7]" />}
             {running ? 'Running 6-Node IC Diligence…' : 'Run Full IC Diligence'}
           </button>
         </div>
@@ -1034,7 +1034,7 @@ export function IcDiligenceView({
       {/* Recent Screened Deals Strip */}
       {diligenceHistory.length > 0 && (
         <div data-gsap-card="" className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] shrink-0">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680] shrink-0">
             Recent Dossiers:
           </span>
           {diligenceHistory.slice(0, 8).map((item) => {
@@ -1046,12 +1046,12 @@ export function IcDiligenceView({
                 onClick={() => onSelectResult(item)}
                 className={`shrink-0 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors ${
                   isActive
-                    ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                    : 'border-[#DFD9CC] bg-white hover:border-[#B68D40] text-[#10211B]'
+                    ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                    : 'border-[#D9DCE5] bg-white hover:border-[#4A67E8] text-[#121A2E]'
                 }`}
               >
                 <span className="font-medium">{item.deal.companyName}</span>
-                <span className={`font-mono text-[11px] ${isActive ? 'text-[#D4AF37]' : 'text-[#6B7A74]'}`}>
+                <span className={`font-mono text-[11px] ${isActive ? 'text-[#8EA2F7]' : 'text-[#5E6680]'}`}>
                   {item.scores.compositeScore}
                 </span>
               </button>
@@ -1066,36 +1066,36 @@ export function IcDiligenceView({
       {!activeResult && (
         <div className="space-y-6">
           {running && (
-            <section className="rounded-2xl border-2 border-[#B68D40] bg-[#0B251F] text-[#FAF8F3] p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
+            <section className="rounded-2xl border-2 border-[#4A67E8] bg-[#0E1A36] text-[#FBFBFC] p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
               <div className="flex items-start gap-3">
-                <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37] shrink-0 mt-0.5" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#8EA2F7] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5D2A3] font-semibold">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#B8C4F5] font-semibold">
                     Executing 6-Node Institutional IC Pipeline
                   </p>
-                  <h3 className="font-serif text-lg font-semibold text-[#FAF8F3] mt-0.5">
+                  <h3 className="font-serif text-lg font-semibold text-[#FBFBFC] mt-0.5">
                     Auditing {form.companyName || 'Selected Deal'} against {fundProfile.fundName} Mandate…
                   </h3>
-                  <p className="text-xs text-[#B8CBC3] mt-0.5">
+                  <p className="text-xs text-[#B8BCCB] mt-0.5">
                     Running live URL grounding, bottom-up TAM check, GMV trap detection, fund-returner waterfall, 3-partner adversarial debate, and red-team critic.
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-[#13382F] border border-[#B68D40]/60 px-3 py-1 font-mono text-[10px] text-[#E5D2A3]">
+              <span className="rounded-full bg-[#1C2A52] border border-[#4A67E8]/60 px-3 py-1 font-mono text-[10px] text-[#B8C4F5]">
                 6-Node Trace Active
               </span>
             </section>
           )}
 
           {/* Empty State Onboarding when no IC run has been executed yet */}
-          <section className="dossier-sheet rounded-2xl p-6 space-y-3 border-t-4 border-t-[#B68D40]">
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+          <section className="dossier-sheet rounded-2xl p-6 space-y-3 border-t-4 border-t-[#4A67E8]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
               Clean Empty Screening Desk · Strict Data Integrity
             </p>
-            <h2 className="font-serif text-2xl font-semibold text-[#10211B]">
+            <h2 className="font-serif text-2xl font-semibold text-[#121A2E]">
               Enter a Real Company Above or Upload Full Deal Packs in V3 Deal Rooms
             </h2>
-            <p className="text-xs text-[#475852] max-w-3xl leading-relaxed">
+            <p className="text-xs text-[#3F4863] max-w-3xl leading-relaxed">
               New fund workspaces start with zero pre-seeded fictional startups. Enter a live prospect&apos;s URL and metrics above to run a quantitative IC audit, or switch to the <strong>V3 Institutional Workspace</strong> tab to upload native PDF pitch decks, XLSX P&amp;L statements, PPTX decks, and DOCX memos with exact page/cell citations and Deck-vs-P&amp;L contradiction detection.
             </p>
           </section>
@@ -1105,38 +1105,38 @@ export function IcDiligenceView({
             <div className="dossier-sheet rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                     Active Fund Mandate
                   </p>
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                     {fundProfile.fundName}
                   </h3>
                 </div>
-                <span className="rounded-full bg-[#0B251F] text-[#E5D2A3] px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+                <span className="rounded-full bg-[#0E1A36] text-[#B8C4F5] px-2.5 py-0.5 font-mono text-[10px] font-semibold">
                   {fundProfile.stageFocus}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
-                  <span className="block text-[9px] uppercase text-[#6B7A74]">Fund Size</span>
-                  <span className="font-bold text-[#10211B]">
+                <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#5E6680]">Fund Size</span>
+                  <span className="font-bold text-[#121A2E]">
                     {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
-                  <span className="block text-[9px] uppercase text-[#6B7A74]">Target Check</span>
-                  <span className="font-bold text-[#0B251F]">
+                <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#5E6680]">Target Check</span>
+                  <span className="font-bold text-[#0E1A36]">
                     {formatMoneyM(fundProfile.targetCheckM, fundProfile.currency, 1)}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-2.5">
-                  <span className="block text-[9px] uppercase text-[#6B7A74]">Own / TVPI</span>
-                  <span className="font-bold text-[#8E6923]">
+                <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-2.5">
+                  <span className="block text-[9px] uppercase text-[#5E6680]">Own / TVPI</span>
+                  <span className="font-bold text-[#1E3FBF]">
                     {fundProfile.targetOwnershipPct}% · {fundProfile.targetTvpi}x
                   </span>
                 </div>
               </div>
-              <p className="text-xs text-[#475852] leading-relaxed">{fundProfile.investmentThesis}</p>
+              <p className="text-xs text-[#3F4863] leading-relaxed">{fundProfile.investmentThesis}</p>
             </div>
 
             <div className="dossier-sheet rounded-2xl p-5 space-y-3">
@@ -1145,13 +1145,13 @@ export function IcDiligenceView({
                   <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#9E3B2B] font-semibold">
                     Auto-Block Screening Rules
                   </p>
-                  <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                     Armed Negative Thesis ({fundProfile.negativeThesis.length})
                   </h3>
                 </div>
                 <ShieldAlert className="w-4 h-4 text-[#9E3B2B]" />
               </div>
-              <ul className="space-y-1.5 text-xs text-[#475852]">
+              <ul className="space-y-1.5 text-xs text-[#3F4863]">
                 {fundProfile.negativeThesis.map((rule, idx) => (
                   <li key={idx} className="flex items-start gap-2 rounded-lg bg-[#FEF2F2]/60 border border-[#FECACA]/70 px-2.5 py-1.5">
                     <span className="font-mono text-[10px] font-bold text-[#9E3B2B] mt-0.5">0{idx + 1}</span>
@@ -1165,17 +1165,17 @@ export function IcDiligenceView({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0F766E] font-semibold">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0E7A55] font-semibold">
                       Closed-Loop Portfolio Memory
                     </p>
-                    <h3 className="font-serif text-lg font-semibold text-[#10211B]">
+                    <h3 className="font-serif text-lg font-semibold text-[#121A2E]">
                       Live Precedent Lessons ({activePortfolioLessons.length})
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => openEvidenceInspector('')}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#8E6923] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#4A67E8]/50 bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#1E3FBF] transition-colors"
                   >
                     <FileCheck2 className="w-3 h-3" />
                     Inspect Provenance
@@ -1183,24 +1183,24 @@ export function IcDiligenceView({
                 </div>
 
                 {activePortfolioLessons.length > 0 ? (
-                  <ul className="space-y-2 text-xs text-[#475852]">
+                  <ul className="space-y-2 text-xs text-[#3F4863]">
                     {activePortfolioLessons.slice(0, 3).map((lesson, idx) => (
                       <li
                         key={idx}
-                        className="rounded-lg bg-[#FBF6EA] border border-[#E5D2A3] px-3 py-2 text-[#5B4314] leading-snug"
+                        className="rounded-lg bg-[#EEF1FD] border border-[#B8C4F5] px-3 py-2 text-[#1E2A5C] leading-snug"
                       >
                         {lesson}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-3 text-xs text-[#52655E]">
+                  <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-3 text-xs text-[#4D5670]">
                     Monitoring {portfolio.length} active holdings — portfolio underwriting drift alerts automatically inject as E6 evidence on every IC screen.
                   </div>
                 )}
               </div>
 
-              <div className="pt-2 border-t border-[#EFECE3] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#6B7A74]">
+              <div className="pt-2 border-t border-[#EEF0F5] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#5E6680]">
                 <span>IC Quorum: {firmIdentity.icQuorumRequired} Strong Yes</span>
                 <span>{teamRoster.length} Voting Partners</span>
               </div>
@@ -1216,10 +1216,10 @@ export function IcDiligenceView({
         <div className="space-y-6">
           {/* Dossier Masthead + Killer Closed-Loop Commit CTA */}
           <section data-gsap-card="" className="dossier-sheet rounded-2xl overflow-hidden">
-            <div className="bg-[#0B251F] text-[#FAF8F3] p-6 flex flex-wrap items-start justify-between gap-5">
+            <div className="bg-[#0E1A36] text-[#FBFBFC] p-6 flex flex-wrap items-start justify-between gap-5">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#A9BCB5]">
-                  <span className="rounded bg-[#13382F] border border-[#235447] px-2 py-0.5 text-[#E5D2A3]">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#A9ADBC]">
+                  <span className="rounded bg-[#1C2A52] border border-[#252F52] px-2 py-0.5 text-[#B8C4F5]">
                     {activeResult.traceId}
                   </span>
                   <span>·</span>
@@ -1238,16 +1238,16 @@ export function IcDiligenceView({
                     </>
                   )}
                 </div>
-                <h2 className="font-serif text-3xl font-semibold text-[#FAF8F3]">
+                <h2 className="font-serif text-3xl font-semibold text-[#FBFBFC]">
                   {activeResult.deal.companyName}
                 </h2>
-                <p className="text-xs text-[#C8D6D0] max-w-2xl">
+                <p className="text-xs text-[#C8CBD6] max-w-2xl">
                   {activeResult.deal.sector} · {activeResult.deal.stage} · {activeResult.deal.geography} · Ask{' '}
-                  <strong className="font-mono text-[#FAF8F3]">
+                  <strong className="font-mono text-[#FBFBFC]">
                     {formatMoneyM(activeResult.deal.askAmountM, fundProfile.currency, 1)}
                   </strong>{' '}
                   at{' '}
-                  <strong className="font-mono text-[#FAF8F3]">
+                  <strong className="font-mono text-[#FBFBFC]">
                     {formatMoneyM(activeResult.deal.preMoneyValuationM, fundProfile.currency, 1)}
                   </strong>{' '}
                   pre-money ({formatPct(activeResult.fundReturner.entryOwnershipPct, 1)} entry own)
@@ -1256,13 +1256,13 @@ export function IcDiligenceView({
 
               <div className="flex flex-wrap items-center gap-4">
                 <div className="text-right">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#9BB0A8] block">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#9BA0B0] block">
                     Composite IC Score
                   </span>
-                  <span className="font-mono text-4xl font-bold text-[#D4AF37] tabular-nums">
+                  <span className="font-mono text-4xl font-bold text-[#8EA2F7] tabular-nums">
                     {activeResult.scores.compositeScore}
                   </span>
-                  <span className="font-mono text-xs text-[#9BB0A8]">/100</span>
+                  <span className="font-mono text-xs text-[#9BA0B0]">/100</span>
                 </div>
 
                 <div
@@ -1299,7 +1299,7 @@ export function IcDiligenceView({
                   />
 
                   {/* Killer Closed-Loop CTA + Export Ribbon */}
-                  <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#EAE4D7] flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-6 py-4 bg-[#FBFBFC] border-b border-[#E3E6EE] flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
@@ -1307,10 +1307,10 @@ export function IcDiligenceView({
                         onClick={() => onCommitToPortfolio(activeResult)}
                         className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold shadow-sm transition-all ${
                           alreadyCommitted
-                            ? 'bg-[#EBF7F5] border border-[#99D5CE] text-[#0F766E] cursor-default'
+                            ? 'bg-[#EBF7F5] border border-[#9CA8D2] text-[#0E7A55] cursor-default'
                             : quorumMet
-                            ? 'bg-[#0F766E] hover:bg-[#0B5D56] text-white'
-                            : 'bg-[#B68D40] hover:bg-[#A07A33] text-white'
+                            ? 'bg-[#0E7A55] hover:bg-[#0B5D56] text-white'
+                            : 'bg-[#4A67E8] hover:bg-[#4A67E8] text-white'
                         }`}
                       >
                         {alreadyCommitted ? (
@@ -1326,7 +1326,7 @@ export function IcDiligenceView({
                           </>
                         )}
                       </button>
-                      <span className="text-[11px] text-[#6B7A74] hidden xl:inline">
+                      <span className="text-[11px] text-[#5E6680] hidden xl:inline">
                         Locks UnderwritingBaseline, assigns Partner Lead &amp; enables live thesis-drift tracking
                       </span>
                     </div>
@@ -1342,9 +1342,9 @@ export function IcDiligenceView({
                     );
                     onNotify('Downloaded Printable Institutional IC Memo (HTML).', 'success');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#0B251F]" /> Printable IC Memo
+                  <Download className="w-3.5 h-3.5 text-[#0E1A36]" /> Printable IC Memo
                 </button>
 
                 <button
@@ -1353,7 +1353,7 @@ export function IcDiligenceView({
                     await copyToClipboard(activeResult.slackBriefMarkdown);
                     onNotify('Copied IC Slack Brief to clipboard.', 'success');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
                 >
                   <Copy className="w-3.5 h-3.5" /> Slack Brief
                 </button>
@@ -1366,7 +1366,7 @@ export function IcDiligenceView({
                     );
                     onNotify('Copied Diligence Questions checklist.', 'success');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
                 >
                   <FileText className="w-3.5 h-3.5" /> Questions ({activeResult.diligenceQuestions.length})
                 </button>
@@ -1381,7 +1381,7 @@ export function IcDiligenceView({
                     );
                     onNotify('Exported Affinity CRM Deal JSON.', 'success');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#0B251F] px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
                 >
                   <FileJson className="w-3.5 h-3.5" /> Affinity JSON
                 </button>
@@ -1389,7 +1389,7 @@ export function IcDiligenceView({
                 <button
                   type="button"
                   onClick={onOpenIntegrations}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-white hover:border-[#B68D40] px-3 py-1.5 text-xs font-semibold text-[#8E6923]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#4A67E8] px-3 py-1.5 text-xs font-semibold text-[#1E3FBF]"
                 >
                   <Webhook className="w-3.5 h-3.5" /> Webhook
                 </button>
@@ -1434,30 +1434,30 @@ export function IcDiligenceView({
                 )}
 
                 {activeResult.unitEconomics.weakMoatDetected && (
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex items-start gap-3 text-xs text-[#78350F]">
+                  <div className="rounded-xl bg-[#EEF1FD] border border-[#FDE68A] px-4 py-3 flex items-start gap-3 text-xs text-[#78350F]">
                     <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                     <div>
-                      <strong className="font-mono uppercase text-[#9A6B16]">Weak Moat / Non-Defensible Positioning:</strong>{' '}
+                      <strong className="font-mono uppercase text-[#1E3FBF]">Weak Moat / Non-Defensible Positioning:</strong>{' '}
                       {activeResult.unitEconomics.weakMoatReasons.join(' · ')}
                     </div>
                   </div>
                 )}
 
                 {activeResult.tamAudit.pricingWallFlag && (
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex items-start gap-3 text-xs text-[#78350F]">
+                  <div className="rounded-xl bg-[#EEF1FD] border border-[#FDE68A] px-4 py-3 flex items-start gap-3 text-xs text-[#78350F]">
                     <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                     <div>
-                      <strong className="font-mono uppercase text-[#9A6B16]">Willingness-to-Pay Pricing Wall:</strong>{' '}
+                      <strong className="font-mono uppercase text-[#1E3FBF]">Willingness-to-Pay Pricing Wall:</strong>{' '}
                       {activeResult.tamAudit.pricingWallNote}
                     </div>
                   </div>
                 )}
 
                 {activeResult.unitEconomics.portfolioPrecedentWarnings.length > 0 && (
-                  <div className="rounded-xl bg-[#FBF6EA] border border-[#E5D2A3] px-4 py-3 flex items-start gap-3 text-xs text-[#5B4314]">
-                    <MessageSquareWarning className="w-4 h-4 text-[#B68D40] shrink-0 mt-0.5" />
+                  <div className="rounded-xl bg-[#EEF1FD] border border-[#B8C4F5] px-4 py-3 flex items-start gap-3 text-xs text-[#1E2A5C]">
+                    <MessageSquareWarning className="w-4 h-4 text-[#4A67E8] shrink-0 mt-0.5" />
                     <div>
-                      <strong className="font-mono uppercase text-[#8E6923]">
+                      <strong className="font-mono uppercase text-[#1E3FBF]">
                         Closed-Loop Live Portfolio Precedent Warning:
                       </strong>{' '}
                       {activeResult.unitEconomics.portfolioPrecedentWarnings.join(' · ')}
@@ -1472,19 +1472,19 @@ export function IcDiligenceView({
           <section data-gsap-card="" className="dossier-sheet rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                   Forensic Market Sizing Audit
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h3 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Bottom-Up Addressable TAM vs. Founder Claimed TAM
                 </h3>
               </div>
               <span
                 className={`inline-flex rounded-full border px-3 py-1 text-xs font-mono font-semibold ${
                   activeResult.tamAudit.verdict === 'REALISTIC'
-                    ? 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]'
+                    ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
                     : activeResult.tamAudit.verdict === 'STRETCHED'
-                    ? 'bg-[#FBF6EA] text-[#8E6923] border-[#E5D2A3]'
+                    ? 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]'
                     : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
                 }`}
               >
@@ -1493,39 +1493,39 @@ export function IcDiligenceView({
             </div>
 
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-              <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-3.5">
-                <span className="text-[10px] font-mono uppercase text-[#6B7A74]">Founder Claimed Top-Down</span>
-                <div className="font-mono text-2xl font-bold text-[#10211B] mt-0.5 tabular-nums">
+              <div className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-3.5">
+                <span className="text-[10px] font-mono uppercase text-[#5E6680]">Founder Claimed Top-Down</span>
+                <div className="font-mono text-2xl font-bold text-[#121A2E] mt-0.5 tabular-nums">
                   {formatTamB(activeResult.tamAudit.claimedTopDownTamB, fundProfile.currency)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#EBF7F5]/60 border border-[#99D5CE] p-3.5">
-                <span className="text-[10px] font-mono uppercase text-[#0F766E]">Verified Bottom-Up TAM</span>
-                <div className="font-mono text-2xl font-bold text-[#0B251F] mt-0.5 tabular-nums">
+              <div className="rounded-xl bg-[#EBF7F5]/60 border border-[#9CA8D2] p-3.5">
+                <span className="text-[10px] font-mono uppercase text-[#0E7A55]">Verified Bottom-Up TAM</span>
+                <div className="font-mono text-2xl font-bold text-[#0E1A36] mt-0.5 tabular-nums">
                   {formatMoneyM(activeResult.tamAudit.bottomUpAddressableTamM, fundProfile.currency, 0)}
                 </div>
-                <span className="text-[11px] text-[#475852] font-mono">
+                <span className="text-[11px] text-[#3F4863] font-mono">
                   {activeResult.deal.targetBuyersCount.toLocaleString()} buyers ×{' '}
                   {formatMoneyUnit(activeResult.deal.acvUsd, fundProfile.currency)}
                 </span>
               </div>
-              <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-3.5">
-                <span className="text-[10px] font-mono uppercase text-[#6B7A74]">TAM Inflation Ratio</span>
+              <div className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-3.5">
+                <span className="text-[10px] font-mono uppercase text-[#5E6680]">TAM Inflation Ratio</span>
                 <div
                   className={`font-mono text-2xl font-bold mt-0.5 tabular-nums ${
                     activeResult.tamAudit.inflationRatio > 8
                       ? 'text-[#B91C1C]'
                       : activeResult.tamAudit.inflationRatio > 3
-                      ? 'text-[#8E6923]'
-                      : 'text-[#0F766E]'
+                      ? 'text-[#1E3FBF]'
+                      : 'text-[#0E7A55]'
                   }`}
                 >
                   {activeResult.tamAudit.inflationRatio.toFixed(1)}x
                 </div>
               </div>
-              <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-3.5">
-                <span className="text-[10px] font-mono uppercase text-[#6B7A74]">Live Site Signals</span>
-                <div className="text-xs text-[#10211B] mt-1 font-medium">
+              <div className="rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-3.5">
+                <span className="text-[10px] font-mono uppercase text-[#5E6680]">Live Site Signals</span>
+                <div className="text-xs text-[#121A2E] mt-1 font-medium">
                   {activeResult.liveSite.detectedSignals.length > 0
                     ? activeResult.liveSite.detectedSignals.slice(0, 3).join(' · ')
                     : activeResult.liveSite.title || 'Financial-model primary'}
@@ -1549,14 +1549,14 @@ export function IcDiligenceView({
           <section data-gsap-card="" className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                   Adversarial Governance · Evidence-Cited Votes
                 </p>
-                <h3 className="font-serif text-2xl font-semibold text-[#10211B]">
+                <h3 className="font-serif text-2xl font-semibold text-[#121A2E]">
                   3-Partner Investment Committee Debate Arena
                 </h3>
               </div>
-              <Scale className="w-5 h-5 text-[#B68D40]" />
+              <Scale className="w-5 h-5 text-[#4A67E8]" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -1567,43 +1567,43 @@ export function IcDiligenceView({
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] block">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680] block">
                             {st.title}
                           </span>
-                          <h4 className="font-serif text-lg font-semibold text-[#10211B]">{voice.name}</h4>
+                          <h4 className="font-serif text-lg font-semibold text-[#121A2E]">{voice.name}</h4>
                         </div>
                         <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold ${st.pill}`}>
                           {voice.stance.replace(/_/g, ' ')}
                         </span>
                       </div>
 
-                      <p className="text-xs font-semibold text-[#10211B] leading-snug">{voice.headline}</p>
+                      <p className="text-xs font-semibold text-[#121A2E] leading-snug">{voice.headline}</p>
 
-                      <ul className="space-y-1.5 text-xs text-[#475852]">
+                      <ul className="space-y-1.5 text-xs text-[#3F4863]">
                         {voice.arguments.map((arg, i) => (
                           <li key={i} className="flex items-start gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#B68D40] shrink-0 mt-1.5" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#4A67E8] shrink-0 mt-1.5" />
                             <span>{arg}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="space-y-2.5 pt-3 border-t border-[#EFECE3]">
-                      <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-3 text-xs text-[#1F332C]">
-                        <span className="text-[10px] font-mono uppercase text-[#8E6923] font-semibold block mb-0.5">
+                    <div className="space-y-2.5 pt-3 border-t border-[#EEF0F5]">
+                      <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-3 text-xs text-[#1F2433]">
+                        <span className="text-[10px] font-mono uppercase text-[#1E3FBF] font-semibold block mb-0.5">
                           Cross-Examination Rebuttal
                         </span>
                         {voice.rebuttal}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px] font-mono text-[#6B7A74]">Cites:</span>
+                        <span className="text-[10px] font-mono text-[#5E6680]">Cites:</span>
                         {voice.citedEvidenceIds.map((eid) => (
                           <button
                             key={eid}
                             type="button"
                             onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
-                            className="rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
+                            className="rounded bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
                             title="Inspect provenance in Evidence Drawer"
                           >
                             [{eid}]
@@ -1622,10 +1622,10 @@ export function IcDiligenceView({
             <div className="lg:col-span-7 dossier-sheet rounded-2xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                     Bounded Self-Refinement Loop
                   </p>
-                  <h3 className="font-serif text-xl font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-xl font-semibold text-[#121A2E]">
                     Red-Team Critic &amp; Buzzword Stripping Progression
                   </h3>
                 </div>
@@ -1635,14 +1635,14 @@ export function IcDiligenceView({
                       <span
                         className={`rounded-md px-2 py-0.5 font-semibold ${
                           i === activeResult.scoreProgression.length - 1
-                            ? 'bg-[#0B251F] text-[#D4AF37]'
-                            : 'bg-[#FAF8F3] border border-[#DFD9CC] text-[#475852]'
+                            ? 'bg-[#0E1A36] text-[#8EA2F7]'
+                            : 'bg-[#FBFBFC] border border-[#D9DCE5] text-[#3F4863]'
                         }`}
                       >
                         P{i + 1}: {sc}
                       </span>
                       {i < activeResult.scoreProgression.length - 1 && (
-                        <ArrowRight className="w-3 h-3 text-[#B68D40]" />
+                        <ArrowRight className="w-3 h-3 text-[#4A67E8]" />
                       )}
                     </React.Fragment>
                   ))}
@@ -1653,21 +1653,21 @@ export function IcDiligenceView({
                 {activeResult.criticPasses.map((pass) => (
                   <div
                     key={pass.iteration}
-                    className="rounded-xl border border-[#EAE4D7] bg-[#FAF8F3] p-4 space-y-2.5"
+                    className="rounded-xl border border-[#E3E6EE] bg-[#FBFBFC] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-semibold text-[#0B251F]">
+                      <span className="font-mono text-xs font-semibold text-[#0E1A36]">
                         Critic Pass #{pass.iteration}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold tabular-nums text-[#10211B]">
+                        <span className="font-mono text-xs font-bold tabular-nums text-[#121A2E]">
                           Rigor {pass.score}/100
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
                             pass.passed
-                              ? 'bg-[#EBF7F5] text-[#0F766E] border border-[#99D5CE]'
-                              : 'bg-[#FFFBEB] text-[#9A6B16] border border-[#FDE68A]'
+                              ? 'bg-[#EBF7F5] text-[#0E7A55] border border-[#9CA8D2]'
+                              : 'bg-[#EEF1FD] text-[#1E3FBF] border border-[#FDE68A]'
                           }`}
                         >
                           {pass.passed ? 'APPROVED' : 'RETRY REQUIRED'}
@@ -1691,19 +1691,19 @@ export function IcDiligenceView({
 
                     {pass.unverifiedClaimsCaught.length > 0 && (
                       <div className="text-xs text-[#78350F]">
-                        <strong className="font-mono text-[10px] uppercase text-[#9A6B16]">Unverified Claims: </strong>
+                        <strong className="font-mono text-[10px] uppercase text-[#1E3FBF]">Unverified Claims: </strong>
                         {pass.unverifiedClaimsCaught.join(' · ')}
                       </div>
                     )}
 
                     {pass.requiredFixes.length > 0 && (
-                      <div className="text-xs text-[#475852]">
-                        <strong className="font-mono text-[10px] uppercase text-[#0B251F]">Fixes Applied: </strong>
+                      <div className="text-xs text-[#3F4863]">
+                        <strong className="font-mono text-[10px] uppercase text-[#0E1A36]">Fixes Applied: </strong>
                         {pass.requiredFixes.join(' · ')}
                       </div>
                     )}
 
-                    <p className="text-xs text-[#1F332C] italic border-l-2 border-[#B68D40] pl-2.5">
+                    <p className="text-xs text-[#1F2433] italic border-l-2 border-[#4A67E8] pl-2.5">
                       {pass.memoExcerpt}
                     </p>
                   </div>
@@ -1715,17 +1715,17 @@ export function IcDiligenceView({
             <div className="lg:col-span-5 dossier-sheet rounded-2xl p-6 flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 <div>
-                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                     Partner Call Preparation
                   </p>
-                  <h3 className="font-serif text-xl font-semibold text-[#10211B]">
+                  <h3 className="font-serif text-xl font-semibold text-[#121A2E]">
                     Sharpened Diligence Questions
                   </h3>
                 </div>
-                <ol className="space-y-2.5 text-xs text-[#1F332C]">
+                <ol className="space-y-2.5 text-xs text-[#1F2433]">
                   {activeResult.diligenceQuestions.map((q, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-3">
-                      <span className="font-mono font-bold text-[#B68D40] shrink-0">0{idx + 1}</span>
+                    <li key={idx} className="flex items-start gap-2.5 rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-3">
+                      <span className="font-mono font-bold text-[#4A67E8] shrink-0">0{idx + 1}</span>
                       <span className="leading-relaxed">{q}</span>
                     </li>
                   ))}
@@ -1735,7 +1735,7 @@ export function IcDiligenceView({
               <button
                 type="button"
                 onClick={() => setShowFullMemo((v) => !v)}
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white py-2 text-xs font-semibold text-[#0B251F]"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white py-2 text-xs font-semibold text-[#0E1A36]"
               >
                 {showFullMemo ? 'Hide Raw IC Memo Markdown' : 'Inspect Full IC Memo Markdown'}
               </button>
@@ -1744,8 +1744,8 @@ export function IcDiligenceView({
 
           {showFullMemo && (
             <section className="dossier-sheet rounded-2xl p-6">
-              <h3 className="font-serif text-lg font-semibold text-[#10211B] mb-3">Full Institutional IC Memo</h3>
-              <pre className="whitespace-pre-wrap rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 text-xs font-mono text-[#10211B] leading-relaxed max-h-[420px] overflow-auto">
+              <h3 className="font-serif text-lg font-semibold text-[#121A2E] mb-3">Full Institutional IC Memo</h3>
+              <pre className="whitespace-pre-wrap rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-4 text-xs font-mono text-[#121A2E] leading-relaxed max-h-[420px] overflow-auto">
                 {activeResult.icMemoMarkdown}
               </pre>
             </section>
@@ -1755,21 +1755,21 @@ export function IcDiligenceView({
           <section
             data-gsap-card=""
             className={`dossier-sheet rounded-2xl p-6 space-y-5 ${
-              viewMode === 'telemetry' ? 'ring-2 ring-[#B68D40]' : ''
+              viewMode === 'telemetry' ? 'ring-2 ring-[#4A67E8]' : ''
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                   OpenTelemetry Execution Observability · {activeResult.traceId}
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-[#10211B]">
+                <h3 className="font-serif text-xl font-semibold text-[#121A2E]">
                   Multi-Agent Trace Waterfall &amp; Evidence Ledger
                 </h3>
               </div>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#475852] tabular-nums">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#3F4863] tabular-nums">
                 <span className="inline-flex items-center gap-1">
-                  <Activity className="w-3.5 h-3.5 text-[#0F766E]" />
+                  <Activity className="w-3.5 h-3.5 text-[#0E7A55]" />
                   {activeResult.totalLatencyMs}ms total
                 </span>
                 <span>~{activeResult.totalTokensEstimate.toLocaleString()} tokens</span>
@@ -1791,8 +1791,8 @@ export function IcDiligenceView({
                       onClick={() => setSelectedSpan(span)}
                       className={`w-full text-left rounded-lg border p-3 transition-colors ${
                         isSel
-                          ? 'border-[#0B251F] bg-[#FAF8F3]'
-                          : 'border-[#EAE4D7] bg-white hover:bg-[#FAF8F3]/60'
+                          ? 'border-[#0E1A36] bg-[#FBFBFC]'
+                          : 'border-[#E3E6EE] bg-white hover:bg-[#FBFBFC]/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
@@ -1800,32 +1800,32 @@ export function IcDiligenceView({
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${
                               span.status === 'ok'
-                                ? 'bg-[#0F766E]'
+                                ? 'bg-[#0E7A55]'
                                 : span.status === 'retry'
-                                ? 'bg-[#B68D40]'
+                                ? 'bg-[#4A67E8]'
                                 : 'bg-[#B91C1C]'
                             }`}
                           />
-                          <span className="font-mono font-semibold text-[#10211B] truncate">{span.nodeName}</span>
-                          <span className="text-[11px] text-[#6B7A74] truncate hidden sm:inline">({span.agent})</span>
+                          <span className="font-mono font-semibold text-[#121A2E] truncate">{span.nodeName}</span>
+                          <span className="text-[11px] text-[#5E6680] truncate hidden sm:inline">({span.agent})</span>
                         </div>
-                        <span className="font-mono text-[11px] text-[#475852] tabular-nums shrink-0">
+                        <span className="font-mono text-[11px] text-[#3F4863] tabular-nums shrink-0">
                           {span.durationMs}ms · {span.tokensEstimate}t
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-[#EFECE3] relative overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#EEF0F5] relative overflow-hidden">
                         <div
                           className={`absolute top-0 bottom-0 rounded-full ${
                             span.status === 'ok'
-                              ? 'bg-[#0B251F]'
+                              ? 'bg-[#0E1A36]'
                               : span.status === 'retry'
-                              ? 'bg-[#B68D40]'
+                              ? 'bg-[#4A67E8]'
                               : 'bg-[#B91C1C]'
                           }`}
                           style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                         />
                       </div>
-                      <p className="text-[11px] text-[#6B7A74] mt-1.5 truncate">{span.summary}</p>
+                      <p className="text-[11px] text-[#5E6680] mt-1.5 truncate">{span.summary}</p>
                     </button>
                   );
                 })}
@@ -1834,45 +1834,45 @@ export function IcDiligenceView({
               {/* Selected Span JSON Payload Inspector + Evidence Citations */}
               <div className="lg:col-span-5 space-y-4">
                 {selectedSpan && (
-                  <div className="rounded-xl bg-[#071914] border border-[#1B4237] p-4 text-[#E6EFEA]">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[#D4AF37] mb-2">
+                  <div className="rounded-xl bg-[#0A0D16] border border-[#1D2540] p-4 text-[#E6E8EF]">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-[#8EA2F7] mb-2">
                       <span>SPAN PAYLOAD · {selectedSpan.spanId}</span>
                       <span>{selectedSpan.status.toUpperCase()}</span>
                     </div>
-                    <pre className="text-[11px] font-mono overflow-auto max-h-[210px] leading-relaxed text-[#C9DDD6]">
+                    <pre className="text-[11px] font-mono overflow-auto max-h-[210px] leading-relaxed text-[#C9CEDD]">
                       {JSON.stringify(selectedSpan.payloadPreview, null, 2)}
                     </pre>
                   </div>
                 )}
 
-                <div className="rounded-xl border border-[#EAE4D7] bg-[#FAF8F3] p-4 space-y-2 max-h-[220px] overflow-y-auto">
+                <div className="rounded-xl border border-[#E3E6EE] bg-[#FBFBFC] p-4 space-y-2 max-h-[220px] overflow-y-auto">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680] font-semibold">
                       Grounded Evidence Graph ({activeResult.evidence.length} Nodes)
                     </span>
                     <button
                       type="button"
                       onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#B68D40]/50 bg-[#FBF6EA] hover:bg-[#0B251F] hover:text-[#E5D2A3] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#8E6923] transition-colors"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#4A67E8]/50 bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#1E3FBF] transition-colors"
                     >
                       <FileCheck2 className="w-2.5 h-2.5" />
                       Inspect Provenance
                     </button>
                   </div>
                   {activeResult.evidence.map((ev) => (
-                    <div key={ev.id} className="text-xs border-b border-[#EAE4D7] pb-2 last:border-b-0 last:pb-0">
+                    <div key={ev.id} className="text-xs border-b border-[#E3E6EE] pb-2 last:border-b-0 last:pb-0">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEvidenceInspector(activeResult.deal.companyName)}
-                          className="rounded bg-[#0B251F] hover:bg-[#164E43] text-[#E5D2A3] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
+                          className="rounded bg-[#0E1A36] hover:bg-[#1F2845] text-[#B8C4F5] px-1.5 py-0.5 text-[10px] font-mono transition-colors"
                           title="Open Evidence Provenance Inspector"
                         >
                           [{ev.id}]
                         </button>
-                        <span className="font-semibold text-[#10211B]">{ev.label}</span>
+                        <span className="font-semibold text-[#121A2E]">{ev.label}</span>
                       </div>
-                      <p className="text-[11px] text-[#475852] mt-0.5">{ev.quote}</p>
+                      <p className="text-[11px] text-[#3F4863] mt-0.5">{ev.quote}</p>
                     </div>
                   ))}
                 </div>

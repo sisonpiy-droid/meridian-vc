@@ -317,30 +317,30 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-[#0B251F]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-[#0E1A36]/55 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
     >
       <div
-        className="w-full max-w-xl rounded-2xl bg-[#FFFFFF] border border-[#DFD9CC] shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl bg-[#FFFFFF] border border-[#D9DCE5] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#EFECE3] bg-[#FAF8F3]">
-          <Search className="w-4 h-4 text-[#8E6923] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#EEF0F5] bg-[#FBFBFC]">
+          <Search className="w-4 h-4 text-[#1E3FBF] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to workspace view, screen a deal, or inspect a portfolio company..."
-            className="flex-1 bg-transparent text-sm text-[#10211B] placeholder:text-[#8A9891] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#121A2E] placeholder:text-[#8A8D98] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#6B7A74] hover:text-[#10211B] hover:bg-[#EAE4D7]"
+            className="p-1 rounded-md text-[#5E6680] hover:text-[#121A2E] hover:bg-[#E3E6EE]"
             aria-label="Close command palette"
           >
             <X className="w-4 h-4" />
@@ -349,7 +349,7 @@ export function CommandPalette({
 
         <div className="max-h-[58vh] overflow-y-auto p-2 space-y-3">
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#6B7A74]">
+            <div className="py-10 text-center text-sm text-[#5E6680]">
               No matching views, deals, or portfolio companies for &ldquo;{query}&rdquo;.
             </div>
           ) : (
@@ -358,7 +358,7 @@ export function CommandPalette({
               if (!groupItems.length) return null;
               return (
                 <div key={grp}>
-                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
                     {grp}
                   </div>
                   <div className="space-y-0.5">
@@ -377,21 +377,21 @@ export function CommandPalette({
                           }}
                           className={`w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
                             isActive
-                              ? 'bg-[#0B251F] text-[#FAF8F3]'
-                              : 'text-[#10211B] hover:bg-[#FAF8F3]'
+                              ? 'bg-[#0E1A36] text-[#FBFBFC]'
+                              : 'text-[#121A2E] hover:bg-[#FBFBFC]'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#D4AF37]' : 'text-[#6B7A74]'
+                                isActive ? 'text-[#8EA2F7]' : 'text-[#5E6680]'
                               }`}
                             />
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">{item.label}</div>
                               <div
                                 className={`text-xs truncate ${
-                                  isActive ? 'text-[#C2D3CD]' : 'text-[#6B7A74]'
+                                  isActive ? 'text-[#C2C6D3]' : 'text-[#5E6680]'
                                 }`}
                               >
                                 {item.subtitle}
@@ -400,7 +400,7 @@ export function CommandPalette({
                           </div>
                           <ArrowRight
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              isActive ? 'text-[#D4AF37]' : 'text-[#C4BBA8]'
+                              isActive ? 'text-[#8EA2F7]' : 'text-[#C4BBA8]'
                             }`}
                           />
                         </button>
@@ -413,7 +413,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-[#EFECE3] bg-[#FAF8F3] flex items-center justify-between text-[11px] text-[#6B7A74] font-mono">
+        <div className="px-4 py-2.5 border-t border-[#EEF0F5] bg-[#FBFBFC] flex items-center justify-between text-[11px] text-[#5E6680] font-mono">
           <span>↑↓ navigate · ↵ select</span>
           <span>ESC to dismiss</span>
         </div>

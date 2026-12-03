@@ -39,7 +39,7 @@ function decisionBadgeColors(decision: DiligenceResult['icDecision']): {
     return { bg: '#065f46', fg: '#ecfdf5', label: 'STRONG INVEST' };
   }
   if (decision === 'CONDITIONAL_DILIGENCE') {
-    return { bg: '#92400e', fg: '#fffbeb', label: 'CONDITIONAL DILIGENCE' };
+    return { bg: '#92400e', fg: '#EEF1FD', label: 'CONDITIONAL DILIGENCE' };
   }
   return { bg: '#9f1239', fg: '#fff1f2', label: 'PASS / DECLINE' };
 }

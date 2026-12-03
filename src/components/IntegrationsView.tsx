@@ -171,19 +171,19 @@ export function IntegrationsView({
     <div ref={containerRef} className="space-y-6 pb-12">
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
             Partner Workflow Connectors · POST /api/webhook
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#10211B] mt-0.5">
+          <h1 className="font-serif text-3xl font-semibold text-[#121A2E] mt-0.5">
             Integrations &amp; Outbound Webhooks
           </h1>
-          <p className="text-sm text-[#475852] mt-1 max-w-3xl">
+          <p className="text-sm text-[#3F4863] mt-1 max-w-3xl">
             Sync IC decisions, adversarial partner briefs, and portfolio runway alerts directly into Slack, Affinity
             CRM, or Notion deal databases with built-in server-side SSRF validation.
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF7F5] border border-[#99D5CE] px-3 py-1 text-xs font-mono text-[#0F766E]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF7F5] border border-[#9CA8D2] px-3 py-1 text-xs font-mono text-[#0E7A55]">
           <Lock className="w-3.5 h-3.5" />
           SSRF Private-IP Guard Active
         </span>
@@ -192,19 +192,19 @@ export function IntegrationsView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Configuration Form */}
         <div data-gsap-card="" className="lg:col-span-6 dossier-sheet rounded-2xl p-6 space-y-5">
-          <div className="flex items-center gap-2.5 border-b border-[#EFECE3] pb-3">
-            <div className="w-8 h-8 rounded-lg bg-[#0B251F] text-[#D4AF37] flex items-center justify-center">
+          <div className="flex items-center gap-2.5 border-b border-[#EEF0F5] pb-3">
+            <div className="w-8 h-8 rounded-lg bg-[#0E1A36] text-[#8EA2F7] flex items-center justify-center">
               <Webhook className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-serif text-lg font-semibold text-[#10211B]">Endpoint Configuration</h2>
-              <p className="text-xs text-[#6B7A74]">HTTPS public endpoints only · private/loopback IPs blocked</p>
+              <h2 className="font-serif text-lg font-semibold text-[#121A2E]">Endpoint Configuration</h2>
+              <p className="text-xs text-[#5E6680]">HTTPS public endpoints only · private/loopback IPs blocked</p>
             </div>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                 Connector Format
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -215,8 +215,8 @@ export function IntegrationsView({
                     onClick={() => setDraft({ ...draft, format: fmt })}
                     className={`rounded-lg border py-2 text-xs font-semibold capitalize transition-colors ${
                       draft.format === fmt
-                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                        : 'border-[#DFD9CC] bg-[#FAF8F3] text-[#475852] hover:bg-white'
+                        ? 'border-[#0E1A36] bg-[#0E1A36] text-[#FBFBFC]'
+                        : 'border-[#D9DCE5] bg-[#FBFBFC] text-[#3F4863] hover:bg-white'
                     }`}
                   >
                     {fmt === 'slack' ? 'Slack Channel' : fmt === 'affinity' ? 'Affinity CRM' : 'Notion DB'}
@@ -226,7 +226,7 @@ export function IntegrationsView({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                 Destination Label
               </label>
               <input
@@ -234,12 +234,12 @@ export function IntegrationsView({
                 value={draft.label}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                 placeholder="Investment Committee (#ic-pipeline)"
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                 Webhook URL
               </label>
               <input
@@ -247,12 +247,12 @@ export function IntegrationsView({
                 value={draft.url}
                 onChange={(e) => setDraft({ ...draft, url: e.target.value })}
                 placeholder="https://hooks.slack.com/services/..."
-                className="w-full rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3.5 py-2 text-sm font-mono text-[#10211B] focus:border-[#0B251F] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3.5 py-2 text-sm font-mono text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1.5">
                 Payload Source
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -261,8 +261,8 @@ export function IntegrationsView({
                   onClick={() => setPayloadSource('ic')}
                   className={`rounded-lg border px-3 py-2 text-xs font-medium text-left transition-colors ${
                     payloadSource === 'ic'
-                      ? 'border-[#B68D40] bg-[#FBF6EA] text-[#10211B]'
-                      : 'border-[#DFD9CC] bg-white text-[#6B7A74]'
+                      ? 'border-[#4A67E8] bg-[#EEF1FD] text-[#121A2E]'
+                      : 'border-[#D9DCE5] bg-white text-[#5E6680]'
                   }`}
                 >
                   <div className="font-semibold">Latest IC Diligence</div>
@@ -275,8 +275,8 @@ export function IntegrationsView({
                   onClick={() => setPayloadSource('portfolio')}
                   className={`rounded-lg border px-3 py-2 text-xs font-medium text-left transition-colors ${
                     payloadSource === 'portfolio'
-                      ? 'border-[#B68D40] bg-[#FBF6EA] text-[#10211B]'
-                      : 'border-[#DFD9CC] bg-white text-[#6B7A74]'
+                      ? 'border-[#4A67E8] bg-[#EEF1FD] text-[#121A2E]'
+                      : 'border-[#D9DCE5] bg-white text-[#5E6680]'
                   }`}
                 >
                   <div className="font-semibold">Portfolio Watchlist</div>
@@ -289,8 +289,8 @@ export function IntegrationsView({
               </div>
             </div>
 
-            <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] p-3 flex items-start gap-2.5 text-xs text-[#475852]">
-              <ShieldAlert className="w-4 h-4 text-[#8E6923] shrink-0 mt-0.5" />
+            <div className="rounded-lg bg-[#FBFBFC] border border-[#E3E6EE] p-3 flex items-start gap-2.5 text-xs text-[#3F4863]">
+              <ShieldAlert className="w-4 h-4 text-[#1E3FBF] shrink-0 mt-0.5" />
               <span>
                 Server-side SSRF validation blocks <code className="font-mono">localhost</code>,{' '}
                 <code className="font-mono">127.0.0.1</code>, <code className="font-mono">169.254.169.254</code>, and
@@ -303,18 +303,18 @@ export function IntegrationsView({
                 type="button"
                 disabled={sending !== null}
                 onClick={() => dispatchWebhook(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#0B251F] bg-white hover:bg-[#FAF8F3] text-[#0B251F] px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#0E1A36] bg-white hover:bg-[#FBFBFC] text-[#0E1A36] px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
               >
-                <FlaskConical className="w-3.5 h-3.5 text-[#B68D40]" />
+                <FlaskConical className="w-3.5 h-3.5 text-[#4A67E8]" />
                 {sending === 'dry' ? 'Validating…' : 'Dry-Run Validate'}
               </button>
               <button
                 type="button"
                 disabled={sending !== null}
                 onClick={() => dispatchWebhook(false)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
               >
-                <Send className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Send className="w-3.5 h-3.5 text-[#8EA2F7]" />
                 {sending === 'live' ? 'Dispatching…' : 'Live Dispatch'}
               </button>
             </div>
@@ -325,16 +325,16 @@ export function IntegrationsView({
         <div data-gsap-card="" className="lg:col-span-6 dossier-sheet rounded-2xl p-6 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
                 Outbound Envelope
               </p>
-              <h2 className="font-serif text-lg font-semibold text-[#10211B]">Live Payload Preview</h2>
+              <h2 className="font-serif text-lg font-semibold text-[#121A2E]">Live Payload Preview</h2>
             </div>
-            <span className="rounded bg-[#FAF8F3] border border-[#DFD9CC] px-2 py-0.5 text-[10px] font-mono uppercase text-[#475852]">
+            <span className="rounded bg-[#FBFBFC] border border-[#D9DCE5] px-2 py-0.5 text-[10px] font-mono uppercase text-[#3F4863]">
               application/json · {draft.format}
             </span>
           </div>
-          <pre className="flex-1 rounded-xl bg-[#071914] border border-[#1B4237] text-[#E6EFEA] p-4 text-[11px] font-mono overflow-auto max-h-[380px] leading-relaxed">
+          <pre className="flex-1 rounded-xl bg-[#0A0D16] border border-[#1D2540] text-[#E6E8EF] p-4 text-[11px] font-mono overflow-auto max-h-[380px] leading-relaxed">
             {JSON.stringify(previewPayload, null, 2)}
           </pre>
         </div>
@@ -344,25 +344,25 @@ export function IntegrationsView({
       <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
               Audit Trail
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#10211B]">Webhook Delivery Log</h2>
+            <h2 className="font-serif text-xl font-semibold text-[#121A2E]">Webhook Delivery Log</h2>
           </div>
           {webhookLogs.length > 0 && (
             <button
               type="button"
               onClick={onClearWebhookLogs}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7A74] hover:text-[#B91C1C]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E6680] hover:text-[#B91C1C]"
             >
               <Trash2 className="w-3.5 h-3.5" /> Clear Log
             </button>
           )}
         </div>
 
-        <div className="overflow-x-auto border border-[#EAE4D7] rounded-xl">
+        <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FAF8F3] border-b border-[#EAE4D7] text-[10px] font-mono uppercase tracking-wider text-[#6B7A74]">
+            <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
               <tr>
                 <th className="px-4 py-3">Timestamp</th>
                 <th className="px-3 py-3">Format</th>
@@ -373,38 +373,38 @@ export function IntegrationsView({
                 <th className="px-4 py-3">Message</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE3]">
+            <tbody className="divide-y divide-[#EEF0F5]">
               {webhookLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#6B7A74]">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5E6680]">
                     No webhook dispatches yet. Run a Dry-Run Validate above to verify payload &amp; SSRF protection.
                   </td>
                 </tr>
               ) : (
                 webhookLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-[#FAF8F3]/60">
-                    <td className="px-4 py-3 font-mono text-[11px] text-[#6B7A74] whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-[#FBFBFC]/60">
+                    <td className="px-4 py-3 font-mono text-[11px] text-[#5E6680] whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </td>
-                    <td className="px-3 py-3 font-mono uppercase text-[#10211B]">{log.format}</td>
+                    <td className="px-3 py-3 font-mono uppercase text-[#121A2E]">{log.format}</td>
                     <td className="px-3 py-3">
                       <span
                         className={`inline-flex rounded px-2 py-0.5 text-[10px] font-mono ${
                           log.dryRun
-                            ? 'bg-[#FBF6EA] text-[#8E6923] border border-[#E5D2A3]'
-                            : 'bg-[#0B251F] text-[#FAF8F3]'
+                            ? 'bg-[#EEF1FD] text-[#1E3FBF] border border-[#B8C4F5]'
+                            : 'bg-[#0E1A36] text-[#FBFBFC]'
                         }`}
                       >
                         {log.dryRun ? 'DRY-RUN' : 'LIVE'}
                       </span>
                     </td>
-                    <td className="px-3 py-3 font-mono text-[11px] text-[#475852] max-w-[200px] truncate">
+                    <td className="px-3 py-3 font-mono text-[11px] text-[#3F4863] max-w-[200px] truncate">
                       {log.url}
                     </td>
-                    <td className="px-3 py-3 font-mono tabular-nums text-[#10211B]">{log.httpStatus || '—'}</td>
+                    <td className="px-3 py-3 font-mono tabular-nums text-[#121A2E]">{log.httpStatus || '—'}</td>
                     <td className="px-3 py-3">
                       {log.ok ? (
-                        <span className="inline-flex items-center gap-1 text-[#0F766E] font-mono font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[#0E7A55] font-mono font-semibold">
                           <CheckCircle2 className="w-3.5 h-3.5" /> OK
                         </span>
                       ) : (
@@ -413,7 +413,7 @@ export function IntegrationsView({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[#475852]">{log.message}</td>
+                    <td className="px-4 py-3 text-[#3F4863]">{log.message}</td>
                   </tr>
                 ))
               )}

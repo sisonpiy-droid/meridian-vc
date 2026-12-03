@@ -3,23 +3,31 @@
 @tailwind utilities;
 
 :root {
-  --font-playfair: 'Playfair Display', Georgia, Cambria, serif;
+  --page: #F2F4F8;
+  --ink: #121A2E;
+  --navy: #0E1A36;
+  --cobalt: #2447E0;
+  --rule: #D9DCE5;
 }
 
 @layer base {
   html {
-    background-color: #F5F2EB;
-    color: #10211B;
+    background-color: var(--page);
+    color: var(--ink);
     color-scheme: light;
-    font-feature-settings: 'cv01', 'ss03';
   }
 
   body {
-    background-color: #F5F2EB;
-    background-image: radial-gradient(rgba(11, 37, 31, 0.045) 1px, transparent 1px);
-    background-size: 28px 28px;
-    color: #10211B;
-    font-feature-settings: 'cv01', 'ss03';
+    background-color: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'tnum';
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
   }
 }
 
@@ -27,26 +35,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A page of the memo: white, ruled, no float. */
 .dossier-sheet {
   background-color: #FFFFFF;
-  border: 1px solid #DFD9CC;
-  box-shadow: 0 1px 2px rgba(11, 37, 31, 0.04), 0 10px 28px -16px rgba(11, 37, 31, 0.08);
+  border: 1px solid var(--rule);
+  box-shadow: none;
 }
 
 .forest-panel {
-  background-color: #0B251F;
-  color: #F5F2EB;
-  border: 1px solid #173F35;
+  background-color: var(--navy);
+  color: #F2F4F8;
+  border: 1px solid #2A3A66;
+}
+
+[class*='blur-3xl'],
+[class*='blur-2xl'],
+[class*='blur-xl'] {
+  display: none !important;
+}
+[class*='shadow-['] {
+  box-shadow: none !important;
+}
+[class*='bg-gradient'] {
+  background-image: none !important;
+}
+[class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+}
+
+::selection {
+  background: var(--cobalt);
+  color: #fff;
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #EDE8DC;
+  background: #E3E6EE;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C4BBA8;
-  border-radius: 4px;
+  background: #B4BAC9;
+}
+
+/* ---- Usability floor: legible type, visible focus, forgiving targets ---- */
+.text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\] {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+:focus-visible {
+  outline: 2px solid var(--focus, #2447E0);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  button, [role='button'], select, input:not([type='checkbox']):not([type='radio']) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Decorative kicker chips sitting directly above a view heading add noise; the heading carries the view. */
+:is(div, span, p).uppercase:has(+ :is(h1, h2)) {
+  display: none;
 }
