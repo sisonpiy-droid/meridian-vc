@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { APP_PLATFORM_CONFIG } from '@/lib/platform/appConfig';
 import { resolvePrincipal } from '@/lib/platform/auth';
 import {
   appendAuditLog,
@@ -10,7 +9,6 @@ import {
 } from '@/lib/platform/store';
 import type { PlatformState, RequestPrincipal } from '@/lib/platform/types';
 import {
-  buildSeededStudioRecords,
   classifyDriftVsOperatingVariance,
   classifyRetrospectiveQuadrant,
   makeDomainId,
@@ -43,21 +41,6 @@ function getOrgCollections(
   const retrospectives = Array.isArray(domain.retrospectives)
     ? (domain.retrospectives as DecisionRetrospective[])
     : [];
-
-  // Seed rich institutional defaults ONLY for the default demo org on first load
-  if (
-    principal.orgId === APP_PLATFORM_CONFIG.defaultOrgId &&
-    hypotheses.length === 0 &&
-    interventions.length === 0 &&
-    retrospectives.length === 0
-  ) {
-    const seeded = buildSeededStudioRecords(principal.orgId, APP_PLATFORM_CONFIG.defaultAdminEmail);
-    if (!state.domainData[principal.orgId]) state.domainData[principal.orgId] = {};
-    state.domainData[principal.orgId].hypotheses = seeded.hypotheses;
-    state.domainData[principal.orgId].interventions = seeded.interventions;
-    state.domainData[principal.orgId].retrospectives = seeded.retrospectives;
-    return seeded;
-  }
 
   return { hypotheses, interventions, retrospectives };
 }

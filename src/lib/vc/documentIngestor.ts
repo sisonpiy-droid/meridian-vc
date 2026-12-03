@@ -1,0 +1,1539 @@
+// MeridianVC — Project Ascension V3
+// Native Multi-Format Document Ingestion Engine
+// Real binary parsing via unpdf (PDF), exceljs (XLSX), jszip (PPTX & DOCX), CSV, and TXT.
+// Preserves exact page / slide / cell (e.g. P&L!C12) citations, separates versioned documents
+// from extracted facts, and reports scanned/unreadable/empty content honestly without inventing text.
+
+import crypto from 'node:crypto';
+
+export type DocumentFormat = 'pdf' | 'xlsx' | 'pptx' | 'docx' | 'csv' | 'txt';
+
+export type DealDocCategory =
+  | 'pitch_deck'
+  | 'financial_model'
+  | 'management_accounts'
+  | 'founder_update'
+  | 'cap_table'
+  | 'historical_memo'
+  | 'diligence_report'
+  | 'reference_note'
+  | 'other';
+
+export type ExtractionStatus =
+  | 'extracted'
+  | 'partial'
+  | 'scanned_or_unreadable'
+  | 'empty'
+  | 'error';
+
+export type SupportedDocCurrency = 'USD' | 'INR' | 'EUR' | 'GBP';
+
+export type FinancialMetricCategory =
+  | 'revenue'
+  | 'revenue_growth'
+  | 'arr'
+  | 'gmv'
+  | 'gross_margin'
+  | 'cash_burn'
+  | 'runway'
+  | 'profitability'
+  | 'customer_count'
+  | 'retention'
+  | 'channel_economics';
+
+export type PeriodKind =
+  | 'fy'
+  | 'cy'
+  | 'run_rate'
+  | 'ltm'
+  | 'quarter'
+  | 'monthly'
+  | 'point_in_time'
+  | 'unspecified';
+
+export interface ExtractedCell {
+  sheet: string;
+  address: string;
+  cellRef: string; // e.g. "P&L!C12"
+  row: number;
+  col: number;
+  rawValue: string | number | boolean | null;
+  formula?: string;
+  displayText: string;
+}
+
+export interface ExtractedDocumentSegment {
+  segmentIndex: number;
+  kind: 'page' | 'slide' | 'sheet_row' | 'paragraph' | 'table_row' | 'csv_row' | 'line';
+  location: string; // e.g. "Page 4", "Slide 6", "P&L!Row 12", "Paragraph 8"
+  text: string;
+  sheetName?: string;
+  cells?: ExtractedCell[];
+  formulas?: Array<{ cellRef: string; formula: string; value: string | number | null }>;
+  isUnreadableOrEmpty?: boolean;
+}
+
+export interface ExtractedDocumentFact {
+  id: string;
+  documentId: string;
+  documentName: string;
+  documentVersion: number;
+  docCategory: DealDocCategory;
+  metricCategory: FinancialMetricCategory;
+  metricLabel: string;
+  sourceLocation: string; // e.g. "PitchDeck.pdf · Page 4" or "Financials.xlsx · P&L!C12"
+  rawQuote: string;
+  rawValue: number;
+  rawUnit: string;
+  currency: SupportedDocCurrency;
+  normalizedValue: number;
+  normalizedUnit: 'USD_M' | 'INR_CR' | 'PCT' | 'MONTHS' | 'COUNT' | 'USD' | 'RATIO';
+  usdMillions: number | null;
+  inrCrores: number | null;
+  period: string;
+  periodKind: PeriodKind;
+  accountingBasis: string;
+  formula?: string;
+  confidence: number;
+  extractionMethod: string;
+  extractedAt: string;
+}
+
+export interface StoredDealDocument {
+  id: string;
+  dealRoomId: string;
+  orgId: string;
+  fileName: string;
+  mimeType: string;
+  format: DocumentFormat;
+  docCategory: DealDocCategory;
+  version: number;
+  sha256: string;
+  byteSize: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  extractionStatus: ExtractionStatus;
+  pageOrSlideCount: number;
+  sheetNames: string[];
+  warnings: string[];
+  rawTextPreview: string;
+  totalCharacters: number;
+  segmentCount: number;
+  segments: ExtractedDocumentSegment[];
+  detectedCurrency: SupportedDocCurrency;
+  detectedPeriod: string;
+  fxInrPerUsd: number;
+}
+
+export interface DocumentIngestionResult {
+  document: StoredDealDocument;
+  facts: ExtractedDocumentFact[];
+}
+
+export const DEFAULT_FX_INR_PER_USD = 84.0;
+const FX_TO_USD: Record<SupportedDocCurrency, number> = {
+  USD: 1,
+  INR: 1 / DEFAULT_FX_INR_PER_USD,
+  EUR: 1.08,
+  GBP: 1.27,
+};
+
+function r1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function r2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function r4(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}
+
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+export function detectFileFormat(fileName: string, mimeType?: string): DocumentFormat {
+  const lower = (fileName || '').toLowerCase().trim();
+  const mime = (mimeType || '').toLowerCase().trim();
+  if (lower.endsWith('.pdf') || mime.includes('pdf')) return 'pdf';
+  if (
+    lower.endsWith('.xlsx') ||
+    lower.endsWith('.xls') ||
+    mime.includes('spreadsheetml') ||
+    mime.includes('ms-excel')
+  ) {
+    return 'xlsx';
+  }
+  if (lower.endsWith('.pptx') || mime.includes('presentationml') || mime.includes('powerpoint')) {
+    return 'pptx';
+  }
+  if (lower.endsWith('.docx') || mime.includes('wordprocessingml') || mime.includes('msword')) {
+    return 'docx';
+  }
+  if (lower.endsWith('.csv') || lower.endsWith('.tsv') || mime.includes('text/csv')) return 'csv';
+  return 'txt';
+}
+
+export function inferDocCategory(fileName: string, format: DocumentFormat, explicit?: DealDocCategory): DealDocCategory {
+  if (explicit) return explicit;
+  const lower = fileName.toLowerCase();
+  if (/cap[\s_-]?table|sha|ownership|equity/.test(lower)) return 'cap_table';
+  if (/p&l|pnl|financial|mis|model|trial|balance|accounts|statement|budget/.test(lower)) {
+    return format === 'xlsx' || format === 'csv' ? 'financial_model' : 'management_accounts';
+  }
+  if (/update|monthly|investor[\s_-]?letter|newsletter/.test(lower)) return 'founder_update';
+  if (/memo|ic[\s_-]?note|committee|investment[\s_-]?thesis/.test(lower)) return 'historical_memo';
+  if (/diligence|dd[\s_-]?report|audit/.test(lower)) return 'diligence_report';
+  if (/deck|pitch|presentation|teaser|overview/.test(lower) || format === 'pptx') return 'pitch_deck';
+  if (format === 'xlsx' || format === 'csv') return 'financial_model';
+  return 'other';
+}
+
+function detectCurrency(text: string, hint?: SupportedDocCurrency): SupportedDocCurrency {
+  if (hint) return hint;
+  if (/₹|\bINR\b|\bRs\.?\b|\bcrore\b|\bcrores\b|\bCr\b|\blakh\b|\blakhs\b/i.test(text)) return 'INR';
+  if (/€|\bEUR\b/i.test(text)) return 'EUR';
+  if (/£|\bGBP\b/i.test(text)) return 'GBP';
+  return 'USD';
+}
+
+function detectPeriodInfo(text: string, fallback = 'Unspecified'): { period: string; periodKind: PeriodKind } {
+  const fyMatch = text.match(/\b(FY\s*['’]?\d{2,4}(?:[-–]\d{2,4})?)\b/i);
+  if (fyMatch) return { period: fyMatch[1].replace(/\s+/g, '').toUpperCase(), periodKind: 'fy' };
+  const cyMatch = text.match(/\b(CY\s*['’]?\d{2,4})\b/i);
+  if (cyMatch) return { period: cyMatch[1].replace(/\s+/g, '').toUpperCase(), periodKind: 'cy' };
+  const qMatch = text.match(/\b(Q[1-4]\s*['’]?(?:FY|CY)?\d{2,4})\b/i);
+  if (qMatch) {
+    const isRunRate = /\b(annualized|run[\s-]?rate|exit\s+run[\s-]?rate|arr)\b/i.test(text);
+    return {
+      period: isRunRate ? `${qMatch[1].trim()} Run-Rate` : qMatch[1].trim(),
+      periodKind: isRunRate ? 'run_rate' : 'quarter',
+    };
+  }
+  if (/\b(run[\s-]?rate|annualized|exit\s+arr|current\s+arr)\b/i.test(text)) {
+    return { period: 'Annualized Run-Rate', periodKind: 'run_rate' };
+  }
+  if (/\b(ltm|ttm|trailing\s+12)\b/i.test(text)) {
+    return { period: 'LTM', periodKind: 'ltm' };
+  }
+  if (/\b(monthly|per\s+month|\/mo|mrr)\b/i.test(text)) {
+    return { period: 'Monthly', periodKind: 'monthly' };
+  }
+  return { period: fallback, periodKind: fallback === 'Unspecified' ? 'unspecified' : 'point_in_time' };
+}
+
+function parseNumericToken(raw: string): number | null {
+  const cleaned = raw.replace(/[$,€£₹,\s%()]/g, '').trim();
+  if (!cleaned) return null;
+  const isNegParen = raw.trim().startsWith('(') && raw.trim().endsWith(')');
+  const n = Number(cleaned);
+  if (!Number.isFinite(n)) return null;
+  return isNegParen ? -Math.abs(n) : n;
+}
+
+export function normalizeMonetaryAmount(
+  rawNum: number,
+  unitRaw: string | undefined,
+  currency: SupportedDocCurrency,
+  fxInrPerUsd = DEFAULT_FX_INR_PER_USD
+): { usdMillions: number; inrCrores: number; unitLabel: string } {
+  const u = (unitRaw || '').trim().toLowerCase();
+  let inLocalMillions: number;
+
+  if (u === 'b' || u === 'bn' || u === 'billion') {
+    inLocalMillions = rawNum * 1000;
+  } else if (u === 'm' || u === 'mn' || u === 'mm' || u === 'million') {
+    inLocalMillions = rawNum;
+  } else if (u === 'cr' || u === 'crore' || u === 'crores') {
+    // 1 Crore = 10 Million INR
+    inLocalMillions = rawNum * 10;
+  } else if (u === 'l' || u === 'lac' || u === 'lacs' || u === 'lakh' || u === 'lakhs') {
+    // 1 Lakh = 0.1 Million INR
+    inLocalMillions = rawNum * 0.1;
+  } else if (u === 'k' || u === 'thousand' || u === 'thousands') {
+    inLocalMillions = rawNum / 1000;
+  } else if (Math.abs(rawNum) >= 100_000) {
+    inLocalMillions = rawNum / 1_000_000;
+  } else {
+    inLocalMillions = rawNum;
+  }
+
+  const fxToUsd = currency === 'INR' ? 1 / fxInrPerUsd : (FX_TO_USD[currency] ?? 1);
+  const usdMillions = r4(inLocalMillions * fxToUsd);
+  const inrCrores = r4(
+    currency === 'INR' ? inLocalMillions / 10 : (usdMillions * fxInrPerUsd) / 10
+  );
+
+  return {
+    usdMillions,
+    inrCrores,
+    unitLabel: unitRaw || (currency === 'INR' ? 'INR' : 'USD'),
+  };
+}
+
+function splitCsvLine(line: string, delimiter: ',' | '\t'): string[] {
+  const cells: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+async function parsePdfBinary(buffer: Buffer): Promise<{
+  segments: ExtractedDocumentSegment[];
+  warnings: string[];
+  pageCount: number;
+  extractionStatus: ExtractionStatus;
+}> {
+  const warnings: string[] = [];
+  try {
+    const { extractText } = await import('unpdf');
+    const parsed = await extractText(new Uint8Array(buffer), { mergePages: false });
+    const rawPages = Array.isArray(parsed.text)
+      ? parsed.text.map((p) => String(p ?? ''))
+      : [String(parsed.text ?? '')];
+    const pageCount = parsed.totalPages || rawPages.length;
+
+    if (pageCount === 0 || rawPages.length === 0) {
+      warnings.push('PDF contains zero readable pages.');
+      return { segments: [], warnings, pageCount: 0, extractionStatus: 'empty' };
+    }
+
+    let unreadablePages = 0;
+    const segments: ExtractedDocumentSegment[] = rawPages.map((pageText, idx) => {
+      const cleaned = pageText.replace(/\s+/g, ' ').trim();
+      const isEmpty = cleaned.length < 15;
+      if (isEmpty) {
+        unreadablePages += 1;
+        warnings.push(
+          `Page ${idx + 1} has no extractable text layer (likely scanned image or graphic-only slide). No text was fabricated.`
+        );
+      }
+      return {
+        segmentIndex: idx + 1,
+        kind: 'page',
+        location: `Page ${idx + 1}`,
+        text: pageText.trim(),
+        isUnreadableOrEmpty: isEmpty,
+      };
+    });
+
+    const extractionStatus: ExtractionStatus =
+      unreadablePages === segments.length
+        ? 'scanned_or_unreadable'
+        : unreadablePages > 0
+          ? 'partial'
+          : 'extracted';
+
+    return { segments, warnings, pageCount, extractionStatus };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'PDF binary decode error';
+    warnings.push(`PDF extraction failed honestly: ${msg}`);
+    return { segments: [], warnings, pageCount: 0, extractionStatus: 'error' };
+  }
+}
+
+function extractExcelCellValue(val: unknown): {
+  rawValue: string | number | boolean | null;
+  formula?: string;
+  displayText: string;
+} {
+  if (val === null || val === undefined) {
+    return { rawValue: null, displayText: '' };
+  }
+  if (typeof val === 'number' || typeof val === 'string' || typeof val === 'boolean') {
+    return { rawValue: val, displayText: String(val) };
+  }
+  if (val instanceof Date) {
+    const iso = val.toISOString().slice(0, 10);
+    return { rawValue: iso, displayText: iso };
+  }
+  if (typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    if ('formula' in obj || 'sharedFormula' in obj) {
+      const formula = typeof obj.formula === 'string' ? `=${obj.formula}` : String(obj.sharedFormula || '');
+      const res = obj.result;
+      if (typeof res === 'number' || typeof res === 'string' || typeof res === 'boolean') {
+        return { rawValue: res, formula, displayText: String(res) };
+      }
+      return { rawValue: null, formula, displayText: formula };
+    }
+    if (Array.isArray(obj.richText)) {
+      const joined = (obj.richText as Array<{ text?: string }>).map((r) => r.text ?? '').join('');
+      return { rawValue: joined, displayText: joined };
+    }
+    if (typeof obj.text === 'string') {
+      return { rawValue: obj.text, displayText: obj.text };
+    }
+    if (typeof obj.hyperlink === 'string') {
+      const t = typeof obj.text === 'string' ? obj.text : obj.hyperlink;
+      return { rawValue: t, displayText: t };
+    }
+  }
+  return { rawValue: String(val), displayText: String(val) };
+}
+
+async function parseXlsxBinary(buffer: Buffer): Promise<{
+  segments: ExtractedDocumentSegment[];
+  sheetNames: string[];
+  warnings: string[];
+  extractionStatus: ExtractionStatus;
+}> {
+  const warnings: string[] = [];
+  try {
+    const ExcelJS = (await import('exceljs')).default;
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+
+    const sheetNames: string[] = [];
+    const segments: ExtractedDocumentSegment[] = [];
+    let segIdx = 0;
+
+    workbook.eachSheet((ws) => {
+      sheetNames.push(ws.name);
+      let sheetRowCount = 0;
+      ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        const cells: ExtractedCell[] = [];
+        const formulas: Array<{ cellRef: string; formula: string; value: string | number | null }> = [];
+        row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+          const extracted = extractExcelCellValue(cell.value);
+          const cellRef = `${ws.name}!${cell.address}`;
+          cells.push({
+            sheet: ws.name,
+            address: cell.address,
+            cellRef,
+            row: rowNumber,
+            col: colNumber,
+            rawValue: extracted.rawValue,
+            formula: extracted.formula,
+            displayText: extracted.displayText,
+          });
+          if (extracted.formula) {
+            formulas.push({
+              cellRef,
+              formula: extracted.formula,
+              value:
+                typeof extracted.rawValue === 'number' || typeof extracted.rawValue === 'string'
+                  ? extracted.rawValue
+                  : null,
+            });
+          }
+        });
+        if (cells.length === 0) return;
+        sheetRowCount += 1;
+        segIdx += 1;
+        const rowSummary = cells
+          .map((c) => (c.formula ? `${c.displayText} [${c.cellRef} ${c.formula}]` : c.displayText))
+          .join(' | ');
+        segments.push({
+          segmentIndex: segIdx,
+          kind: 'sheet_row',
+          location: `${ws.name}!Row ${rowNumber}`,
+          sheetName: ws.name,
+          text: rowSummary,
+          cells,
+          formulas: formulas.length > 0 ? formulas : undefined,
+        });
+      });
+
+      if (sheetRowCount === 0) {
+        warnings.push(`Worksheet "${ws.name}" is empty (0 populated rows).`);
+      }
+    });
+
+    if (segments.length === 0) {
+      warnings.push('Workbook contains no populated rows across any worksheet.');
+      return { segments, sheetNames, warnings, extractionStatus: 'empty' };
+    }
+
+    return { segments, sheetNames, warnings, extractionStatus: 'extracted' };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'XLSX parse error';
+    warnings.push(`XLSX extraction failed honestly: ${msg}`);
+    return { segments: [], sheetNames: [], warnings, extractionStatus: 'error' };
+  }
+}
+
+async function parsePptxBinary(buffer: Buffer): Promise<{
+  segments: ExtractedDocumentSegment[];
+  warnings: string[];
+  slideCount: number;
+  extractionStatus: ExtractionStatus;
+}> {
+  const warnings: string[] = [];
+  try {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(buffer);
+    const slideEntries = Object.keys(zip.files)
+      .map((name) => {
+        const m = name.match(/^ppt\/slides\/slide(\d+)\.xml$/i);
+        return m ? { name, slideNum: Number(m[1]) } : null;
+      })
+      .filter((x): x is { name: string; slideNum: number } => Boolean(x))
+      .sort((a, b) => a.slideNum - b.slideNum);
+
+    if (slideEntries.length === 0) {
+      warnings.push('PPTX archive contains no slide XML files under ppt/slides/.');
+      return { segments: [], warnings, slideCount: 0, extractionStatus: 'empty' };
+    }
+
+    let emptySlides = 0;
+    const segments: ExtractedDocumentSegment[] = [];
+
+    for (const entry of slideEntries) {
+      const xml = await zip.files[entry.name].async('string');
+      const paragraphMatches = xml.match(/<a:p\b[^>]*>[\s\S]*?<\/a:p>/g) ?? [];
+      const lines: string[] = [];
+      for (const pXml of paragraphMatches) {
+        const tMatches = [...pXml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)];
+        const lineText = tMatches.map((m) => decodeXmlEntities(m[1])).join('').trim();
+        if (lineText) lines.push(lineText);
+      }
+
+      const notesPath = `ppt/notesSlides/notesSlide${entry.slideNum}.xml`;
+      if (zip.files[notesPath]) {
+        const notesXml = await zip.files[notesPath].async('string');
+        const notesTokens = [...notesXml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)]
+          .map((m) => decodeXmlEntities(m[1]).trim())
+          .filter(Boolean);
+        if (notesTokens.length > 0) {
+          lines.push(`[Speaker Notes] ${notesTokens.join(' ')}`);
+        }
+      }
+
+      const combined = lines.join('\n').trim();
+      const isEmpty = combined.length < 5;
+      if (isEmpty) {
+        emptySlides += 1;
+        warnings.push(
+          `Slide ${entry.slideNum} contains no extractable text XML (likely image-only chart or blank slide).`
+        );
+      }
+
+      segments.push({
+        segmentIndex: entry.slideNum,
+        kind: 'slide',
+        location: `Slide ${entry.slideNum}`,
+        text: combined,
+        isUnreadableOrEmpty: isEmpty,
+      });
+    }
+
+    const extractionStatus: ExtractionStatus =
+      emptySlides === segments.length
+        ? 'scanned_or_unreadable'
+        : emptySlides > 0
+          ? 'partial'
+          : 'extracted';
+
+    return { segments, warnings, slideCount: slideEntries.length, extractionStatus };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'PPTX parse error';
+    warnings.push(`PPTX extraction failed honestly: ${msg}`);
+    return { segments: [], warnings, slideCount: 0, extractionStatus: 'error' };
+  }
+}
+
+async function parseDocxBinary(buffer: Buffer): Promise<{
+  segments: ExtractedDocumentSegment[];
+  warnings: string[];
+  extractionStatus: ExtractionStatus;
+}> {
+  const warnings: string[] = [];
+  try {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(buffer);
+    const docEntry = zip.files['word/document.xml'];
+    if (!docEntry) {
+      warnings.push('DOCX archive is missing word/document.xml.');
+      return { segments: [], warnings, extractionStatus: 'error' };
+    }
+    const xml = await docEntry.async('string');
+    const segments: ExtractedDocumentSegment[] = [];
+    let segIdx = 0;
+
+    const tableBlocks = xml.match(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g) ?? [];
+    let xmlWithoutTables = xml;
+    tableBlocks.forEach((tbl, tIdx) => {
+      xmlWithoutTables = xmlWithoutTables.replace(tbl, '');
+      const rowMatches = tbl.match(/<w:tr\b[^>]*>[\s\S]*?<\/w:tr>/g) ?? [];
+      rowMatches.forEach((tr, rIdx) => {
+        const cellMatches = tr.match(/<w:tc\b[^>]*>[\s\S]*?<\/w:tc>/g) ?? [];
+        const cellTexts = cellMatches.map((tc) =>
+          [...tc.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)]
+            .map((m) => decodeXmlEntities(m[1]))
+            .join('')
+            .trim()
+        );
+        const rowLine = cellTexts.filter(Boolean).join(' | ');
+        if (!rowLine) return;
+        segIdx += 1;
+        segments.push({
+          segmentIndex: segIdx,
+          kind: 'table_row',
+          location: `Table ${tIdx + 1} · Row ${rIdx + 1}`,
+          text: rowLine,
+        });
+      });
+    });
+
+    const paraMatches = xmlWithoutTables.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) ?? [];
+    let paraNum = 0;
+    for (const pXml of paraMatches) {
+      const text = [...pXml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)]
+        .map((m) => decodeXmlEntities(m[1]))
+        .join('')
+        .trim();
+      if (!text) continue;
+      paraNum += 1;
+      segIdx += 1;
+      segments.push({
+        segmentIndex: segIdx,
+        kind: 'paragraph',
+        location: `Paragraph ${paraNum}`,
+        text,
+      });
+    }
+
+    if (segments.length === 0) {
+      warnings.push('DOCX contains zero readable text paragraphs or tables.');
+      return { segments: [], warnings, extractionStatus: 'empty' };
+    }
+
+    return { segments, warnings, extractionStatus: 'extracted' };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'DOCX parse error';
+    warnings.push(`DOCX extraction failed honestly: ${msg}`);
+    return { segments: [], warnings, extractionStatus: 'error' };
+  }
+}
+
+function parseCsvBuffer(buffer: Buffer): {
+  segments: ExtractedDocumentSegment[];
+  warnings: string[];
+  extractionStatus: ExtractionStatus;
+} {
+  const warnings: string[] = [];
+  const text = buffer.toString('utf-8').replace(/^\uFEFF/, '');
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) {
+    warnings.push('CSV file is empty.');
+    return { segments: [], warnings, extractionStatus: 'empty' };
+  }
+  const delimiter: ',' | '\t' = lines[0].includes('\t') ? '\t' : ',';
+  const segments: ExtractedDocumentSegment[] = lines.map((line, idx) => {
+    const cols = splitCsvLine(line, delimiter);
+    const cells: ExtractedCell[] = cols.map((val, cIdx) => {
+      const colLetter = String.fromCharCode(65 + (cIdx % 26));
+      const address = `${colLetter}${idx + 1}`;
+      const num = parseNumericToken(val);
+      return {
+        sheet: 'CSV',
+        address,
+        cellRef: `CSV!${address}`,
+        row: idx + 1,
+        col: cIdx + 1,
+        rawValue: num !== null && !/[a-zA-Z]{2,}/.test(val) ? num : val,
+        displayText: val,
+      };
+    });
+    return {
+      segmentIndex: idx + 1,
+      kind: 'csv_row',
+      location: `CSV!Row ${idx + 1}`,
+      sheetName: 'CSV',
+      text: cols.join(' | '),
+      cells,
+    };
+  });
+  return { segments, warnings, extractionStatus: 'extracted' };
+}
+
+function parseTextBuffer(buffer: Buffer): {
+  segments: ExtractedDocumentSegment[];
+  warnings: string[];
+  extractionStatus: ExtractionStatus;
+} {
+  const warnings: string[] = [];
+  const raw = buffer.toString('utf-8').trim();
+  if (!raw) {
+    warnings.push('Text file is empty.');
+    return { segments: [], warnings, extractionStatus: 'empty' };
+  }
+  const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  const segments: ExtractedDocumentSegment[] = lines.map((line, idx) => ({
+    segmentIndex: idx + 1,
+    kind: 'line',
+    location: `Line ${idx + 1}`,
+    text: line.trim(),
+  }));
+  return { segments, warnings, extractionStatus: 'extracted' };
+}
+
+function detectHeaderUnitFromSheet(segments: ExtractedDocumentSegment[], sheetName?: string): {
+  unit: string;
+  currency?: SupportedDocCurrency;
+  period?: string;
+} {
+  const headerSegs = segments
+    .filter((s) => !sheetName || s.sheetName === sheetName)
+    .slice(0, 3);
+  const joined = headerSegs.map((s) => s.text).join(' ');
+  const lower = joined.toLowerCase();
+  const currency = /₹|\binr\b|\bcr\b|crore|lakh/i.test(joined)
+    ? 'INR'
+    : /\$|\busd\b/i.test(joined)
+      ? 'USD'
+      : undefined;
+  const unit = /\b(inr\s*cr|₹\s*cr|\bcr\b|crore|crores)\b/i.test(lower)
+    ? 'cr'
+    : /\b(lakh|lakhs|lac|lacs)\b/i.test(lower)
+      ? 'lakh'
+      : /\(\$m|\bin\s+millions|\b\$m\b|\busd\s*m\b/i.test(lower)
+        ? 'm'
+        : /\(\$k|\bin\s+thousands|\b\$k\b|\busd\s*k\b/i.test(lower)
+          ? 'k'
+          : '';
+  const periodInfo = detectPeriodInfo(joined, '');
+  return { unit, currency, period: periodInfo.period || undefined };
+}
+
+function classifySpreadsheetRow(labelRaw: string): {
+  metricCategory: FinancialMetricCategory;
+  metricLabel: string;
+  accountingBasis: string;
+  valueKind: 'money' | 'pct' | 'months' | 'count' | 'money_unit';
+} | null {
+  const label = labelRaw.toLowerCase().trim();
+  if (!label || label.length > 90) return null;
+
+  if (/\b(gmv|gross\s+merchandise\s+value|gross\s+order\s+value|tpv|total\s+payment\s+volume)\b/.test(label)) {
+    return {
+      metricCategory: 'gmv',
+      metricLabel: 'Gross Merchandise Value (GMV)',
+      accountingBasis: 'GMV / Gross Transaction Volume',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(subscription\s+arr|recurring\s+arr|recognized\s+arr|saas\s+arr|^arr$|annual\s+recurring\s+revenue|annualized\s+recurring)\b/.test(label)) {
+    return {
+      metricCategory: 'arr',
+      metricLabel: 'Annual Recurring Revenue (ARR)',
+      accountingBasis: 'Subscription Recurring ARR',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(revenue\s+growth|arr\s+growth|yoy\s+growth|mom\s+growth|growth\s+rate)\b/.test(label)) {
+    return {
+      metricCategory: 'revenue_growth',
+      metricLabel: 'Revenue Growth %',
+      accountingBasis: /mom/i.test(label) ? 'MoM Growth %' : 'YoY Revenue Growth %',
+      valueKind: 'pct',
+    };
+  }
+  if (/\b(net\s+revenue|total\s+revenue|recognized\s+revenue|annual\s+revenue|operating\s+revenue|revenue\s+from\s+operations|^revenue$|^sales$|net\s+sales)\b/.test(label)) {
+    return {
+      metricCategory: 'revenue',
+      metricLabel: 'Net Revenue',
+      accountingBasis: /net/i.test(label) ? 'Net Recognized Revenue' : 'Recognized Revenue',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(gross\s+margin|gm\s*%|product\s+gross\s+margin|cm1\s*%)\b/.test(label)) {
+    return {
+      metricCategory: 'gross_margin',
+      metricLabel: 'Gross Margin %',
+      accountingBasis: /cm1|product/i.test(label) ? 'Product / CM1 Gross Margin' : 'P&L Gross Margin',
+      valueKind: 'pct',
+    };
+  }
+  if (/\b(contribution\s+margin|cm2|cm3|take\s+rate|net\s+take\s+rate)\b/.test(label)) {
+    return {
+      metricCategory: 'channel_economics',
+      metricLabel: /take\s+rate/i.test(label) ? 'Net Take Rate %' : 'Contribution Margin %',
+      accountingBasis: /cm3/i.test(label)
+        ? 'CM3 (Post-Marketing Contribution)'
+        : /cm2/i.test(label)
+          ? 'CM2 (Post-Logistics Contribution)'
+          : /take\s+rate/i.test(label)
+            ? 'Marketplace Net Take Rate'
+            : 'Contribution Margin',
+      valueKind: 'pct',
+    };
+  }
+  if (/\b(ebitda\s+margin|pat\s+margin|net\s+profit\s+margin|operating\s+margin)\b/.test(label)) {
+    return {
+      metricCategory: 'profitability',
+      metricLabel: 'EBITDA / Operating Margin %',
+      accountingBasis: /pat|net\s+profit/i.test(label) ? 'PAT Margin %' : 'EBITDA Margin %',
+      valueKind: 'pct',
+    };
+  }
+  if (/\b(ebitda|adjusted\s+ebitda|pat|net\s+income|net\s+profit|net\s+loss|operating\s+profit)\b/.test(label)) {
+    return {
+      metricCategory: 'profitability',
+      metricLabel: /pat|net\s+(income|profit|loss)/i.test(label) ? 'Net Profit / (Loss)' : 'EBITDA',
+      accountingBasis: /adjusted/i.test(label) ? 'Adjusted EBITDA' : /pat|net/i.test(label) ? 'PAT / Net Income' : 'GAAP/IndAS EBITDA',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(monthly\s+burn|net\s+burn|monthly\s+net\s+burn|cash\s+burn|burn\s+rate)\b/.test(label)) {
+    return {
+      metricCategory: 'cash_burn',
+      metricLabel: 'Monthly Net Cash Burn',
+      accountingBasis: 'Monthly Cash Net Burn',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(runway|cash\s+runway)\b/.test(label)) {
+    return {
+      metricCategory: 'runway',
+      metricLabel: 'Cash Runway',
+      accountingBasis: 'Cash Runway (Months)',
+      valueKind: 'months',
+    };
+  }
+  if (/\b(cash\s+on\s+hand|cash\s+balance|ending\s+cash|unrestricted\s+cash|cash\s+&\s+equivalents)\b/.test(label)) {
+    return {
+      metricCategory: 'runway',
+      metricLabel: 'Cash on Hand',
+      accountingBasis: 'Ending Cash & Equivalents',
+      valueKind: 'money',
+    };
+  }
+  if (/\b(nrr|net\s+revenue\s+retention|ndr|grr|gross\s+revenue\s+retention|repeat\s+rate|90[\s-]?day\s+repeat|12[\s-]?month\s+repeat)\b/.test(label)) {
+    return {
+      metricCategory: 'retention',
+      metricLabel: /grr/i.test(label)
+        ? 'Gross Revenue Retention (GRR)'
+        : /repeat/i.test(label)
+          ? 'Customer Repeat Rate'
+          : 'Net Revenue Retention (NRR)',
+      accountingBasis: /grr/i.test(label) ? 'GRR %' : /repeat/i.test(label) ? 'Cohort Repeat Rate %' : 'NRR %',
+      valueKind: 'pct',
+    };
+  }
+  if (/\b(active\s+customers|paying\s+customers|total\s+customers|enterprise\s+logos|customer\s+count|active\s+users)\b/.test(label)) {
+    return {
+      metricCategory: 'customer_count',
+      metricLabel: 'Active / Paying Customers',
+      accountingBasis: 'Reported Customer Count',
+      valueKind: 'count',
+    };
+  }
+  if (/\b(cac|customer\s+acquisition\s+cost)\b/.test(label) && !/payback|ltv/.test(label)) {
+    return {
+      metricCategory: 'channel_economics',
+      metricLabel: 'Customer Acquisition Cost (CAC)',
+      accountingBasis: 'CAC per Customer',
+      valueKind: 'money_unit',
+    };
+  }
+  if (/\b(ltv|lifetime\s+value)\b/.test(label) && !/cac|ratio/.test(label)) {
+    return {
+      metricCategory: 'channel_economics',
+      metricLabel: 'Customer Lifetime Value (LTV)',
+      accountingBasis: 'Customer LTV',
+      valueKind: 'money_unit',
+    };
+  }
+  return null;
+}
+
+function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocumentFact[] {
+  const facts: ExtractedDocumentFact[] = [];
+  const now = new Date().toISOString();
+  const sheetHeaders = new Map<string, { unit: string; currency?: SupportedDocCurrency; period?: string }>();
+  const sheetColumnPeriods = new Map<string, Map<number, string>>();
+
+  for (const seg of doc.segments) {
+    const sName = seg.sheetName || 'Sheet';
+    if (!sheetHeaders.has(sName)) {
+      sheetHeaders.set(sName, detectHeaderUnitFromSheet(doc.segments, sName));
+    }
+    if (seg.cells && !sheetColumnPeriods.has(sName)) {
+      const colMap = new Map<number, string>();
+      for (const c of seg.cells) {
+        if (c.col >= 2 && c.displayText) {
+          colMap.set(c.col, c.displayText);
+        }
+      }
+      if (colMap.size > 0) sheetColumnPeriods.set(sName, colMap);
+    }
+  }
+
+  const sheetRev = new Map<string, { usdM: number; inrCr: number; cellRef: string; period: string; periodKind: PeriodKind }>();
+  const sheetCogs = new Map<string, { usdM: number; inrCr: number; cellRef: string }>();
+
+  for (const seg of doc.segments) {
+    if (!seg.cells || seg.cells.length < 2) continue;
+    const sName = seg.sheetName || 'Sheet';
+    const hdr = sheetHeaders.get(sName) ?? { unit: '' };
+    const colHeaders = sheetColumnPeriods.get(sName);
+    const labelCell = seg.cells[0];
+    const labelText = labelCell.displayText.trim();
+    if (!labelText) continue;
+
+    let targetCell: ExtractedCell | null = null;
+    let numVal: number | null = null;
+    for (let i = seg.cells.length - 1; i >= 1; i--) {
+      const cell = seg.cells[i];
+      if (typeof cell.rawValue === 'number' && Number.isFinite(cell.rawValue)) {
+        targetCell = cell;
+        numVal = cell.rawValue;
+        break;
+      }
+      const parsed = parseNumericToken(cell.displayText);
+      if (parsed !== null && !/^(FY|CY|Q[1-4]|20\d{2})/i.test(cell.displayText.trim())) {
+        targetCell = cell;
+        numVal = parsed;
+        break;
+      }
+    }
+    if (!targetCell || numVal === null) continue;
+
+    const colHeaderText = colHeaders?.get(targetCell.col) || '';
+    const currency = detectCurrency(`${labelText} ${colHeaderText} ${targetCell.displayText}`, hdr.currency || doc.detectedCurrency);
+    const cellUnitMatch = `${labelText} ${colHeaderText} ${targetCell.displayText}`.match(
+      /\b(cr|crore|crores|lakh|lakhs|lac|lacs|mn|mm|million|bn|billion|k|m)\b/i
+    );
+    const unitRaw = cellUnitMatch ? cellUnitMatch[1].toLowerCase() : hdr.unit;
+    const periodMeta = detectPeriodInfo(`${colHeaderText} ${labelText} ${hdr.period || ''}`, doc.detectedPeriod);
+
+    if (/\b(cogs|cost\s+of\s+goods|cost\s+of\s+revenue|direct\s+cost|inference\s+cogs|gpu\s+inference)\b/i.test(labelText) && !/margin|%/i.test(labelText)) {
+      const norm = normalizeMonetaryAmount(Math.abs(numVal), unitRaw, currency, doc.fxInrPerUsd);
+      const prev = sheetCogs.get(sName);
+      sheetCogs.set(sName, {
+        usdM: r4((prev?.usdM ?? 0) + norm.usdMillions),
+        inrCr: r4((prev?.inrCr ?? 0) + norm.inrCrores),
+        cellRef: prev ? `${prev.cellRef}+${targetCell.cellRef}` : targetCell.cellRef,
+      });
+    }
+
+    const spec = classifySpreadsheetRow(labelText);
+    if (!spec) continue;
+
+    if (spec.valueKind === 'pct') {
+      let pctVal = numVal;
+      if (
+        Math.abs(pctVal) > 0 &&
+        Math.abs(pctVal) <= 2.0 &&
+        !targetCell.displayText.includes('%') &&
+        (spec.metricCategory === 'gross_margin' ||
+          spec.metricCategory === 'channel_economics' ||
+          spec.metricCategory === 'profitability')
+      ) {
+        pctVal = pctVal * 100;
+      } else if (
+        Math.abs(pctVal) > 0 &&
+        Math.abs(pctVal) <= 2.5 &&
+        !targetCell.displayText.includes('%') &&
+        spec.metricCategory === 'retention' &&
+        pctVal > 0.3
+      ) {
+        pctVal = pctVal * 100;
+      }
+      pctVal = r1(pctVal);
+
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: spec.metricCategory,
+        metricLabel: spec.metricLabel,
+        sourceLocation: `${doc.fileName} · ${targetCell.cellRef}`,
+        rawQuote: `${labelText}: ${targetCell.displayText}${targetCell.formula ? ` (${targetCell.formula})` : ''}`,
+        rawValue: pctVal,
+        rawUnit: '%',
+        currency,
+        normalizedValue: pctVal,
+        normalizedUnit: 'PCT',
+        usdMillions: null,
+        inrCrores: null,
+        period: periodMeta.period,
+        periodKind: periodMeta.periodKind,
+        accountingBasis: spec.accountingBasis,
+        formula: targetCell.formula,
+        confidence: 95,
+        extractionMethod: `${doc.format}-cell-parser`,
+        extractedAt: now,
+      });
+    } else if (spec.valueKind === 'months') {
+      const months = r1(numVal);
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: 'runway',
+        metricLabel: 'Cash Runway (Months)',
+        sourceLocation: `${doc.fileName} · ${targetCell.cellRef}`,
+        rawQuote: `${labelText}: ${targetCell.displayText}`,
+        rawValue: months,
+        rawUnit: 'months',
+        currency,
+        normalizedValue: months,
+        normalizedUnit: 'MONTHS',
+        usdMillions: null,
+        inrCrores: null,
+        period: periodMeta.period,
+        periodKind: periodMeta.periodKind,
+        accountingBasis: spec.accountingBasis,
+        formula: targetCell.formula,
+        confidence: 94,
+        extractionMethod: `${doc.format}-cell-parser`,
+        extractedAt: now,
+      });
+    } else if (spec.valueKind === 'count') {
+      const cnt = Math.round(numVal);
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: 'customer_count',
+        metricLabel: spec.metricLabel,
+        sourceLocation: `${doc.fileName} · ${targetCell.cellRef}`,
+        rawQuote: `${labelText}: ${targetCell.displayText}`,
+        rawValue: cnt,
+        rawUnit: 'customers',
+        currency,
+        normalizedValue: cnt,
+        normalizedUnit: 'COUNT',
+        usdMillions: null,
+        inrCrores: null,
+        period: periodMeta.period,
+        periodKind: periodMeta.periodKind,
+        accountingBasis: spec.accountingBasis,
+        formula: targetCell.formula,
+        confidence: 94,
+        extractionMethod: `${doc.format}-cell-parser`,
+        extractedAt: now,
+      });
+    } else if (spec.valueKind === 'money_unit') {
+      const valUsd = currency === 'INR' ? r2(numVal / doc.fxInrPerUsd) : r2(numVal * (FX_TO_USD[currency] ?? 1));
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: spec.metricCategory,
+        metricLabel: spec.metricLabel,
+        sourceLocation: `${doc.fileName} · ${targetCell.cellRef}`,
+        rawQuote: `${labelText}: ${targetCell.displayText}`,
+        rawValue: numVal,
+        rawUnit: currency,
+        currency,
+        normalizedValue: valUsd,
+        normalizedUnit: 'USD',
+        usdMillions: null,
+        inrCrores: null,
+        period: periodMeta.period,
+        periodKind: periodMeta.periodKind,
+        accountingBasis: spec.accountingBasis,
+        formula: targetCell.formula,
+        confidence: 92,
+        extractionMethod: `${doc.format}-cell-parser`,
+        extractedAt: now,
+      });
+    } else {
+      const effectiveUnit =
+        spec.metricCategory === 'cash_burn' && !unitRaw && Math.abs(numVal) < 5000 && currency === 'USD'
+          ? 'k'
+          : unitRaw;
+      const norm = normalizeMonetaryAmount(numVal, effectiveUnit, currency, doc.fxInrPerUsd);
+      if (spec.metricCategory === 'revenue' || spec.metricCategory === 'arr') {
+        sheetRev.set(sName, {
+          usdM: norm.usdMillions,
+          inrCr: norm.inrCrores,
+          cellRef: targetCell.cellRef,
+          period: periodMeta.period,
+          periodKind: periodMeta.periodKind,
+        });
+      }
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: spec.metricCategory,
+        metricLabel: spec.metricLabel,
+        sourceLocation: `${doc.fileName} · ${targetCell.cellRef}`,
+        rawQuote: `${labelText}: ${targetCell.displayText}${targetCell.formula ? ` (${targetCell.formula})` : ''}`,
+        rawValue: numVal,
+        rawUnit: effectiveUnit || currency,
+        currency,
+        normalizedValue: norm.usdMillions,
+        normalizedUnit: 'USD_M',
+        usdMillions: norm.usdMillions,
+        inrCrores: norm.inrCrores,
+        period: periodMeta.period,
+        periodKind: periodMeta.periodKind,
+        accountingBasis: spec.accountingBasis,
+        formula: targetCell.formula,
+        confidence: 96,
+        extractionMethod: `${doc.format}-cell-parser`,
+        extractedAt: now,
+      });
+    }
+  }
+
+  for (const [sName, rev] of sheetRev.entries()) {
+    const cogs = sheetCogs.get(sName);
+    const hasExplicitGm = facts.some(
+      (f) => f.metricCategory === 'gross_margin' && f.sourceLocation.includes(`${sName}!`)
+    );
+    if (cogs && rev.usdM > 0 && !hasExplicitGm) {
+      const gmPct = r1(((rev.usdM - cogs.usdM) / rev.usdM) * 100);
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory: 'gross_margin',
+        metricLabel: 'Gross Margin % (Calculated from P&L COGS)',
+        sourceLocation: `${doc.fileName} · ${rev.cellRef} & ${cogs.cellRef}`,
+        rawQuote: `Calculated GM = (${rev.usdM}M rev - ${cogs.usdM}M COGS) / ${rev.usdM}M = ${gmPct}%`,
+        rawValue: gmPct,
+        rawUnit: '%',
+        currency: doc.detectedCurrency,
+        normalizedValue: gmPct,
+        normalizedUnit: 'PCT',
+        usdMillions: null,
+        inrCrores: null,
+        period: rev.period,
+        periodKind: rev.periodKind,
+        accountingBasis: 'P&L Computed Gross Margin',
+        formula: `=(${rev.cellRef}-${cogs.cellRef})/${rev.cellRef}`,
+        confidence: 97,
+        extractionMethod: `${doc.format}-pnl-derived`,
+        extractedAt: now,
+      });
+    }
+  }
+
+  return facts;
+}
+
+function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDocumentFact[] {
+  const facts: ExtractedDocumentFact[] = [];
+  const now = new Date().toISOString();
+
+  for (const seg of doc.segments) {
+    if (seg.isUnreadableOrEmpty || !seg.text.trim()) continue;
+    const text = seg.text;
+    const segCurrency = detectCurrency(text, doc.detectedCurrency);
+    const segPeriod = detectPeriodInfo(text, doc.detectedPeriod);
+    const loc = `${doc.fileName} · ${seg.location}`;
+
+    const pushMoney = (
+      metricCategory: FinancialMetricCategory,
+      metricLabel: string,
+      accountingBasis: string,
+      rawNum: number,
+      unitStr: string | undefined,
+      matchText: string,
+      periodOverride?: { period: string; periodKind: PeriodKind }
+    ) => {
+      const localCur = /₹|\bINR\b|\bRs\.?\b|\bCr\b|\bCrore|\bLakh/i.test(matchText)
+        ? 'INR'
+        : /\$|\bUSD\b/i.test(matchText)
+          ? 'USD'
+          : segCurrency;
+      const effUnit =
+        metricCategory === 'cash_burn' && !unitStr && rawNum < 5000 && localCur === 'USD'
+          ? 'k'
+          : unitStr || (localCur === 'INR' ? 'cr' : 'm');
+      const norm = normalizeMonetaryAmount(rawNum, effUnit, localCur, doc.fxInrPerUsd);
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory,
+        metricLabel,
+        sourceLocation: loc,
+        rawQuote: matchText.trim().slice(0, 220),
+        rawValue: rawNum,
+        rawUnit: effUnit,
+        currency: localCur,
+        normalizedValue: norm.usdMillions,
+        normalizedUnit: 'USD_M',
+        usdMillions: norm.usdMillions,
+        inrCrores: norm.inrCrores,
+        period: periodOverride?.period || segPeriod.period,
+        periodKind: periodOverride?.periodKind || segPeriod.periodKind,
+        accountingBasis,
+        confidence: doc.docCategory === 'pitch_deck' ? 80 : 86,
+        extractionMethod: `${doc.format}-narrative-extractor`,
+        extractedAt: now,
+      });
+    };
+
+    const pushSimple = (
+      metricCategory: FinancialMetricCategory,
+      metricLabel: string,
+      accountingBasis: string,
+      val: number,
+      unit: string,
+      normUnit: ExtractedDocumentFact['normalizedUnit'],
+      quote: string
+    ) => {
+      facts.push({
+        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        documentId: doc.id,
+        documentName: doc.fileName,
+        documentVersion: doc.version,
+        docCategory: doc.docCategory,
+        metricCategory,
+        metricLabel,
+        sourceLocation: loc,
+        rawQuote: quote.trim().slice(0, 220),
+        rawValue: val,
+        rawUnit: unit,
+        currency: segCurrency,
+        normalizedValue: val,
+        normalizedUnit: normUnit,
+        usdMillions: null,
+        inrCrores: null,
+        period: segPeriod.period,
+        periodKind: segPeriod.periodKind,
+        accountingBasis,
+        confidence: doc.docCategory === 'pitch_deck' ? 80 : 86,
+        extractionMethod: `${doc.format}-narrative-extractor`,
+        extractedAt: now,
+      });
+    };
+
+    const gmvMatch =
+      text.match(/\bGMV\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
+      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:annualized\s+|FY\d{2}\s+)?GMV\b/i);
+    if (gmvMatch) {
+      const n = parseNumericToken(gmvMatch[1]);
+      if (n !== null && n > 0) {
+        pushMoney('gmv', 'Gross Merchandise Value (GMV)', 'GMV / Gross Transaction Volume', n, gmvMatch[2], gmvMatch[0]);
+      }
+    }
+
+    const arrMatch =
+      text.match(/\b(?:exit\s+|current\s+|subscription\s+|recurring\s+)?ARR\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
+      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:exit\s+|run[\s-]?rate\s+|recurring\s+|annualized\s+)?ARR\b/i);
+    if (arrMatch) {
+      const n = parseNumericToken(arrMatch[1]);
+      if (n !== null && n > 0) {
+        const isExitRr = /exit|run[\s-]?rate/i.test(arrMatch[0]);
+        pushMoney(
+          'arr',
+          'Annual Recurring Revenue (ARR)',
+          isExitRr ? 'Annualized Run-Rate ARR' : 'Reported ARR',
+          n,
+          arrMatch[2],
+          arrMatch[0],
+          isExitRr ? { period: 'Exit Run-Rate', periodKind: 'run_rate' } : undefined
+        );
+      }
+    }
+
+    const revMatch =
+      text.match(/\b(?:FY\d{2,4}\s+|CY\d{2,4}\s+|Net\s+|Total\s+|Annual\s+|Recognized\s+)?Revenue\b[^0-9₹$€£\n]{0,26}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
+      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:FY\d{2,4}\s+|CY\d{2,4}\s+|Net\s+|Annual\s+|Total\s+)?Revenue\b/i);
+    if (revMatch) {
+      const n = parseNumericToken(revMatch[1]);
+      if (n !== null && n > 0) {
+        const isRunRate = /run[\s-]?rate|annualized/i.test(text);
+        pushMoney(
+          'revenue',
+          'Net Revenue',
+          /net/i.test(revMatch[0]) ? 'Net Recognized Revenue' : isRunRate ? 'Annualized Revenue Run-Rate' : 'Reported Revenue',
+          n,
+          revMatch[2],
+          revMatch[0],
+          isRunRate ? { period: `${segPeriod.period} (Run-Rate)`, periodKind: 'run_rate' } : undefined
+        );
+      }
+    }
+
+    const growthMatch =
+      text.match(/\b(?:revenue\s+growth|arr\s+growth|yoy\s+growth|growing)\b[^0-9\n]{0,18}(\d+(?:\.\d+)?)\s*%/i) ||
+      text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:YoY|year-over-year)\s*(?:revenue\s+|arr\s+)?growth/i);
+    if (growthMatch) {
+      const n = parseNumericToken(growthMatch[1]);
+      if (n !== null && n > 0 && n <= 2000) {
+        pushSimple('revenue_growth', 'Revenue Growth %', 'YoY Growth %', r1(n), '%', 'PCT', growthMatch[0]);
+      }
+    }
+
+    const gmMatch =
+      text.match(/\b(?:product\s+|software\s+|blended\s+|cm1\s+)?(?:gross\s+margin|GM)\b[^0-9\n]{0,20}(\d+(?:\.\d+)?)\s*%/i) ||
+      text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:product\s+|software\s+|blended\s+)?(?:gross\s+margin|GM)\b/i);
+    if (gmMatch) {
+      const n = parseNumericToken(gmMatch[1]);
+      if (n !== null && n >= 0 && n <= 100) {
+        pushSimple(
+          'gross_margin',
+          'Gross Margin %',
+          /product|cm1/i.test(gmMatch[0]) ? 'Product / CM1 Gross Margin' : 'Reported Gross Margin',
+          r1(n),
+          '%',
+          'PCT',
+          gmMatch[0]
+        );
+      }
+    }
+
+    const burnMatch =
+      text.match(/\b(?:monthly\s+)?(?:net\s+)?(?:cash\s+)?burn(?:\s+rate)?\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Lakh|Lakhs|K|M|Mn)?\b/i) ||
+      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Lakh|Lakhs|K|M)\s*(?:monthly\s+)?(?:net\s+)?burn\b/i);
+    if (burnMatch) {
+      const n = parseNumericToken(burnMatch[1]);
+      if (n !== null && n >= 0) {
+        pushMoney('cash_burn', 'Monthly Net Cash Burn', 'Monthly Cash Burn', n, burnMatch[2], burnMatch[0], {
+          period: 'Monthly',
+          periodKind: 'monthly',
+        });
+      }
+    }
+
+    const runwayMatch =
+      text.match(/\b(?:cash\s+)?runway\b[^0-9\n]{0,18}(\d+(?:\.\d+)?)\s*(?:months|mos|mo\b)/i) ||
+      text.match(/(\d+(?:\.\d+)?)\s*(?:months|mos)\s*(?:of\s+)?(?:cash\s+)?runway\b/i);
+    if (runwayMatch) {
+      const n = parseNumericToken(runwayMatch[1]);
+      if (n !== null && n >= 0 && n <= 240) {
+        pushSimple('runway', 'Cash Runway (Months)', 'Reported Cash Runway', r1(n), 'months', 'MONTHS', runwayMatch[0]);
+      }
+    }
+
+    const ebitdaPctMatch = text.match(/\b(?:adjusted\s+)?EBITDA\s+margin\b[^0-9-\n]{0,18}(-?\d+(?:\.\d+)?)\s*%/i);
+    if (ebitdaPctMatch) {
+      const n = parseNumericToken(ebitdaPctMatch[1]);
+      if (n !== null && n >= -500 && n <= 100) {
+        pushSimple(
+          'profitability',
+          'EBITDA Margin %',
+          /adjusted/i.test(ebitdaPctMatch[0]) ? 'Adjusted EBITDA Margin %' : 'EBITDA Margin %',
+          r1(n),
+          '%',
+          'PCT',
+          ebitdaPctMatch[0]
+        );
+      }
+    } else {
+      const ebitdaAmtMatch = text.match(/\b(?:adjusted\s+)?EBITDA\b[^0-9₹$€£\-\n]{0,20}(-?)(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?(-?[\d,.]+)\s*(Cr|Crore|Lakh|Lakhs|M|Mn|K)\b/i);
+      if (ebitdaAmtMatch) {
+        const sign = ebitdaAmtMatch[1] === '-' ? -1 : 1;
+        const n = parseNumericToken(ebitdaAmtMatch[2]);
+        if (n !== null) {
+          pushMoney(
+            'profitability',
+            'EBITDA',
+            /adjusted/i.test(ebitdaAmtMatch[0]) ? 'Adjusted EBITDA' : 'Reported EBITDA',
+            sign * n,
+            ebitdaAmtMatch[3],
+            ebitdaAmtMatch[0]
+          );
+        }
+      }
+    }
+
+    const custMatch =
+      text.match(/\b(\d[\d,]*)\+?\s*(?:active\s+|paying\s+|enterprise\s+)?(?:customers|clients|logos|brands|merchants)\b/i) ||
+      text.match(/\b(?:active\s+|paying\s+)?customers\s*(?:of|is|:|reached|at)\s*(\d[\d,]*)\b/i);
+    if (custMatch) {
+      const n = parseNumericToken(custMatch[1]);
+      if (n !== null && n > 0) {
+        pushSimple('customer_count', 'Active / Paying Customers', 'Reported Customer Count', Math.round(n), 'customers', 'COUNT', custMatch[0]);
+      }
+    }
+
+    const retMatch =
+      text.match(/\b(NRR|net\s+revenue\s+retention|GRR|gross\s+revenue\s+retention|90[\s-]?day\s+repeat|12[\s-]?month\s+repeat|repeat\s+rate)\b[^0-9\n]{0,18}(\d+(?:\.\d+)?)\s*%/i) ||
+      text.match(/(\d+(?:\.\d+)?)\s*%\s*(NRR|net\s+revenue\s+retention|GRR|repeat\s+rate|90[\s-]?day\s+repeat)/i);
+    if (retMatch) {
+      const isNumFirst = /^\d/.test(retMatch[1]);
+      const rawN = parseNumericToken(isNumFirst ? retMatch[1] : retMatch[2]);
+      const kindLbl = (isNumFirst ? retMatch[2] : retMatch[1]).toLowerCase();
+      if (rawN !== null && rawN > 0 && rawN <= 300) {
+        pushSimple(
+          'retention',
+          kindLbl.includes('grr') ? 'Gross Revenue Retention (GRR)' : kindLbl.includes('repeat') ? 'Customer Repeat Rate' : 'Net Revenue Retention (NRR)',
+          kindLbl.includes('grr') ? 'GRR %' : kindLbl.includes('repeat') ? 'Cohort Repeat Rate %' : 'NRR %',
+          r1(rawN),
+          '%',
+          'PCT',
+          retMatch[0]
+        );
+      }
+    }
+
+    const cmMatch =
+      text.match(/\b(?:net\s+|cm2\s+|cm3\s+)?contribution\s+margin\b[^0-9-\n]{0,18}(-?\d+(?:\.\d+)?)\s*%/i) ||
+      text.match(/(-?\d+(?:\.\d+)?)\s*%\s*(?:net\s+)?contribution\s+margin\b/i);
+    if (cmMatch) {
+      const n = parseNumericToken(cmMatch[1]);
+      if (n !== null && n >= -100 && n <= 100) {
+        pushSimple('channel_economics', 'Contribution Margin %', 'Contribution Margin %', r1(n), '%', 'PCT', cmMatch[0]);
+      }
+    }
+
+    const cacMatch = text.match(/\bCAC\b[^0-9₹$€£\n]{0,16}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(K)?\b/i);
+    if (cacMatch) {
+      const n = parseNumericToken(cacMatch[1]);
+      if (n !== null && n > 0) {
+        const mult = cacMatch[2]?.toLowerCase() === 'k' ? 1000 : 1;
+        const localCur = /₹|Rs|INR/i.test(cacMatch[0]) ? 'INR' : segCurrency;
+        const valUsd = localCur === 'INR' ? r2((n * mult) / doc.fxInrPerUsd) : r2(n * mult * (FX_TO_USD[localCur] ?? 1));
+        pushSimple('channel_economics', 'Customer Acquisition Cost (CAC)', 'Reported CAC', valUsd, 'USD', 'USD', cacMatch[0]);
+      }
+    }
+  }
+
+  return facts;
+}
+
+export async function ingestDocumentBuffer(params: {
+  dealRoomId: string;
+  orgId: string;
+  fileName: string;
+  buffer: Buffer | Uint8Array;
+  mimeType?: string;
+  docCategory?: DealDocCategory;
+  uploadedBy: string;
+  existingVersion?: number;
+  currencyHint?: SupportedDocCurrency;
+  periodHint?: string;
+  fxInrPerUsd?: number;
+}): Promise<DocumentIngestionResult> {
+  const buf = Buffer.isBuffer(params.buffer) ? params.buffer : Buffer.from(params.buffer);
+  const format = detectFileFormat(params.fileName, params.mimeType);
+  const docCategory = inferDocCategory(params.fileName, format, params.docCategory);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const now = new Date().toISOString();
+  const fxInrPerUsd = params.fxInrPerUsd && params.fxInrPerUsd > 0 ? params.fxInrPerUsd : DEFAULT_FX_INR_PER_USD;
+
+  let segments: ExtractedDocumentSegment[] = [];
+  let warnings: string[] = [];
+  let sheetNames: string[] = [];
+  let pageOrSlideCount = 0;
+  let extractionStatus: ExtractionStatus = 'empty';
+
+  if (buf.length === 0) {
+    warnings.push('Uploaded file is 0 bytes (empty).');
+    extractionStatus = 'empty';
+  } else if (format === 'pdf') {
+    const res = await parsePdfBinary(buf);
+    segments = res.segments;
+    warnings = res.warnings;
+    pageOrSlideCount = res.pageCount;
+    extractionStatus = res.extractionStatus;
+  } else if (format === 'xlsx') {
+    const res = await parseXlsxBinary(buf);
+    segments = res.segments;
+    sheetNames = res.sheetNames;
+    warnings = res.warnings;
+    pageOrSlideCount = res.sheetNames.length;
+    extractionStatus = res.extractionStatus;
+  } else if (format === 'pptx') {
+    const res = await parsePptxBinary(buf);
+    segments = res.segments;
+    warnings = res.warnings;
+    pageOrSlideCount = res.slideCount;
+    extractionStatus = res.extractionStatus;
+  } else if (format === 'docx') {
+    const res = await parseDocxBinary(buf);
+    segments = res.segments;
+    warnings = res.warnings;
+    pageOrSlideCount = segments.length;
+    extractionStatus = res.extractionStatus;
+  } else if (format === 'csv') {
+    const res = parseCsvBuffer(buf);
+    segments = res.segments;
+    sheetNames = ['CSV'];
+    warnings = res.warnings;
+    pageOrSlideCount = 1;
+    extractionStatus = res.extractionStatus;
+  } else {
+    const res = parseTextBuffer(buf);
+    segments = res.segments;
+    warnings = res.warnings;
+    pageOrSlideCount = 1;
+    extractionStatus = res.extractionStatus;
+  }
+
+  const combinedText = segments.map((s) => s.text).filter(Boolean).join('\n');
+  const detectedCurrency = detectCurrency(combinedText, params.currencyHint);
+  const periodMeta = detectPeriodInfo(combinedText, params.periodHint || 'Unspecified');
+
+  const document: StoredDealDocument = {
+    id: `doc_${crypto.randomBytes(5).toString('hex')}`,
+    dealRoomId: params.dealRoomId,
+    orgId: params.orgId,
+    fileName: params.fileName,
+    mimeType: params.mimeType || 'application/octet-stream',
+    format,
+    docCategory,
+    version: (params.existingVersion ?? 0) + 1,
+    sha256,
+    byteSize: buf.length,
+    uploadedBy: params.uploadedBy,
+    uploadedAt: now,
+    extractionStatus,
+    pageOrSlideCount,
+    sheetNames,
+    warnings,
+    rawTextPreview: combinedText.slice(0, 1200),
+    totalCharacters: combinedText.length,
+    segmentCount: segments.length,
+    segments,
+    detectedCurrency,
+    detectedPeriod: periodMeta.period,
+    fxInrPerUsd,
+  };
+
+  const facts =
+    format === 'xlsx' || format === 'csv'
+      ? extractFactsFromTabularSegments(document)
+      : extractFactsFromNarrativeSegments(document);
+
+  return { document, facts };
+}

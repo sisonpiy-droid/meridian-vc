@@ -464,20 +464,21 @@ export function PortfolioReserveView({
             </button>
           </div>
 
-          {/* 3 One-Click Sample Emails */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-[#6B7A74] font-medium">1-click sample emails:</span>
-            {SAMPLE_FOUNDER_UPDATE_EMAILS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => handleLoadSampleEmail(s)}
-                className="rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] px-3 py-1 text-xs font-medium text-[#10211B] transition-colors"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          {SAMPLE_FOUNDER_UPDATE_EMAILS.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-[#6B7A74] font-medium">Sample emails:</span>
+              {SAMPLE_FOUNDER_UPDATE_EMAILS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleLoadSampleEmail(s)}
+                  className="rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] px-3 py-1 text-xs font-medium text-[#10211B] transition-colors"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <form onSubmit={handleIngestEmail} className="space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

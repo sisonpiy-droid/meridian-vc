@@ -1,22 +1,36 @@
-# MeridianVC — Comprehensive System Audit & Gap Classification
+# MeridianVC — Comprehensive Current-State Audit & Gap Classification
 
-**Audit Date:** 2026-12-02  
-**Method:** Direct source-code inspection, automated unit & security test execution, unseen adversarial evaluation, and production Next.js 15 build verification.
+**Audit Date:** 2026-12-03  
+**Repository:** `C:/Users/sison/Desktop/coding/meridian-vc`  
+**Audit Method:** Direct code inspection, TypeScript compilation (`npx tsc --noEmit`), full automated regression & V3 acceptance test execution (`npm test`: 42/42 PASS), and Next.js 15.5 production build (`npm run build`: EXIT 0, 35 routes).
 
-## Feature Status Classification
-| Feature Area | Pre-Ascension State | Post-Ascension State (2026-12-02) | Evidence |
+## 1. Verified Build & Test Evidence
+- **TypeScript Typecheck (`npx tsc --noEmit`):** EXIT 0
+- **Automated Test Suite (`npm test`):** **42/42 PASS**
+  - `test/meridian.test.mjs`: 28/28 PASS (core IC diligence auditors, financial lab, intake reconciler, hypotheses, portfolio reserve optimizer, SSRF/HMAC, auth/RBAC/restricted rooms, control plane, evidence audit, memory graph, ThesisRadar handoff)
+  - `test/ascension-v3-core.test.mjs`: 8/8 PASS (V3 real executable step handlers, zero fabricated telemetry, crash-restart worker lease recovery, 19-table normalized SQL schema + `ASCENSION_STRICT_DB=1` fail-closed mode, external monitor snapshot diffing + WAF honesty, AES-256-GCM encryption + SSRF + unverified integration vault, empty-workspace isolation)
+  - `test/meridian-vc-v3.test.mjs`: 6/6 PASS covering M1–M12 (binary PDF/XLSX/PPTX/DOCX ingestion with page/cell/slide citations, Deck-vs-P&L contradiction engine & resolution, autonomous diligence blocking on missing docs, Consumer D2C/SaaS/Marketplace financial studio + 100%-validated cap table + LP TVPI/DPI/RVPI/XIRR reported vs verified NAV, binary DOCX/PPTX/PDF/XLSX exports, Human IC quorum/recusal/voting separated from AI-Simulated Perspectives, permission-aware institutional memory ACLs, portfolio missing-report != drift, ThesisRadar handoff 1.0, empty workspace)
+- **Production Next.js Build (`npm run build`):** EXIT 0 — 35 routes compiled (33 API route handlers + `/` + `/icon.svg`, plus `/_not-found`).
+- **Evaluation Benchmarks (Stored Artifacts):**
+  - `npm run eval` (`src/data/eval-results.json`): 28/28 (100%) across 3-arm ablation (7.1% -> 21.4% -> 100%).
+  - `npm run eval:ascension` (`src/data/ascension-eval-results.json`): 16/16 (100%), avg case latency 128.56ms.
+
+## 2. System Capability Status Classification
+
+| Capability Area | Pre-V3 State | Verified V3 State (2026-12-03) | Grounded Code & Test Proof |
 |---|---|---|---|
-| Core Domain Engine & V3 UI | Fully functional (`localStorage` + stateless API) | **Fully functional** (preserved + upgraded) | 28/28 PASS (test/meridian.test.mjs) |
-| Server-Side Persistence & SQL Migrations | Missing (client `localStorage` only) | **Fully functional** (PostgreSQL `pg` + atomic local JSON-WAL) | `db/migrations/0001_ascension_core.sql`, `scripts/migrate.mjs` |
-| Auth, Multi-Org & RBAC | UI-only workspace switcher | **Fully functional** (`scrypt` + HMAC HttpOnly cookies + 4 roles + restricted rooms) | `/api/auth/*`, `/api/org` + security tests PASS |
-| Persistent Agent Control Plane (Loops A–G) | Stateless single-request runs | **Fully functional** (pause/resume/cancel/approve/reject/DLQ + detached runs) | `/api/control-plane/runs*` + tests PASS |
-| 4-Layer Org Memory & Entity Graph | Partial (single-layer cache) | **Fully functional** (working/episodic/semantic/procedural + TF-IDF hybrid search) | `/api/memory` + tests PASS |
-| Evidence & Provenance Integrity Auditor | Partial (inline tags only) | **Fully functional** (9 epistemic classes + stale/circular/dup/unsupported audit) | `/api/evidence` + Inspector Drawer |
-| Context-Aware Workspace Assistant | Missing | **Fully functional** (evidence-cited Q&A + memory recall + workflow launch) | `/api/assistant` + Assistant Drawer |
-| Outcome Learning (Loop E) & Impact Dashboard | Estimated ROI calculator only | **Fully functional** (strict measured vs estimated separation + MD report) | `/api/outcomes` |
-| Continuous Monitoring (Loop F) | Manual trigger only | **Fully functional** (`/api/monitor/tick` + `vercel.json` 6h cron + SHA-256 dedup) | `/api/monitor/tick` |
-| Enterprise OAuth Connectors (CRM/Email/VDR) | Missing | **Contract ready / Blocked on external customer credentials** | Documented in `INTEGRATIONS.md` |
+| Relational Persistence | Single JSONB blob (`ascension_app_state`) + JSON-WAL | **Implemented (Normalized 19-table schema)** — PostgreSQL `pg.Pool` + local normalized `node:sqlite` (WAL, FK ON) + `ASCENSION_STRICT_DB=1` fail-closed | `db/migrations/0002_ascension_v3_normalized.sql`, `src/lib/platform/db.ts`, `ascension-v3-core.test.mjs` §2.4 |
+| Agent Runtime & Background Worker | Synchronous simulated steps + fixed token estimates | **Implemented (Real executable handlers + lease worker)** — 6 core + 6 VC domain handlers, step dependency output chaining, zero fabricated telemetry, crash-restart lease resume | `src/lib/platform/controlPlane.ts`, `src/lib/vc/v3Handlers.ts`, `scripts/worker.mjs`, `/api/worker/tick`, `ascension-v3-core.test.mjs` §2.1–2.3 |
+| Native Multi-Format Document Ingestion | Text/CSV paste only | **Implemented** — Real binary PDF (`unpdf`), XLSX (`exceljs`), PPTX/DOCX (`jszip` XML), CSV/TXT with Page/Sheet!Cell/Slide provenance & honest `scanned_or_unreadable`/`empty` status | `src/lib/vc/documentIngestor.ts`, `/api/deals/[id]/documents`, `meridian-vc-v3.test.mjs` M2–M5 |
+| Deck-vs-P&L Contradiction Engine | Basic CSV conflict check | **Implemented** — Unit (Cr/Lakh/$M/$K), currency (INR/USD), period (FY/CY/Run-Rate), and accounting basis (GMV vs Net Rev, CM1 vs GM) reconciliation + analyst resolution lifecycle | `src/lib/vc/contradictionEngine.ts`, `PATCH /api/deals/rooms`, `meridian-vc-v3.test.mjs` M2–M5 |
+| Financial, Cap-Table & LP Reporting Studio | SaaS-skewed model + basic dilution | **Implemented** — 3 business-model templates (Consumer D2C, B2B SaaS, Marketplace/Fintech), full cap-table with SAFEs/ESOP/100% validation/exit waterfalls, LP TVPI/DPI/RVPI/XIRR (reported vs verified NAV) | `src/lib/vc/financialStudio.ts`, `/api/captable`, `/api/lp-reports`, `meridian-vc-v3.test.mjs` M7–M8 |
+| Real Binary Institutional Exports | Markdown / printable HTML only | **Implemented** — Real binary `.docx`, `.pptx`, `.pdf`, `.xlsx` deal deliverables + LP `.pdf`/`.xlsx` from one canonical validated snapshot | `src/lib/vc/documentExports.ts`, `/api/deals/[id]/export`, `/api/lp-reports/export`, `meridian-vc-v3.test.mjs` M7–M8 |
+| Human IC Governance & Memo Studio | AI virtual IC + single-partner card | **Implemented** — Configurable fund IC roster, quorum, approval threshold, veto rules, conflict recusal, partner comments/change requests, 8-section versioned memo, strict separation from non-binding AI-Simulated Perspectives | `src/lib/vc/icWorkflow.ts`, `/api/ic-workflow`, `meridian-vc-v3.test.mjs` M9 |
+| Institutional Investment Memory | Platform memory layer only | **Implemented** — Verbatim historical memo/pass/IC decision archive (multipart file or JSON import), immutable original decisions, post-decision annotations, tenant + `restrictedRoomId` ACL enforcement | `src/lib/vc/institutionalMemory.ts`, `/api/institutional-memory`, `meridian-vc-v3.test.mjs` M10–M12 |
+| Portfolio Monitoring & Drift | Static seeded portfolio + manual analysis | **Implemented** — Empty-by-default portfolio holdings, `vc.check_portfolio_drift` handler strictly separating `reporting_missing` from `thesis_drift`, automated intervention creation | `src/lib/vc/dealRoomStore.ts`, `src/lib/vc/v3Handlers.ts`, `/api/portfolio`, `meridian-vc-v3.test.mjs` M10–M12 |
+| Empty-Workspace & Auth Security | Seeded demo deals + demo auto-admin risk | **Implemented** — Unauthenticated visitors get `viewer`-only anonymous guest with 0 restricted rooms; newly registered orgs start 100% empty; AES-256-GCM integration vault; DNS-resolving SSRF guard | `src/lib/platform/auth.ts`, `crypto.ts`, `ssrf.ts`, `appConfig.ts`, `presets.ts`, `ascension-v3-core.test.mjs` §2.6 & §3.0 |
 
-## Completed vs Planned / Credential-Blocked Separation
-- **Completed & Verified Today:** All items listed as **Fully functional** above (23 live API routes, 28/28 PASS (test/meridian.test.mjs), 16/16 (100%) unseen adversarial cases (src/data/ascension-eval-results.json)).
-- **Credential-Blocked / Planned:** Live OAuth pulls from private customer Gmail/Slack/Salesforce/Carta/Zendesk accounts and managed cloud PostgreSQL provisioning (requires customer `DATABASE_URL` + `AUTH_SECRET` + OAuth credentials).
+## 3. Honest External Blockers (Infrastructure / Credentials, Not Code Defects)
+1. **OpenRouter Live LLM Key (`OPENROUTER_API_KEY`):** Live probes against OpenRouter returned **HTTP 401** (key unprovisioned/expired). Strict Google-only OpenRouter routing (`google/*` pinned to `google-vertex` / `google-ai-studio`, `allow_fallbacks: false`) is implemented and enforced in `src/lib/platform/openrouter.ts`. All deterministic engines (document parsing, contradiction reconciliation, financials, cap tables, LP XIRR, binary exports, IC governance, memory retrieval) run 100% locally without requiring a live LLM key.
+2. **Provisioned PostgreSQL (`DATABASE_URL`):** No managed PostgreSQL instance is provisioned in this environment yet. The 19-table normalized schema (`0002_ascension_v3_normalized.sql`), `pg.Pool` transaction adapter, and `ASCENSION_STRICT_DB=1` fail-closed check are verified. Dev/test runs on normalized local `node:sqlite`; production without `DATABASE_URL` explicitly reports `unconfigured-ephemeral-preview` (`durableProduction: false`).
+3. **External Data-Room & CRM OAuth/API Connectors:** DocSend, Google Drive, Box, Carta, Affinity, Attio, HubSpot, Salesforce, Slack, and Google Calendar default to honest `unconnected` / `manual_import` status until customer credentials are configured and pass live endpoint verification.

@@ -80,9 +80,9 @@ const TEAM_ROLES: TeamMemberRole[] = [
 ];
 
 const PLAN_BADGES = [
-  'Firm OS · Multi-Fund',
-  'Institutional Enterprise · Multi-Fund',
-  'Emerging Manager Pro · Multi-Fund',
+  'Institutional OS · Multi-Fund',
+  'Investment Committee Workspace',
+  'Fund Operating System',
 ];
 
 const PROVIDER_META: Array<{
@@ -94,31 +94,17 @@ const PROVIDER_META: Array<{
 }> = [
   {
     id: 'local',
-    name: 'Local Quant Engine',
-    defaultModel: 'meridian-local-quant-v1',
-    badge: 'Default · $0 Offline-Safe',
-    desc: 'Deterministic bottom-up TAM math, GMV aggregator trap rules, adversarial partner templates, and founder update NLP.',
+    name: 'Local Deterministic Quant Engine',
+    defaultModel: 'meridian-local-quant-v3',
+    badge: 'Default · Offline-Safe',
+    desc: 'Native PDF/XLSX/PPTX/DOCX ingestion, Deck-vs-P&L contradiction reconciliation, D2C/SaaS/Marketplace financial models, cap-table waterfalls, LP XIRR, and binary exports with zero external dependency.',
   },
   {
     id: 'gemini',
-    name: 'Google Gemini',
-    defaultModel: 'gemini-2.5-flash',
-    badge: 'BYOK · Fast',
-    desc: 'Enhances partner debate synthesis and executive IC narrative using your session-only Gemini API key.',
-  },
-  {
-    id: 'openai',
-    name: 'OpenAI',
-    defaultModel: 'gpt-4o-mini',
-    badge: 'BYOK · Enterprise',
-    desc: 'Augments red-team critic passes and LP memo drafting with OpenAI chat completions.',
-  },
-  {
-    id: 'anthropic',
-    name: 'Anthropic Claude',
-    defaultModel: 'claude-3-5-haiku-latest',
-    badge: 'BYOK · Editorial',
-    desc: 'Produces crisp Swiss institutional prose and adversarial bear-case counter-arguments.',
+    name: 'Google Gemini via OpenRouter',
+    defaultModel: 'google/gemini-3.7-flash',
+    badge: 'Google-Only OpenRouter',
+    desc: 'Enriches diligence synthesis and AI-Simulated IC Perspectives strictly via OpenRouter Google providers (google-vertex / google-ai-studio, allow_fallbacks: false). Configure OPENROUTER_API_KEY on server or paste a session-only OpenRouter key.',
   },
 ];
 
@@ -1054,7 +1040,7 @@ export function SettingsView({
 
               <div className="md:col-span-3">
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475852] mb-1.5">
-                  Commercial Plan Badge
+                  Workspace Classification Label
                 </label>
                 <select
                   value={firmDraft.planBadge}

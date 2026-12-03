@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolvePrincipal } from '@/lib/platform/auth';
 import { controlRunLifecycle } from '@/lib/platform/controlPlane';
+import { registerMeridianV3Handlers } from '@/lib/vc/v3Handlers';
+
+registerMeridianV3Handlers();
 
 export async function PATCH(
   req: NextRequest,

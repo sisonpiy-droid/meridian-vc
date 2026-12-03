@@ -25,8 +25,7 @@ import {
   Webhook,
 } from 'lucide-react';
 import { animateStaggerEntrance } from '@/lib/gsap';
-import { extractDealMetricsFromPitch, QUICK_PITCH_SAMPLES } from '@/lib/vc/pitchParser';
-import { STARTER_DEALS } from '@/lib/vc/presets';
+import { extractDealMetricsFromPitch } from '@/lib/vc/pitchParser';
 import type { DealInput, FirmIdentity, FundProfile, LlmConfig } from '@/lib/vc/types';
 import { formatMoneyM, formatPct } from './formatters';
 import type { WorkspaceView } from './navTypes';
@@ -299,12 +298,6 @@ export function HowToUseView({
       fundProfile,
     });
     onQuickLaunchCustomDeal(parsed.deal);
-  };
-
-  const applySampleBlurb = (sample: (typeof QUICK_PITCH_SAMPLES)[number]) => {
-    setCustomName(sample.companyName);
-    setCustomUrl(sample.companyUrl);
-    setRawPitchBlurb(sample.rawPitch);
   };
 
   const scrollToQuickStart = () => {
@@ -629,19 +622,6 @@ export function HowToUseView({
 
         {/* Effortless Pitch Blurb / URL Quick Form */}
         <form onSubmit={handleQuickSubmit} className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[#6B7A74]">Try pasting a sample founder pitch:</span>
-            {QUICK_PITCH_SAMPLES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => applySampleBlurb(s)}
-                className="rounded-full border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] px-3 py-1 text-[11px] font-medium text-[#10211B] transition-colors"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-5">
@@ -710,70 +690,69 @@ export function HowToUseView({
           )}
         </form>
 
-        {/* 4 Curated Institutional Starter Cases */}
+        {/* Empty-Workspace Institutional Onboarding Actions (Zero Fake Seeded Deals) */}
         <div className="pt-2 border-t border-[#EFECE3]">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#6B7A74] font-semibold">
-              Or Launch 1 of 4 Reference Institutional Deals
+              Start Your Live Fund Workspace · 5 Direct Workflows
             </span>
-            <span className="text-xs text-[#6B7A74]">Runs full 7-node quant + adversarial debate pipeline</span>
+            <span className="text-xs text-[#6B7A74]">
+              New fund workspaces start genuinely empty with zero fictional companies
+            </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {STARTER_DEALS.map((deal) => {
-              const isTrap = deal.netContributionMarginPct <= 0 || Boolean(deal.gmvM && deal.grossMarginPct < 25);
-              const isPricingWall = deal.retentionModel === 'one-off-hardware';
-              const badge = isTrap
-                ? { text: 'Aggregator Trap', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
-                : isPricingWall
-                ? { text: 'Pricing Wall', cls: 'bg-[#FFFBEB] text-[#9A6B16] border-[#FDE68A]' }
-                : deal.retentionModel === 'consumable-repeat'
-                ? { text: 'Architected Repeat', cls: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]' }
-                : { text: 'High-Conviction AI', cls: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]' };
-
-              return (
-                <button
-                  key={deal.id}
-                  type="button"
-                  onClick={() => onQuickLaunchStarterDeal(deal)}
-                  className="text-left group rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#0B251F] p-4 transition-all flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium ${badge.cls}`}>
-                        {badge.text}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8A9891] group-hover:text-[#0B251F] group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                    <h3 className="font-serif text-base font-semibold text-[#10211B] group-hover:text-[#0B251F]">
-                      {deal.companyName}
-                    </h3>
-                    <p className="text-xs text-[#6B7A74] mt-0.5">{deal.sector} · {deal.geography}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {[
+              {
+                title: 'Upload Company Deck',
+                desc: 'Ingest real PDF, XLSX, PPTX, DOCX files with cell/page citations & Deck-vs-P&L audit.',
+                badge: 'Deal Rooms',
+                onClick: () => onNavigate('studio'),
+              },
+              {
+                title: 'Import Historical Memos',
+                desc: 'Preserve past IC decisions verbatim and enable permission-aware precedent retrieval.',
+                badge: 'Memory',
+                onClick: () => onNavigate('studio'),
+              },
+              {
+                title: 'Configure IC Rules',
+                desc: 'Set fund roster, quorum, approval threshold, recusal rules & negative thesis.',
+                badge: 'Governance',
+                onClick: () => onOpenSettingsTab('team'),
+              },
+              {
+                title: 'Import Portfolio Data',
+                desc: 'Add holdings, submit founder metrics (missing ≠ drift), and generate LP TVPI/XIRR.',
+                badge: 'Portfolio & LP',
+                onClick: () => onNavigate('portfolio'),
+              },
+              {
+                title: 'Receive from ThesisRadar',
+                desc: 'Import signed ThesisRadar discovery dossiers straight into an active deal room.',
+                badge: 'Handoff 1.0',
+                onClick: () => onNavigate('studio'),
+              },
+            ].map((cta) => (
+              <button
+                key={cta.title}
+                type="button"
+                onClick={cta.onClick}
+                className="text-left group rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#0B251F] p-4 transition-all flex flex-col justify-between gap-2.5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="inline-flex rounded-full border border-[#E5D2A3] bg-[#FBF6EA] px-2 py-0.5 text-[10px] font-mono font-medium text-[#8E6923]">
+                      {cta.badge}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8A9891] group-hover:text-[#0B251F] group-hover:translate-x-0.5 transition-all" />
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-[#E8E2D5] text-[11px] font-mono tabular-nums">
-                    <div>
-                      <span className="text-[9px] text-[#6B7A74] block uppercase">Ask</span>
-                      <span className="text-[#10211B] font-semibold">
-                        {formatMoneyM(deal.askAmountM, fundProfile.currency, 1)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] text-[#6B7A74] block uppercase">GM</span>
-                      <span className="text-[#10211B] font-semibold">{deal.grossMarginPct}%</span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] text-[#6B7A74] block uppercase">Net CM</span>
-                      <span
-                        className={`font-semibold ${
-                          deal.netContributionMarginPct <= 0 ? 'text-[#B91C1C]' : 'text-[#0F766E]'
-                        }`}
-                      >
-                        {deal.netContributionMarginPct}%
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+                  <h3 className="font-serif text-base font-semibold text-[#10211B] group-hover:text-[#0B251F]">
+                    {cta.title}
+                  </h3>
+                  <p className="text-xs text-[#475852] mt-1 leading-relaxed">{cta.desc}</p>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       </section>

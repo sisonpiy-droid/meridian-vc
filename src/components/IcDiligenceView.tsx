@@ -591,25 +591,29 @@ export function IcDiligenceView({
           </div>
         </div>
 
-        {/* 1-Click Reference Deal Cases Strip */}
+        {/* Clean Deal Intake Strip (Zero Fictional Pre-Seeded Companies) */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-[#6B7A74] mr-1">1-Click Reference Deals:</span>
-            {STARTER_DEALS.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                disabled={running}
-                onClick={() => handleSelectStarter(d)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  form.companyName === d.companyName
-                    ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
-                    : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#475852]'
-                }`}
-              >
-                {d.companyName.split(' ')[0]}
-              </button>
-            ))}
+            {STARTER_DEALS.length > 0 && (
+              <>
+                <span className="text-[11px] text-[#6B7A74] mr-1">Reference Deals:</span>
+                {STARTER_DEALS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={running}
+                    onClick={() => handleSelectStarter(d)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      form.companyName === d.companyName
+                        ? 'border-[#0B251F] bg-[#0B251F] text-[#FAF8F3]'
+                        : 'border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white hover:border-[#B68D40] text-[#475852]'
+                    }`}
+                  >
+                    {d.companyName.split(' ')[0]}
+                  </button>
+                ))}
+              </>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -618,25 +622,12 @@ export function IcDiligenceView({
               }}
               className="rounded-full border border-dashed border-[#C4BBA8] px-2.5 py-1 text-[11px] text-[#6B7A74] hover:text-[#10211B]"
             >
-              + Blank
+              Clear Form
             </button>
           </div>
-
-          {intakeMode === 'quick' && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-[#6B7A74]">Sample blurbs:</span>
-              {QUICK_PITCH_SAMPLES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => handleLoadQuickSample(s)}
-                  className="rounded-full border border-[#E5D2A3] bg-[#FBF6EA] hover:bg-[#F5E9CE] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#8E6923]"
-                >
-                  {s.companyName.split(' ')[0]}
-                </button>
-              ))}
-            </div>
-          )}
+          <span className="text-[11px] text-[#6B7A74] font-mono">
+            Upload real PDF/XLSX/PPTX/DOCX deal packs inside Institutional Deal Rooms →
+          </span>
         </div>
 
         {/* QUICK MODE (DEFAULT — SUPER CLEAN) */}
@@ -1096,133 +1087,17 @@ export function IcDiligenceView({
             </section>
           )}
 
-          {/* 4-Card 1-Click Reference Deal Screening Deck */}
-          <section className="space-y-3.5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
-                  1-Click Institutional Deal Screening Deck
-                </p>
-                <h2 className="font-serif text-2xl font-semibold text-[#10211B] mt-0.5">
-                  Launch a Reference IC Dossier in One Click
-                </h2>
-                <p className="text-xs text-[#475852] mt-0.5">
-                  Select any calibrated deal archetype below to stress-test MeridianVC&apos;s live URL grounding, TAM inflation detector, GMV aggregator trap guard, and 3-partner IC debate.
-                </p>
-              </div>
-              <span className="rounded-full bg-white border border-[#DFD9CC] px-3 py-1 font-mono text-[10px] text-[#475852]">
-                4 Calibrated Archetypes · Live Quant + Trace
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-              {STARTER_DEALS.map((deal) => {
-                const archetype =
-                  deal.id === 'deal-vericlaim'
-                    ? {
-                        label: 'High-Margin AI Lead',
-                        badgeCls: 'bg-[#EBF7F5] text-[#0F766E] border-[#99D5CE]',
-                        accentCls: 'border-t-[#0F766E]',
-                      }
-                    : deal.id === 'deal-bazaarkart'
-                      ? {
-                          label: 'GMV Aggregator Trap',
-                          badgeCls: 'bg-[#FEF2F2] text-[#9E3B2B] border-[#FECACA]',
-                          accentCls: 'border-t-[#9E3B2B]',
-                        }
-                      : deal.id === 'deal-kintoy'
-                        ? {
-                            label: 'Architected Repeat',
-                            badgeCls: 'bg-[#FBF6EA] text-[#8E6923] border-[#E5D2A3]',
-                            accentCls: 'border-t-[#B68D40]',
-                          }
-                        : {
-                            label: 'Pricing-Wall Hardware',
-                            badgeCls: 'bg-[#FEF2F2] text-[#9E3B2B] border-[#FECACA]',
-                            accentCls: 'border-t-[#9E3B2B]',
-                          };
-
-                return (
-                  <div
-                    key={deal.id}
-                    className={`dossier-sheet rounded-2xl p-4 border-t-4 ${archetype.accentCls} flex flex-col justify-between gap-3.5 hover:border-[#B68D40] transition-colors`}
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase ${archetype.badgeCls}`}
-                        >
-                          {archetype.label}
-                        </span>
-                        <span className="font-mono text-[10px] text-[#6B7A74]">{deal.stage}</span>
-                      </div>
-
-                      <div>
-                        <h3 className="font-serif text-lg font-semibold text-[#10211B] leading-snug">
-                          {deal.companyName}
-                        </h3>
-                        <p className="text-[11px] font-mono text-[#6B7A74] truncate" title={`${deal.sector} · ${deal.geography}`}>
-                          {deal.sector} · {deal.geography}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums">
-                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
-                          <span className="block text-[9px] uppercase text-[#6B7A74]">Ask / Pre</span>
-                          <span className="font-bold text-[#10211B]">
-                            {formatMoneyM(deal.askAmountM, fundProfile.currency, 1)} /{' '}
-                            {formatMoneyM(deal.preMoneyValuationM, fundProfile.currency, 0)}
-                          </span>
-                        </div>
-                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
-                          <span className="block text-[9px] uppercase text-[#6B7A74]">
-                            {deal.gmvM ? 'Net ARR (GMV)' : 'Net ARR'}
-                          </span>
-                          <span className="font-bold text-[#0B251F]">
-                            {formatMoneyM(deal.arrM, fundProfile.currency, 2)}
-                            {deal.gmvM ? ` (${formatMoneyM(deal.gmvM, fundProfile.currency, 0)})` : ''}
-                          </span>
-                        </div>
-                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
-                          <span className="block text-[9px] uppercase text-[#6B7A74]">GM / Net CM</span>
-                          <span
-                            className={`font-bold ${
-                              deal.netContributionMarginPct <= 0
-                                ? 'text-[#9E3B2B]'
-                                : deal.grossMarginPct >= 70
-                                  ? 'text-[#0F766E]'
-                                  : 'text-[#8E6923]'
-                            }`}
-                          >
-                            {deal.grossMarginPct}% / {deal.netContributionMarginPct}%
-                          </span>
-                        </div>
-                        <div className="rounded-lg bg-[#FAF8F3] border border-[#EAE4D7] px-2.5 py-1.5">
-                          <span className="block text-[9px] uppercase text-[#6B7A74]">Claimed TAM</span>
-                          <span className="font-bold text-[#10211B]">
-                            {formatTamB(deal.claimedTamB, fundProfile.currency)}
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs text-[#475852] leading-relaxed line-clamp-3">
-                        {deal.pitchSummary}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={running}
-                      onClick={() => handleSelectStarter(deal)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0B251F] hover:bg-[#13382F] disabled:opacity-55 text-[#FAF8F3] px-3.5 py-2 text-xs font-semibold border border-[#B68D40]/50 transition-colors"
-                    >
-                      <Play className="w-3 h-3 text-[#D4AF37]" />
-                      Run Full IC Audit
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+          {/* Empty State Onboarding when no IC run has been executed yet */}
+          <section className="dossier-sheet rounded-2xl p-6 space-y-3 border-t-4 border-t-[#B68D40]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8E6923] font-semibold">
+              Clean Empty Screening Desk · Strict Data Integrity
+            </p>
+            <h2 className="font-serif text-2xl font-semibold text-[#10211B]">
+              Enter a Real Company Above or Upload Full Deal Packs in V3 Deal Rooms
+            </h2>
+            <p className="text-xs text-[#475852] max-w-3xl leading-relaxed">
+              New fund workspaces start with zero pre-seeded fictional startups. Enter a live prospect&apos;s URL and metrics above to run a quantitative IC audit, or switch to the <strong>V3 Institutional Workspace</strong> tab to upload native PDF pitch decks, XLSX P&amp;L statements, PPTX decks, and DOCX memos with exact page/cell citations and Deck-vs-P&amp;L contradiction detection.
+            </p>
           </section>
 
           {/* Armed IC Underwriting Mandate & Live Portfolio Precedents Strip */}

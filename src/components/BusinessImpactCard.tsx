@@ -1,122 +1,300 @@
 'use client';
 
-import { useState } from 'react';
-import { Calculator, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
+// MeridianVC — Project Ascension V3
+// Real Measured & User-Supplied Outcome Ledger Card (Wired to /api/outcomes)
+// STRICT POLICY: ZERO fabricated TVPI lift, ZERO fake reserve protected claims, ZERO guessed ROI multipliers.
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { BarChart3, CheckCircle2, ClipboardCheck, Loader2, Plus, RefreshCw } from 'lucide-react';
+import type { ImpactSummary } from '@/lib/platform/outcomes';
+import type { MetricBasis, OutcomeRecord } from '@/lib/platform/types';
 
 export function BusinessImpactCard() {
-  const [fundSizeM, setFundSizeM] = useState(50);
-  const [portfolioCount, setPortfolioCount] = useState(18);
+  const [outcomes, setOutcomes] = useState<OutcomeRecord[]>([]);
+  const [summary, setSummary] = useState<ImpactSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const reserveCapitalProtectedM = (fundSizeM * 0.45 * 0.14).toFixed(1);
-  const projectedTvpiLift = (0.32 + Math.min(0.35, portfolioCount * 0.012)).toFixed(2);
-  const partnerHoursSavedYr = Math.round(portfolioCount * 22 + 180);
+  const [category, setCategory] = useState('diligence_reconciliation');
+  const [metricBasis, setMetricBasis] = useState<MetricBasis>('measured');
+  const [expectedOutcome, setExpectedOutcome] = useState('');
+  const [actualOutcome, setActualOutcome] = useState('');
+  const [baselineMinutes, setBaselineMinutes] = useState('');
+  const [actualMinutes, setActualMinutes] = useState('');
+  const [recommendationAccepted, setRecommendationAccepted] = useState(true);
+
+  const loadOutcomes = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/outcomes', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { outcomes?: OutcomeRecord[]; summary?: ImpactSummary };
+      setOutcomes(Array.isArray(data.outcomes) ? data.outcomes : []);
+      setSummary(data.summary ?? null);
+    } catch {
+      setErrorMsg('Unable to load /api/outcomes ledger.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOutcomes();
+  }, [loadOutcomes]);
+
+  const handleLogOutcome = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!expectedOutcome.trim() || !actualOutcome.trim()) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/outcomes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category,
+          metricBasis,
+          expectedOutcome: expectedOutcome.trim(),
+          actualOutcome: actualOutcome.trim(),
+          recommendationAccepted,
+          baselineMinutes: baselineMinutes.trim() ? Number(baselineMinutes) : undefined,
+          actualMinutes: actualMinutes.trim() ? Number(actualMinutes) : undefined,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Sign in as an Analyst or Partner to record workspace outcomes.');
+      } else {
+        setExpectedOutcome('');
+        setActualOutcome('');
+        setBaselineMinutes('');
+        setActualMinutes('');
+        setShowForm(false);
+        await loadOutcomes();
+      }
+    } catch {
+      setErrorMsg('Network error submitting outcome.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <section
-      data-gsap-card
-      className="dossier-sheet rounded-2xl p-6"
-    >
+    <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E8E2D5] pb-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B251F]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0B251F]">
-            <Calculator className="h-3 w-3 text-[#B68D40]" />
-            Fund-Level Capital Allocation Impact
+            <ClipboardCheck className="h-3 w-3 text-[#B68D40]" />
+            Measured &amp; User-Supplied Outcome Ledger · /api/outcomes
           </span>
           <h2 className="mt-2 font-serif text-2xl text-[#0B251F]">
-            Quantify Closed-Loop Thesis Drift &amp; Reserve Discipline
+            Verified Operating Impact &amp; Decision Calibration
           </h2>
-          <p className="mt-1 text-xs text-[#4F615A]">
-            Model how catching margin compression 4+ months early and reallocating follow-on reserves toward breakout winners compounds fund TVPI.
+          <p className="mt-1 text-xs text-[#4F615A] max-w-3xl">
+            Tracks only real measured and user-reported outcomes recorded by your investment team.
+            Zero projected TVPI lift or synthetic ROI estimates are displayed.
           </p>
         </div>
-        <div className="rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] px-3 py-2 text-right font-mono">
-          <div className="text-[10px] uppercase text-[#6B7A74]">28-Case VC Benchmark</div>
-          <div className="text-sm font-semibold text-[#0F766E] tabular-nums">
-            100% Drift &amp; Trap Catch
-          </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadOutcomes()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD9CC] bg-[#FAF8F3] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#10211B]"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-3.5 py-1.5 text-xs font-semibold"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#D4AF37]" />
+            Record Real Outcome
+          </button>
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#10211B]">Active Fund Size</span>
-              <span className="font-mono font-semibold text-[#0B251F] tabular-nums">
-                ${fundSizeM}M
-              </span>
+      {errorMsg && (
+        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs text-[#991B1B]">
+          {errorMsg}
+        </div>
+      )}
+
+      {showForm && (
+        <form
+          onSubmit={handleLogOutcome}
+          className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4 space-y-3"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs text-[#10211B]"
+              >
+                <option value="diligence_reconciliation">Diligence Reconciliation</option>
+                <option value="ic_memo_prep">IC Memo Preparation</option>
+                <option value="portfolio_monitoring">Portfolio Drift Monitoring</option>
+                <option value="lp_reporting">LP Quarterly Reporting</option>
+              </select>
             </div>
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Metric Basis</label>
+              <select
+                value={metricBasis}
+                onChange={(e) => setMetricBasis(e.target.value as MetricBasis)}
+                className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs text-[#10211B]"
+              >
+                <option value="measured">Measured (Observed)</option>
+                <option value="user_reported">User Reported</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Baseline Mins (Opt)</label>
+              <input
+                type="number"
+                min={0}
+                value={baselineMinutes}
+                onChange={(e) => setBaselineMinutes(e.target.value)}
+                placeholder="e.g. 180"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono uppercase text-[#6B7A74] mb-1">Actual Mins (Opt)</label>
+              <input
+                type="number"
+                min={0}
+                value={actualMinutes}
+                onChange={(e) => setActualMinutes(e.target.value)}
+                placeholder="e.g. 45"
+                className="w-full rounded-lg border border-[#DFD9CC] bg-white px-2.5 py-1.5 text-xs font-mono text-[#10211B]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <input
-              type="range"
-              min={15}
-              max={300}
-              step={5}
-              value={fundSizeM}
-              onChange={(e) => setFundSizeM(Number(e.target.value))}
-              className="mt-2 w-full accent-[#0B251F]"
+              type="text"
+              required
+              value={expectedOutcome}
+              onChange={(e) => setExpectedOutcome(e.target.value)}
+              placeholder="Expected outcome (e.g., Reconcile FY25 deck revenue against audited XLSX P&L)"
+              className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B]"
+            />
+            <input
+              type="text"
+              required
+              value={actualOutcome}
+              onChange={(e) => setActualOutcome(e.target.value)}
+              placeholder="Actual verified outcome (e.g., Caught 18% revenue discrepancy before term sheet)"
+              className="w-full rounded-lg border border-[#DFD9CC] bg-white px-3 py-2 text-xs text-[#10211B]"
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#10211B]">Active Portfolio Companies</span>
-              <span className="font-mono font-semibold text-[#B68D40] tabular-nums">
-                {portfolioCount} companies
-              </span>
-            </div>
-            <input
-              type="range"
-              min={6}
-              max={45}
-              step={1}
-              value={portfolioCount}
-              onChange={(e) => setPortfolioCount(Number(e.target.value))}
-              className="mt-2 w-full accent-[#B68D40]"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-xs text-[#10211B]">
+              <input
+                type="checkbox"
+                checked={recommendationAccepted}
+                onChange={(e) => setRecommendationAccepted(e.target.checked)}
+                className="accent-[#0B251F]"
+              />
+              Analytical output accepted by investment team without major rework
+            </label>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B251F] hover:bg-[#13382F] text-[#FAF8F3] px-4 py-1.5 text-xs font-semibold disabled:opacity-60"
+            >
+              {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />}
+              Save to Ledger
+            </button>
           </div>
+        </form>
+      )}
+
+      {loading ? (
+        <div className="py-6 text-center text-xs text-[#6B7A74] font-mono">
+          Loading measured outcomes from /api/outcomes…
         </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-7">
-          <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#6B7A74]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
-              Reserve Protected
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-[#0B251F] tabular-nums">
-              ${reserveCapitalProtectedM}M
-            </div>
-            <p className="mt-1 text-[11px] text-[#4F615A]">
-              Redirected from drifting bridge traps into top-decile breakout pro-rata.
-            </p>
+      ) : !summary || summary.totalOutcomesLogged === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FAF8F3] p-6 text-center space-y-2">
+          <BarChart3 className="w-6 h-6 text-[#8E6923] mx-auto" />
+          <div className="font-serif text-base font-semibold text-[#10211B]">
+            No Outcomes Logged Yet (0 Measured Records)
           </div>
-
-          <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#6B7A74]">
-              <TrendingUp className="h-3.5 w-3.5 text-[#B68D40]" />
-              Projected TVPI Lift
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-[#B68D40] tabular-nums">
-              +{projectedTvpiLift}x
-            </div>
-            <p className="mt-1 text-[11px] text-[#4F615A]">
-              Power-law reserve concentration + zero GMV aggregator misallocations.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#6B7A74]">
-              <Clock className="h-3.5 w-3.5 text-[#0B251F]" />
-              Partner Time Reclaimed
-            </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-[#10211B] tabular-nums">
-              {partnerHoursSavedYr} hrs/yr
-            </div>
-            <p className="mt-1 text-[11px] text-[#4F615A]">
-              Automated IC memo drafting, founder email parsing &amp; quarterly LP letters.
-            </p>
-          </div>
+          <p className="text-xs text-[#4F615A] max-w-xl mx-auto">
+            New fund workspaces start genuinely empty. After running real deal-room document reconciliations, IC memo reviews, or LP reports, record observed team outcomes here to track verified time recovery and acceptance rates.
+          </p>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
+              <div className="font-mono text-[10px] uppercase text-[#6B7A74]">Measured / User-Reported</div>
+              <div className="mt-1 font-mono text-2xl font-bold text-[#0B251F] tabular-nums">
+                {summary.measuredCount} / {summary.userReportedCount}
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4F615A]">Total logged: {summary.totalOutcomesLogged}</p>
+            </div>
+            <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
+              <div className="font-mono text-[10px] uppercase text-[#6B7A74]">Acceptance Rate</div>
+              <div className="mt-1 font-mono text-2xl font-bold text-[#0F766E] tabular-nums">
+                {summary.acceptanceRatePct !== null ? `${summary.acceptanceRatePct}%` : '—'}
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4F615A]">
+                {summary.acceptedRecommendations} accepted / {summary.rejectedRecommendations} rejected
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
+              <div className="font-mono text-[10px] uppercase text-[#6B7A74]">Measured Time Recovered</div>
+              <div className="mt-1 font-mono text-2xl font-bold text-[#0B251F] tabular-nums">
+                {summary.measuredMinutesRecovered} min
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4F615A]">
+                Capacity recovered (never equated to cash savings)
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#DFD9CC] bg-[#FAF8F3] p-4">
+              <div className="font-mono text-[10px] uppercase text-[#6B7A74]">Rework Rate</div>
+              <div className="mt-1 font-mono text-2xl font-bold text-[#8E6923] tabular-nums">
+                {summary.reworkRatePct !== null ? `${summary.reworkRatePct}%` : '—'}
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4F615A]">
+                Corrections captured: {summary.correctionCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {outcomes.slice(0, 5).map((o) => (
+              <div
+                key={o.id}
+                className="rounded-lg border border-[#EAE4D7] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <div>
+                  <span className="rounded bg-[#0B251F] text-[#E5D2A3] px-1.5 py-0.5 font-mono text-[9px] uppercase mr-2">
+                    {o.metricBasis}
+                  </span>
+                  <strong className="text-[#10211B]">{o.category}</strong>
+                  <span className="text-[#4F615A]"> — {o.actualOutcome}</span>
+                </div>
+                <span className="font-mono text-[10px] text-[#6B7A74]">
+                  {o.createdAt.slice(0, 10)} · {o.recordedBy}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#6B7A74] font-mono">{summary.policyDisclosure}</p>
+        </div>
+      )}
     </section>
   );
 }

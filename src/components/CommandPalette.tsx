@@ -19,7 +19,6 @@ import {
   Webhook,
   X,
 } from 'lucide-react';
-import { STARTER_DEALS } from '@/lib/vc/presets';
 import type { DealInput, FundWorkspace, PortfolioCompany } from '@/lib/vc/types';
 import { formatMoneyM } from './formatters';
 import type { WorkspaceView } from './navTypes';
@@ -155,19 +154,19 @@ export function CommandPalette({
       {
         id: 'act-founder-email',
         group: 'Quick Actions',
-        label: 'Ingest Messy Founder Update Email',
+        label: 'Ingest Founder Update Email',
         subtitle: 'Parse raw monthly update & diff against IC underwriting',
         icon: Mail,
         action: () => onOpenFounderUpdate(),
       },
-      ...STARTER_DEALS.map((d) => ({
-        id: `act-deal-${d.id}`,
-        group: 'Quick Actions' as const,
-        label: `Screen Deal: ${d.companyName}`,
-        subtitle: `${d.sector} · ${d.geography} · GM ${d.grossMarginPct}%`,
+      {
+        id: 'act-deal-room',
+        group: 'Quick Actions',
+        label: 'Open V3 Deal Rooms & Document Ingestion',
+        subtitle: 'Upload PDF/XLSX/PPTX/DOCX, detect contradictions, export memos',
         icon: Sparkles,
-        action: () => onRunStarterDeal(d),
-      })),
+        action: () => onNavigate('studio'),
+      },
     ];
 
     const companyItems: PaletteItem[] = portfolio.map((c) => ({

@@ -70,6 +70,7 @@ import type {
 } from '@/lib/vc/types';
 import { ArchitectureView } from './ArchitectureView';
 import { AscensionDiligenceStudio } from './AscensionDiligenceStudio';
+import { AscensionV3Workspace } from './AscensionV3Workspace';
 import { CommandPalette } from './CommandPalette';
 import { CreateFundModal } from './CreateFundModal';
 import { formatMoneyM } from './formatters';
@@ -1282,14 +1283,17 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         )}
 
         {activeView === 'studio' && (
-          <AscensionDiligenceStudio
-            fundProfile={fundProfile}
-            uxLayer={uxLayer}
-            defaultCompanyName={activeDiligence?.deal.companyName || 'Kinetix Clinical AI'}
-            defaultSector={activeDiligence?.deal.sector || 'AI Infra / Applied AI'}
-            onActiveCompanyChange={setStudioFocus}
-            onNotify={notify}
-          />
+          <div className="space-y-8">
+            <AscensionV3Workspace onNotify={notify} />
+            <AscensionDiligenceStudio
+              fundProfile={fundProfile}
+              uxLayer={uxLayer}
+              defaultCompanyName={activeDiligence?.deal.companyName || ''}
+              defaultSector={activeDiligence?.deal.sector || 'Consumer / D2C'}
+              onActiveCompanyChange={setStudioFocus}
+              onNotify={notify}
+            />
+          </div>
         )}
 
         {activeView === 'integrations' && (

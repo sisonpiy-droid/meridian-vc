@@ -11,6 +11,7 @@ import {
   type PersistedFeedbackRecord,
   type PersistedHandoffRecord,
 } from '@/lib/vc/handoff';
+import { createDealRoom, listDealRooms } from '@/lib/vc/dealRoomStore';
 import type { HypothesisRecord } from '@/lib/vc/hypotheses';
 
 export const runtime = 'nodejs';
@@ -238,9 +239,36 @@ export async function POST(req: NextRequest) {
     };
   });
 
+  // Also ensure a linked MeridianVC Deal Room exists for seamless V3 diligence workflow
+  let dealRoomId: string | undefined;
+  try {
+    const existingRooms = await listDealRooms(principal);
+    const matchedRoom = existingRooms.find(
+      (r) =>
+        r.sourceHandoffPacketId === packet.packetId ||
+        r.companyName.toLowerCase() === packet.companyName.toLowerCase()
+    );
+    if (matchedRoom) {
+      dealRoomId = matchedRoom.id;
+    } else {
+      const createdRoom = await createDealRoom(principal, {
+        companyName: packet.companyName,
+        sector: packet.sector,
+        stage: packet.stage,
+        geography: packet.geography,
+        websiteUrl: packet.websiteUrl,
+        sourceHandoffPacketId: packet.packetId,
+      });
+      dealRoomId = createdRoom.id;
+    }
+  } catch {
+    // Non-fatal if principal lacks room creation rights
+  }
+
   return NextResponse.json(
     {
       imported: true,
+      dealRoomId,
       ...result,
     },
     { status: result.deduplicated ? 200 : 201 }

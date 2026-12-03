@@ -4,7 +4,6 @@ import {
   DEFAULT_FUND_PROFILE,
   DEFAULT_TEAM_ROSTER,
   DEFAULT_WEBHOOK_CONFIG,
-  SEEDED_PORTFOLIO,
 } from './vc/presets';
 import type {
   DiligenceResult,
@@ -20,19 +19,18 @@ import type {
 } from './vc/types';
 
 const KEYS = {
-  hasWorked: 'meridian_vc_v1_has_worked',
-  fundProfile: 'meridian_vc_v1_fund_profile',
-  portfolio: 'meridian_vc_v1_portfolio',
-  diligenceHistory: 'meridian_vc_v1_diligence_history',
-  webhookConfig: 'meridian_vc_v1_webhook_config',
-  webhookLogs: 'meridian_vc_v1_webhook_logs',
-  llmSession: 'meridian_vc_v1_llm_session',
-  // Multi-Fund SaaS v2 keys
-  workspaces: 'meridian_vc_v2_workspaces',
-  activeWorkspaceId: 'meridian_vc_v2_active_workspace_id',
-  firmIdentity: 'meridian_vc_v2_firm_identity',
-  teamRoster: 'meridian_vc_v2_team_roster',
-  onboardingMeta: 'meridian_vc_v2_onboarding_meta',
+  hasWorked: 'meridian_vc_v3_has_worked',
+  fundProfile: 'meridian_vc_v3_fund_profile',
+  portfolio: 'meridian_vc_v3_portfolio',
+  diligenceHistory: 'meridian_vc_v3_diligence_history',
+  webhookConfig: 'meridian_vc_v3_webhook_config',
+  webhookLogs: 'meridian_vc_v3_webhook_logs',
+  llmSession: 'meridian_vc_v3_llm_session',
+  workspaces: 'meridian_vc_v3_workspaces',
+  activeWorkspaceId: 'meridian_vc_v3_active_workspace_id',
+  firmIdentity: 'meridian_vc_v3_firm_identity',
+  teamRoster: 'meridian_vc_v3_team_roster',
+  onboardingMeta: 'meridian_vc_v3_onboarding_meta',
 };
 
 function readJson<T>(storage: Storage | undefined, key: string, fallback: T): T {
@@ -90,9 +88,9 @@ export function saveFundProfile(profile: FundProfile): void {
 }
 
 export function loadPortfolio(): PortfolioCompany[] {
-  if (typeof window === 'undefined') return SEEDED_PORTFOLIO;
+  if (typeof window === 'undefined') return [];
   const saved = readJson<PortfolioCompany[] | null>(window.localStorage, KEYS.portfolio, null);
-  return Array.isArray(saved) && saved.length > 0 ? saved : SEEDED_PORTFOLIO;
+  return Array.isArray(saved) ? saved : [];
 }
 
 export function savePortfolio(companies: PortfolioCompany[]): void {
@@ -260,7 +258,7 @@ export function saveFirmIdentity(identity: FirmIdentity): void {
 export function loadTeamRoster(): TeamMember[] {
   if (typeof window === 'undefined') return DEFAULT_TEAM_ROSTER;
   const saved = readJson<TeamMember[] | null>(window.localStorage, KEYS.teamRoster, null);
-  return Array.isArray(saved) && saved.length > 0 ? saved : DEFAULT_TEAM_ROSTER;
+  return Array.isArray(saved) ? saved : DEFAULT_TEAM_ROSTER;
 }
 
 export function saveTeamRoster(roster: TeamMember[]): void {

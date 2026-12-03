@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Building2, CheckCircle2, Plus, Sparkles, X } from 'lucide-react';
-import { FUND_TEMPLATES, INDIA_CONSUMER_PORTFOLIO, SEEDED_PORTFOLIO } from '@/lib/vc/presets';
+import { FUND_TEMPLATES } from '@/lib/vc/presets';
 import type {
   CurrencyCode,
   FundProfile,
@@ -34,7 +34,6 @@ export function CreateFundModal({
   const [reserveRatioPct, setReserveRatioPct] = useState<number>(45);
   const [targetCheckM, setTargetCheckM] = useState<number>(2.5);
   const [targetOwnershipPct, setTargetOwnershipPct] = useState<number>(12.5);
-  const [seedPortfolioMode, setSeedPortfolioMode] = useState<'empty' | 'starter'>('starter');
 
   if (!open) return null;
 
@@ -53,21 +52,9 @@ export function CreateFundModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const tpl = FUND_TEMPLATES[templateIdx]?.profile || FUND_TEMPLATES[0].profile;
-    const trimmedName = fundName.trim() || `${stageFocus} Opportunity Fund ${new Date().getFullYear()}`;
-    const lead = teamRoster[0];
-
-    let initialPortfolio: PortfolioCompany[] = [];
-    if (seedPortfolioMode === 'starter') {
-      const sourceList = currency === 'INR' ? INDIA_CONSUMER_PORTFOLIO.slice(0, 2) : SEEDED_PORTFOLIO.slice(0, 2);
-      initialPortfolio = sourceList.map((c, idx) => ({
-        ...c,
-        id: `port-${Date.now()}-${idx}`,
-        partnerLeadId: teamRoster[idx % Math.max(1, teamRoster.length)]?.id || lead?.id,
-        partnerLeadName: teamRoster[idx % Math.max(1, teamRoster.length)]?.name || lead?.name,
-      }));
-    }
-
-    const deployed = initialPortfolio.reduce((sum, c) => sum + c.investedM, 0);
+    const trimmedName = fundName.trim() || `${stageFocus} Fund ${new Date().getFullYear()}`;
+    const initialPortfolio: PortfolioCompany[] = [];
+    const deployed = 0;
 
     const newProfile: FundProfile = {
       ...tpl,
@@ -284,47 +271,14 @@ export function CreateFundModal({
             </div>
           </div>
 
-          {/* Initial Portfolio Choice */}
-          <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 space-y-2.5">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#6B7A74] font-semibold block">
-              Initial Portfolio Ledger
+          {/* Clean Blank Portfolio Notice */}
+          <div className="rounded-xl bg-[#FAF8F3] border border-[#EAE4D7] p-4 space-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F766E] font-semibold block">
+              Clean Empty Fund Ledger (Strict Data Integrity)
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSeedPortfolioMode('starter')}
-                className={`text-left rounded-lg border p-3 transition-colors ${
-                  seedPortfolioMode === 'starter'
-                    ? 'border-[#B68D40] bg-white text-[#10211B]'
-                    : 'border-[#DFD9CC] bg-transparent text-[#475852]'
-                }`}
-              >
-                <div className="text-xs font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#B68D40]" />
-                  Pre-Seed 2 Sample Holdings
-                </div>
-                <p className="text-[11px] text-[#6B7A74] mt-0.5">
-                  Explore live TVPI reserve charts &amp; drift alerts immediately.
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSeedPortfolioMode('empty')}
-                className={`text-left rounded-lg border p-3 transition-colors ${
-                  seedPortfolioMode === 'empty'
-                    ? 'border-[#B68D40] bg-white text-[#10211B]'
-                    : 'border-[#DFD9CC] bg-transparent text-[#475852]'
-                }`}
-              >
-                <div className="text-xs font-semibold flex items-center gap-1.5">
-                  <Plus className="w-3.5 h-3.5 text-[#0F766E]" />
-                  Clean Blank Ledger
-                </div>
-                <p className="text-[11px] text-[#6B7A74] mt-0.5">
-                  Start empty and add real companies via 1-click form, CSV, or IC commit.
-                </p>
-              </button>
-            </div>
+            <p className="text-xs text-[#475852]">
+              New fund workspaces initialize with zero fictional holdings. Add real portfolio companies via CSV upload, manual entry, or human IC approval commit.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EFECE3]">

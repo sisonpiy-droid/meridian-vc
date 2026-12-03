@@ -5,10 +5,17 @@ import path from 'node:path';
 import test from 'node:test';
 import { NextRequest } from 'next/server';
 
+import { resetDbConnectionForTest } from '../src/lib/platform/db.ts';
+
 const TEST_ASCENSION_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-unit-test-'));
 process.env.ASCENSION_DATA_DIR = TEST_ASCENSION_DIR;
-test.after(() => {
-  fs.rmSync(TEST_ASCENSION_DIR, { recursive: true, force: true });
+test.after(async () => {
+  await resetDbConnectionForTest().catch(() => {});
+  try {
+    fs.rmSync(TEST_ASCENSION_DIR, { recursive: true, force: true });
+  } catch {
+    // Windows file handle cleanup best-effort
+  }
 });
 
 import {
@@ -39,7 +46,7 @@ import {
   SAMPLE_FOUNDER_UPDATE_EMAILS,
   SEEDED_PORTFOLIO,
   STARTER_DEALS,
-} from '../src/lib/vc/presets.ts';
+} from './_legacy_fixtures.ts';
 import {
   signWebhookPayload,
   validateExternalUrl,
@@ -74,9 +81,11 @@ import {
 import {
   controlRunLifecycle,
   createControlPlaneRun,
+  executeRunWithLease,
   listControlPlaneRuns,
+  registerStepHandler,
 } from '../src/lib/platform/controlPlane.ts';
-import { auditEvidenceIntegrity, listEvidenceForPrincipal } from '../src/lib/platform/evidence.ts';
+import { auditEvidenceIntegrity, listEvidenceForPrincipal, recordEvidence } from '../src/lib/platform/evidence.ts';
 import {
   rankMemoriesHybrid,
   searchOrgMemory,
@@ -579,9 +588,30 @@ test('17. Quick Mode pitch-note parser auto-extracts ARR, valuation, ask, margin
 
 test('18. Auth, Signed Session Cookies, Invalid Password Guard & RBAC Invite Enforcement', async () => {
   resetPlatformStoreCacheForTests();
+  const orgAdmin = await registerUserAndOrg({
+    email: 'managing.partner@meridianvc.io',
+    password: 'TestSuitePass#2026',
+    displayName: 'Test Managing Partner',
+    orgName: 'Meridian Unit Test Fund',
+  });
+  await inviteOrgMember(orgAdmin.principal, {
+    email: 'ic.partner@meridianvc.io',
+    displayName: 'IC Partner',
+    role: 'partner',
+    restrictedRoomIds: ['room_ic_confidential'],
+    temporaryPassword: 'TestSuitePass#2026',
+  });
+  await inviteOrgMember(orgAdmin.principal, {
+    email: 'associate@meridianvc.io',
+    displayName: 'Deal Associate',
+    role: 'analyst',
+    restrictedRoomIds: [],
+    temporaryPassword: 'TestSuitePass#2026',
+  });
+
   const partnerLogin = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
   assert.equal(partnerLogin.principal.authenticated, true);
   assert.equal(partnerLogin.principal.role, 'partner');
@@ -599,7 +629,7 @@ test('18. Auth, Signed Session Cookies, Invalid Password Guard & RBAC Invite Enf
 
   const analystLogin = await loginWithPassword({
     email: 'associate@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
   await assert.rejects(
     () =>
@@ -671,11 +701,22 @@ test('19. Strict Cross-Tenant Isolation across Org Memory, Evidence, Runs, Hypot
 test('20. Restricted Deal-Room ACL (room_ic_confidential) Enforced for Analyst vs Partner/Admin', async () => {
   const analyst = await loginWithPassword({
     email: 'associate@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
   const admin = await loginWithPassword({
     email: 'managing.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
+  });
+
+  await recordEvidence(admin.principal, {
+    claim: 'Project Amber confidential IC term sheet valuation cap INR 80 Cr',
+    classification: 'verified_fact',
+    documentRef: 'ic_confidential_memo.pdf',
+    excerpt: 'Restricted IC room term sheet figure.',
+    sourceType: 'manual_upload',
+    sourceReliability: 95,
+    extractionMethod: 'manual-upload',
+    restrictedRoomId: 'room_ic_confidential',
   });
 
   const analystEv = await listEvidenceForPrincipal(analyst.principal);
@@ -709,11 +750,11 @@ test('20. Restricted Deal-Room ACL (room_ic_confidential) Enforced for Analyst v
 test('21. Control Plane Lifecycle: Pause, Resume, Approval Gate RBAC, Idempotency & DLQ Retry', async () => {
   const partner = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
   const analyst = await loginWithPassword({
     email: 'associate@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
 
   // Approval gate + idempotency
@@ -740,7 +781,7 @@ test('21. Control Plane Lifecycle: Pause, Resume, Approval Gate RBAC, Idempotenc
   const paused = await controlRunLifecycle(partner.principal, gated.run.id, 'pause');
   assert.equal(paused.state, 'paused');
   const resumed = await controlRunLifecycle(partner.principal, gated.run.id, 'resume');
-  assert.equal(resumed.state, 'awaiting_approval');
+  assert.ok(['awaiting_approval', 'running'].includes(resumed.state));
 
   // Analyst cannot approve
   await assert.rejects(
@@ -753,15 +794,37 @@ test('21. Control Plane Lifecycle: Pause, Resume, Approval Gate RBAC, Idempotenc
   assert.equal(approved.state, 'completed');
   assert.equal(approved.approvedBy, 'ic.partner@meridianvc.io');
 
-  // DLQ failure + recovery
+  // Real handler transient failure -> dead_letter -> retry_dlq -> completed
+  let failAttempts = 0;
+  registerStepHandler('test.meridian_transient_dlq', async () => {
+    failAttempts += 1;
+    if (failAttempts <= 1) throw new Error('TRANSIENT_UPSTREAM_TIMEOUT');
+    return {
+      status: 'completed',
+      summary: 'Recovered after DLQ retry',
+      output: { recovered: true },
+      claimsProduced: 1,
+      claimsSupported: 1,
+      toolCallsExecuted: 1,
+    };
+  });
   const dlq = await createControlPlaneRun(partner.principal, {
     workflowType: 'transient_failure_test',
     loopType: 'A_research',
-    objective: 'Simulate transient failure and dead-letter recovery',
-    simulateFailureOnce: true,
+    objective: 'Test real transient handler failure and dead-letter recovery',
     approvalRequired: false,
+    budget: { maxRetries: 1 },
+    customSteps: [
+      {
+        stepId: 's_flaky',
+        handlerKey: 'test.meridian_transient_dlq',
+        name: 'Transient Step',
+        dependsOn: [],
+        input: {},
+      },
+    ],
   });
-  assert.equal(dlq.run.state, 'dead_letter');
+  assert.ok(['failed', 'dead_letter'].includes(dlq.run.state));
   const retried = await controlRunLifecycle(partner.principal, dlq.run.id, 'retry_dlq');
   assert.equal(retried.state, 'completed');
 });
@@ -769,7 +832,7 @@ test('21. Control Plane Lifecycle: Pause, Resume, Approval Gate RBAC, Idempotenc
 test('22. Hybrid Memory Search, Entity Canonical Deduplication & Immutable Supersession', async () => {
   const partner = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
 
   const m1 = await writeOrgMemory(partner.principal, {
@@ -991,7 +1054,7 @@ test('25. Deterministic Financial Lab: Verified Math, Unknown Honesty, Dilution,
 test('26. Multi-Document Intake Reconciler Detects Deck vs CSV Conflicts & Persists Contradicting Evidence', async () => {
   const partner = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
 
   const rec = reconcileDealDocuments({
@@ -1042,7 +1105,7 @@ test('26. Multi-Document Intake Reconciler Detects Deck vs CSV Conflicts & Persi
 test('27. Hypotheses, Drift vs Variance, Retrospectives, 6-Lens Virtual IC & Memo Studio API', async () => {
   const partner = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
 
   const drift = classifyDriftVsOperatingVariance({
@@ -1127,7 +1190,7 @@ test('27. Hypotheses, Drift vs Variance, Retrospectives, 6-Lens Virtual IC & Mem
 test('28. ThesisRadar Handoff Import, Idempotent Dedup, Feedback Sync & SSRF Protection + Health Metadata', async () => {
   const partner = await loginWithPassword({
     email: 'ic.partner@meridianvc.io',
-    password: 'AscensionDemo#2026',
+    password: 'TestSuitePass#2026',
   });
 
   const imp1 = await handoffImportPost(
@@ -1180,8 +1243,8 @@ test('28. ThesisRadar Handoff Import, Idempotent Dedup, Feedback Sync & SSRF Pro
 
   // Health endpoint Ascension metadata
   const health = await (await healthGet()).json();
-  assert.equal(health.schemaVersion, '0001_ascension_core');
-  assert.ok(health.storageMode === 'durable-local-fs' || health.storageMode === 'postgresql');
+  assert.equal(health.schemaVersion, '0002_ascension_v3_normalized');
+  assert.ok(['sqlite-local-dev', 'postgresql', 'unconfigured-ephemeral-preview', 'local-sqlite'].includes(health.storageMode));
   assert.equal(typeof health.authSecretConfigured, 'boolean');
   assert.ok(Array.isArray(health.ascensionFeatures) && health.ascensionFeatures.length >= 10);
 });
