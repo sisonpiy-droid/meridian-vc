@@ -4,6 +4,12 @@
 // evidence records, and falsifiable hypotheses without duplicate research.
 
 import crypto from 'node:crypto';
+import {
+  classifyExtractedDocumentEvidence,
+  type EpistemicClassV4,
+  type ExtractionAccuracy,
+  type VerificationStatus,
+} from '@/lib/platform/evidenceGraph';
 import type { EvidenceRecord } from '@/lib/platform/types';
 import type { HypothesisRecord } from './hypotheses';
 
@@ -199,6 +205,9 @@ export function buildMeridianArtifactsFromHandoff(
   evidencePayloads: Array<{
     claim: string;
     classification: EvidenceRecord['classification'];
+    epistemicClass: EpistemicClassV4;
+    extractionAccuracy: ExtractionAccuracy;
+    verificationStatus: VerificationStatus;
     sourceUrl?: string;
     documentRef: string;
     excerpt: string;
@@ -220,9 +229,19 @@ export function buildMeridianArtifactsFromHandoff(
         : channelLower.includes('web') || channelLower.includes('site')
           ? 'live_web'
           : 'crm_record';
+    // Audit Finding #6: Handoff signals are NEVER automatically marked 'verified_fact' / independently verified.
+    const epistemic = classifyExtractedDocumentEvidence({
+      documentOrigin: channelLower.includes('github') || channelLower.includes('customer')
+        ? 'third_party_customer_evidence'
+        : 'market_research_report',
+      extractionConfidence: (packet.researchConfidence || 78) / 100,
+    });
     return {
       claim: `[ThesisRadar Signal · ${sig.channel}] ${packet.companyName}: ${sig.label}`,
-      classification: (channelLower.includes('github') ? 'verified_fact' : 'reported_claim') as EvidenceRecord['classification'],
+      classification: 'reported_claim' as EvidenceRecord['classification'],
+      epistemicClass: epistemic.epistemicClass,
+      extractionAccuracy: epistemic.extractionAccuracy,
+      verificationStatus: epistemic.verificationStatus,
       sourceUrl:
         channelLower.includes('github') && packet.githubRepo
           ? `https://github.com/${packet.githubRepo.replace(/^https?:\/\/github\.com\//, '')}`

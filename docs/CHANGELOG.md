@@ -1,5 +1,31 @@
 # MeridianVC — Changelog
 
+## [Ascension V4.0.0] — 2026-12-03
+### Verified Engineering Milestones
+- `npx tsc --noEmit`: EXIT 0 (zero errors)
+- `npm test`: **52/52 PASS** (`test/meridian.test.mjs` 28/28, `test/ascension-v3-core.test.mjs` 8/8, `test/meridian-vc-v3.test.mjs` 6/6, `test/meridian-vc-v4.test.mjs` 10/10)
+- `npm run build`: EXIT 0 (Next.js 15.5, **46 compiled routes** including standalone `/founder-portal/[token]`)
+
+### Added — Ascension V4 Institutional Backend & Persistence
+- **48-Table Normalized Schema (`db/migrations/0003_ascension_v4_intelligence.sql`):** Added 28 V4 institutional VC tables covering funds, mandates, rubrics, research projects, sources, 9-tier evidence graph nodes/edges, revision proposals, financial observations/models, hypotheses, documents/versions, diligence requests, founder portal invites/submissions, IC memos/reviews/votes/decisions, portfolio companies/metrics/interventions, thesis monitoring events, and provider configurations.
+- **Native Currency & Zero Hardcoded FX Policy (`src/lib/vc/currencyPolicy.ts`):** Preserves native currency/units and emits `fx_reconciliation_required` unless an explicit dated, user-approved FX assumption is supplied.
+- **Audit Finding #6 Epistemic Hardening (`documentIngestor.ts`, `evidenceGraph.ts`):** Strictly separates extraction accuracy from independent verification (`company_reported_information` / `self_reported_unverified`).
+- **20-Check Institutional Financial Forensics Engine (`financialForensicsV4.ts`, `/api/forensics`):** Non-accusatory 7-status taxonomy + 8-Dimension Financial Quality Assessment.
+- **11-Role Investment Decision Graph (`decisionGraphV4.ts`, `/api/decision-graph`, `/api/evidence-graph`):** Immutable supersession and downstream reviewable `revision_proposals`.
+- **Isolated External Founder Data Portal (`founderPortalV4.ts`, `/api/founder-portal`, `/api/founder-portal/[token]`):** Expiring HMAC tokens, multipart/JSON submission validation, strict internal-IC visibility isolation, and targeted capability triggers.
+- **17-Capability Dynamic Autonomous Diligence Engine (`autonomousDiligenceV4.ts`, `/api/diligence/plan`):** Pauses cleanly on missing docs (`paused_missing_docs`) and resumes strictly newly unblocked capabilities without re-running completed work.
+- **Deterministic Fund Construction Lab (`fundConstructionLab.ts`, `/api/fund-construction`):** Client-safe deterministic fund-returner math, 4 power-law scenarios, and reserve sensitivity strictly labeled `hypothetical_scenario`.
+- **Institutional Memory 2.0 Knowledge Graph (`/api/institutional-memory/graph`):** 6-type knowledge graph, ACL enforcement, anti-hindsight cited Q&A, and `insufficient_data` guard.
+- **Partner-Gated Portfolio Interventions & Thesis Drift Timeline (`/api/portfolio/interventions`):** Enforces `proposed -> approved (Partner+) -> completed -> observed_outcome` while strictly separating `reporting_missing` from `thesis_drift`.
+- **Section 32 Provider Configuration Center (`providerConfig.ts`, `/api/providers`):** Encrypted per-org provider vault with live HTTP verification probes and honest unconnected fallback disclosures.
+
+### Added — Ascension V4 Institutional Frontend UI & Section 40 Documentation
+- **Standalone Isolated Route:** `src/app/founder-portal/[token]/page.tsx` + `src/components/FounderPortalPublicView.tsx`.
+- **7 Dedicated V4 Studio Views (100% Client-Safe, Zero `node:*` Imports):** `FinancialForensicsV4View.tsx`, `DecisionGraphV4View.tsx`, `FounderPortalManagerView.tsx`, `FundConstructionLabView.tsx`, `InstitutionalMemoryV4View.tsx`, `PortfolioInterventionsV4View.tsx`, `ProviderCenterV4View.tsx`.
+- **Unified 10-Tab Deal Room Workspace + Deal AI Assistant:** `DealRoomV4Workspace.tsx` (re-exported via `AscensionV3Workspace.tsx`).
+- **Section 29 4-Group Navigation & Onboarding:** Upgraded `navTypes.ts`, `MeridianApp.tsx`, `CommandPalette.tsx`, and `HowToUseView.tsx` into 4 clean groups (`Deals`, `Research & Decisions`, `Portfolio`, `Knowledge & Administration`).
+- **Complete 21-Document Section 40 Suite:** Created/updated all 21 institutional docs under `docs/` including `RESEARCH_ENGINE.md`, `EVIDENCE_GRAPH.md`, `FINANCIAL_MODEL_SPEC.md`, `COMPETITIVE_BENCHMARK.md`, `BUILD_PROGRESS.md`, `CREDENTIALS_REQUIRED.md`, `NEON_SETUP.md`, and `LIVE_ACCEPTANCE_TEST.md`.
+
 ## [Ascension V3.0.0] — 2026-12-03
 ### Verified Engineering Milestones
 - `npx tsc --noEmit`: EXIT 0

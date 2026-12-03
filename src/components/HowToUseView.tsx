@@ -703,34 +703,34 @@ export function HowToUseView({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {[
               {
-                title: 'Upload Company Deck',
-                desc: 'Ingest real PDF, XLSX, PPTX, DOCX files with cell/page citations & Deck-vs-P&L audit.',
-                badge: 'Deal Rooms',
-                onClick: () => onNavigate('studio'),
+                title: 'Open 10-Tab Deal Room',
+                desc: 'Upload PDF/XLSX/PPTX/DOCX with 9-tier epistemic citations, 20-check forensics & 17-cap diligence.',
+                badge: 'Deals',
+                onClick: () => onNavigate('deal-rooms'),
               },
               {
-                title: 'Import Historical Memos',
-                desc: 'Preserve past IC decisions verbatim and enable permission-aware precedent retrieval.',
+                title: 'Institutional Memory 2.0',
+                desc: 'Archive verbatim IC decisions into the 6-type knowledge graph with anti-hindsight Q&A.',
                 badge: 'Memory',
-                onClick: () => onNavigate('studio'),
+                onClick: () => onNavigate('memory'),
               },
               {
-                title: 'Configure IC Rules',
-                desc: 'Set fund roster, quorum, approval threshold, recusal rules & negative thesis.',
-                badge: 'Governance',
-                onClick: () => onOpenSettingsTab('team'),
+                title: 'Fund Construction Lab',
+                desc: 'Simulate fee drag, fund-returner exit thresholds, 4 power-law scenarios & PME deterministically.',
+                badge: 'Portfolio',
+                onClick: () => onNavigate('fund-lab'),
               },
               {
-                title: 'Import Portfolio Data',
-                desc: 'Add holdings, submit founder metrics (missing ≠ drift), and generate LP TVPI/XIRR.',
-                badge: 'Portfolio & LP',
-                onClick: () => onNavigate('portfolio'),
+                title: 'Founder Data Portal',
+                desc: 'Create scoped diligence requests and issue expiring HMAC /founder-portal/[token] links.',
+                badge: 'External Portal',
+                onClick: () => onNavigate('founder-portal'),
               },
               {
-                title: 'Receive from ThesisRadar',
-                desc: 'Import signed ThesisRadar discovery dossiers straight into an active deal room.',
-                badge: 'Handoff 1.0',
-                onClick: () => onNavigate('studio'),
+                title: 'Providers & Readiness',
+                desc: 'Verify live Neon PostgreSQL, OpenRouter, Tavily, CRM & data-room connector statuses.',
+                badge: 'Admin',
+                onClick: () => onNavigate('providers'),
               },
             ].map((cta) => (
               <button
@@ -920,7 +920,7 @@ export function HowToUseView({
             <p className="text-xs text-[#475852]">
               Press <kbd className="px-1.5 py-0.5 rounded bg-[#FAF8F3] border border-[#DFD9CC] font-mono text-[10px]">⌘K</kbd> or{' '}
               <kbd className="px-1.5 py-0.5 rounded bg-[#FAF8F3] border border-[#DFD9CC] font-mono text-[10px]">Ctrl+K</kbd> anytime to jump
-              between views, run a starter deal, or inspect a portfolio company.
+              between Deal Rooms, Forensics, Decision Graph, Fund Lab, Memory, or Providers.
             </p>
             <button
               type="button"

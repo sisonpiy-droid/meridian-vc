@@ -247,11 +247,13 @@ export async function POST(
         restrictedRoomId: room.restrictedRoomId,
         claim: `${room.companyName} — ${fact.metricLabel}: ${fact.rawQuote}`,
         classification:
-          fact.docCategory === 'financial_model' || fact.docCategory === 'management_accounts'
+          fact.verificationStatus === 'independently_verified'
             ? 'verified_fact'
-            : 'founder_provided',
+            : fact.epistemicClass === 'company_reported_information'
+              ? 'reported_claim'
+              : 'founder_provided',
         documentRef: fact.sourceLocation,
-        excerpt: `${fact.rawQuote} [Period: ${fact.period}; Basis: ${fact.accountingBasis}]`,
+        excerpt: `${fact.rawQuote} [Period: ${fact.period}; Basis: ${fact.accountingBasis}; Verification: ${fact.verificationStatus}]`,
         sourceType: fact.docCategory === 'financial_model' ? 'financial_model' : 'uploaded_document',
         sourceReliability: fact.confidence,
         sectionRef: fact.sourceLocation,

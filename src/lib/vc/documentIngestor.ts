@@ -5,8 +5,32 @@
 // from extracted facts, and reports scanned/unreadable/empty content honestly without inventing text.
 
 import crypto from 'node:crypto';
+import {
+  classifyExtractedDocumentEvidence,
+  type EpistemicClassV4,
+  type ExtractionAccuracy,
+  type VerificationStatus,
+} from '@/lib/platform/evidenceGraph';
+import {
+  buildNativeMonetaryAmount,
+  convertCurrencyWithPolicy,
+  resolveExplicitFxMultiplier,
+  type CurrencyConversionStatus,
+  type FxPolicy,
+  type NativeMonetaryAmount,
+} from './currencyPolicy';
 
 export type DocumentFormat = 'pdf' | 'xlsx' | 'pptx' | 'docx' | 'csv' | 'txt';
+
+export type DocumentOrigin =
+  | 'audited_statutory_filing'
+  | 'bank_statement_or_tax_registry'
+  | 'third_party_customer_evidence'
+  | 'management_accounts_pnl'
+  | 'founder_spreadsheet'
+  | 'pitch_deck'
+  | 'market_research_report'
+  | 'user_assumption';
 
 export type DealDocCategory =
   | 'pitch_deck'
@@ -26,7 +50,7 @@ export type ExtractionStatus =
   | 'empty'
   | 'error';
 
-export type SupportedDocCurrency = 'USD' | 'INR' | 'EUR' | 'GBP';
+export type SupportedDocCurrency = 'USD' | 'INR' | 'EUR' | 'GBP' | 'SGD' | 'AED' | 'JPY';
 
 export type FinancialMetricCategory =
   | 'revenue'
@@ -79,6 +103,7 @@ export interface ExtractedDocumentFact {
   documentName: string;
   documentVersion: number;
   docCategory: DealDocCategory;
+  documentOrigin: DocumentOrigin;
   metricCategory: FinancialMetricCategory;
   metricLabel: string;
   sourceLocation: string; // e.g. "PitchDeck.pdf · Page 4" or "Financials.xlsx · P&L!C12"
@@ -86,15 +111,21 @@ export interface ExtractedDocumentFact {
   rawValue: number;
   rawUnit: string;
   currency: SupportedDocCurrency;
+  nativeAmount: NativeMonetaryAmount | null;
   normalizedValue: number;
-  normalizedUnit: 'USD_M' | 'INR_CR' | 'PCT' | 'MONTHS' | 'COUNT' | 'USD' | 'RATIO';
+  normalizedUnit: 'USD_M' | 'INR_CR' | 'NATIVE_M' | 'PCT' | 'MONTHS' | 'COUNT' | 'USD' | 'NATIVE_UNIT' | 'RATIO';
   usdMillions: number | null;
   inrCrores: number | null;
+  fxStatus: CurrencyConversionStatus | 'not_applicable';
   period: string;
   periodKind: PeriodKind;
   accountingBasis: string;
   formula?: string;
   confidence: number;
+  epistemicClass: EpistemicClassV4;
+  extractionAccuracy: ExtractionAccuracy;
+  verificationStatus: VerificationStatus;
+  verificationExplanation: string;
   extractionMethod: string;
   extractedAt: string;
 }
@@ -107,6 +138,7 @@ export interface StoredDealDocument {
   mimeType: string;
   format: DocumentFormat;
   docCategory: DealDocCategory;
+  documentOrigin: DocumentOrigin;
   version: number;
   sha256: string;
   byteSize: number;
@@ -122,7 +154,9 @@ export interface StoredDealDocument {
   segments: ExtractedDocumentSegment[];
   detectedCurrency: SupportedDocCurrency;
   detectedPeriod: string;
-  fxInrPerUsd: number;
+  /** Null unless an explicit dated sourced FX rate or user-approved FX assumption was supplied. */
+  fxInrPerUsd: number | null;
+  fxPolicyApplied: FxPolicy | null;
 }
 
 export interface DocumentIngestionResult {
@@ -130,13 +164,28 @@ export interface DocumentIngestionResult {
   facts: ExtractedDocumentFact[];
 }
 
-export const DEFAULT_FX_INR_PER_USD = 84.0;
-const FX_TO_USD: Record<SupportedDocCurrency, number> = {
-  USD: 1,
-  INR: 1 / DEFAULT_FX_INR_PER_USD,
-  EUR: 1.08,
-  GBP: 1.27,
-};
+export function mapDocCategoryToOrigin(
+  docCategory: DealDocCategory,
+  explicitOrigin?: DocumentOrigin
+): DocumentOrigin {
+  if (explicitOrigin) return explicitOrigin;
+  switch (docCategory) {
+    case 'management_accounts':
+    case 'diligence_report':
+    case 'historical_memo':
+      return 'management_accounts_pnl';
+    case 'financial_model':
+    case 'cap_table':
+    case 'founder_update':
+      return 'founder_spreadsheet';
+    case 'reference_note':
+      return 'third_party_customer_evidence';
+    case 'pitch_deck':
+    case 'other':
+    default:
+      return 'pitch_deck';
+  }
+}
 
 function r1(n: number): number {
   return Math.round(n * 10) / 10;
@@ -244,39 +293,63 @@ export function normalizeMonetaryAmount(
   rawNum: number,
   unitRaw: string | undefined,
   currency: SupportedDocCurrency,
-  fxInrPerUsd = DEFAULT_FX_INR_PER_USD
-): { usdMillions: number; inrCrores: number; unitLabel: string } {
-  const u = (unitRaw || '').trim().toLowerCase();
-  let inLocalMillions: number;
+  fxPolicy?: FxPolicy | null
+): {
+  nativeAmount: NativeMonetaryAmount;
+  normalizedValue: number;
+  normalizedUnit: 'USD_M' | 'INR_CR' | 'NATIVE_M';
+  usdMillions: number | null;
+  inrCrores: number | null;
+  fxStatus: CurrencyConversionStatus;
+  unitLabel: string;
+} {
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: rawNum,
+    unitRaw,
+    currency,
+    defaultUnitWhenUnspecified: currency === 'INR' ? 'crores' : 'millions',
+  });
 
-  if (u === 'b' || u === 'bn' || u === 'billion') {
-    inLocalMillions = rawNum * 1000;
-  } else if (u === 'm' || u === 'mn' || u === 'mm' || u === 'million') {
-    inLocalMillions = rawNum;
-  } else if (u === 'cr' || u === 'crore' || u === 'crores') {
-    // 1 Crore = 10 Million INR
-    inLocalMillions = rawNum * 10;
-  } else if (u === 'l' || u === 'lac' || u === 'lacs' || u === 'lakh' || u === 'lakhs') {
-    // 1 Lakh = 0.1 Million INR
-    inLocalMillions = rawNum * 0.1;
-  } else if (u === 'k' || u === 'thousand' || u === 'thousands') {
-    inLocalMillions = rawNum / 1000;
-  } else if (Math.abs(rawNum) >= 100_000) {
-    inLocalMillions = rawNum / 1_000_000;
-  } else {
-    inLocalMillions = rawNum;
+  const usdConv = convertCurrencyWithPolicy(nativeAmount, 'USD', fxPolicy);
+  const inrConv = convertCurrencyWithPolicy(nativeAmount, 'INR', fxPolicy);
+
+  const usdMillions = usdConv.convertedMillions;
+  const inrCrores = inrConv.convertedCrores;
+
+  if (currency === 'INR') {
+    const val = nativeAmount.nativeCrores ?? r4(nativeAmount.baseAmount / 10_000_000);
+    return {
+      nativeAmount,
+      normalizedValue: val,
+      normalizedUnit: 'INR_CR',
+      usdMillions,
+      inrCrores: val,
+      fxStatus: usdConv.status === 'converted_with_explicit_fx' ? 'converted_with_explicit_fx' : 'same_currency',
+      unitLabel: unitRaw || 'Cr',
+    };
   }
 
-  const fxToUsd = currency === 'INR' ? 1 / fxInrPerUsd : (FX_TO_USD[currency] ?? 1);
-  const usdMillions = r4(inLocalMillions * fxToUsd);
-  const inrCrores = r4(
-    currency === 'INR' ? inLocalMillions / 10 : (usdMillions * fxInrPerUsd) / 10
-  );
+  if (currency === 'USD') {
+    const val = nativeAmount.nativeMillions;
+    return {
+      nativeAmount,
+      normalizedValue: val,
+      normalizedUnit: 'USD_M',
+      usdMillions: val,
+      inrCrores,
+      fxStatus: inrConv.status === 'converted_with_explicit_fx' ? 'converted_with_explicit_fx' : 'same_currency',
+      unitLabel: unitRaw || 'M',
+    };
+  }
 
   return {
+    nativeAmount,
+    normalizedValue: nativeAmount.nativeMillions,
+    normalizedUnit: 'NATIVE_M',
     usdMillions,
     inrCrores,
-    unitLabel: unitRaw || (currency === 'INR' ? 'INR' : 'USD'),
+    fxStatus: usdConv.status === 'converted_with_explicit_fx' ? 'converted_with_explicit_fx' : 'same_currency',
+    unitLabel: unitRaw || currency,
   };
 }
 
@@ -894,8 +967,25 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     }
   }
 
-  const sheetRev = new Map<string, { usdM: number; inrCr: number; cellRef: string; period: string; periodKind: PeriodKind }>();
-  const sheetCogs = new Map<string, { usdM: number; inrCr: number; cellRef: string }>();
+  const sheetRev = new Map<
+    string,
+    { baseAmount: number; currency: SupportedDocCurrency; formatted: string; cellRef: string; period: string; periodKind: PeriodKind }
+  >();
+  const sheetCogs = new Map<string, { baseAmount: number; currency: SupportedDocCurrency; cellRef: string }>();
+
+  const epistemicMeta = (confidencePct: number) => {
+    const cls = classifyExtractedDocumentEvidence({
+      documentOrigin: doc.documentOrigin,
+      extractionConfidence: confidencePct / 100,
+    });
+    return {
+      documentOrigin: doc.documentOrigin,
+      epistemicClass: cls.epistemicClass,
+      extractionAccuracy: cls.extractionAccuracy,
+      verificationStatus: cls.verificationStatus,
+      verificationExplanation: cls.explanation,
+    };
+  };
 
   for (const seg of doc.segments) {
     if (!seg.cells || seg.cells.length < 2) continue;
@@ -933,11 +1023,11 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     const periodMeta = detectPeriodInfo(`${colHeaderText} ${labelText} ${hdr.period || ''}`, doc.detectedPeriod);
 
     if (/\b(cogs|cost\s+of\s+goods|cost\s+of\s+revenue|direct\s+cost|inference\s+cogs|gpu\s+inference)\b/i.test(labelText) && !/margin|%/i.test(labelText)) {
-      const norm = normalizeMonetaryAmount(Math.abs(numVal), unitRaw, currency, doc.fxInrPerUsd);
+      const norm = normalizeMonetaryAmount(Math.abs(numVal), unitRaw, currency, doc.fxPolicyApplied);
       const prev = sheetCogs.get(sName);
       sheetCogs.set(sName, {
-        usdM: r4((prev?.usdM ?? 0) + norm.usdMillions),
-        inrCr: r4((prev?.inrCr ?? 0) + norm.inrCrores),
+        baseAmount: r4((prev?.baseAmount ?? 0) + norm.nativeAmount.baseAmount),
+        currency,
         cellRef: prev ? `${prev.cellRef}+${targetCell.cellRef}` : targetCell.cellRef,
       });
     }
@@ -980,15 +1070,18 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         rawValue: pctVal,
         rawUnit: '%',
         currency,
+        nativeAmount: null,
         normalizedValue: pctVal,
         normalizedUnit: 'PCT',
         usdMillions: null,
         inrCrores: null,
+        fxStatus: 'not_applicable',
         period: periodMeta.period,
         periodKind: periodMeta.periodKind,
         accountingBasis: spec.accountingBasis,
         formula: targetCell.formula,
         confidence: 95,
+        ...epistemicMeta(95),
         extractionMethod: `${doc.format}-cell-parser`,
         extractedAt: now,
       });
@@ -1007,15 +1100,18 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         rawValue: months,
         rawUnit: 'months',
         currency,
+        nativeAmount: null,
         normalizedValue: months,
         normalizedUnit: 'MONTHS',
         usdMillions: null,
         inrCrores: null,
+        fxStatus: 'not_applicable',
         period: periodMeta.period,
         periodKind: periodMeta.periodKind,
         accountingBasis: spec.accountingBasis,
         formula: targetCell.formula,
         confidence: 94,
+        ...epistemicMeta(94),
         extractionMethod: `${doc.format}-cell-parser`,
         extractedAt: now,
       });
@@ -1034,20 +1130,30 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         rawValue: cnt,
         rawUnit: 'customers',
         currency,
+        nativeAmount: null,
         normalizedValue: cnt,
         normalizedUnit: 'COUNT',
         usdMillions: null,
         inrCrores: null,
+        fxStatus: 'not_applicable',
         period: periodMeta.period,
         periodKind: periodMeta.periodKind,
         accountingBasis: spec.accountingBasis,
         formula: targetCell.formula,
         confidence: 94,
+        ...epistemicMeta(94),
         extractionMethod: `${doc.format}-cell-parser`,
         extractedAt: now,
       });
     } else if (spec.valueKind === 'money_unit') {
-      const valUsd = currency === 'INR' ? r2(numVal / doc.fxInrPerUsd) : r2(numVal * (FX_TO_USD[currency] ?? 1));
+      const nativeAmt = buildNativeMonetaryAmount({
+        rawValue: numVal,
+        unitRaw: 'raw',
+        currency,
+        defaultUnitWhenUnspecified: 'raw',
+      });
+      const usdConv = convertCurrencyWithPolicy(nativeAmt, 'USD', doc.fxPolicyApplied);
+      const isUsdOrConverted = usdConv.convertedBaseAmount !== null;
       facts.push({
         id: `fact_${crypto.randomBytes(4).toString('hex')}`,
         documentId: doc.id,
@@ -1061,15 +1167,18 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         rawValue: numVal,
         rawUnit: currency,
         currency,
-        normalizedValue: valUsd,
-        normalizedUnit: 'USD',
+        nativeAmount: nativeAmt,
+        normalizedValue: isUsdOrConverted ? r2(usdConv.convertedBaseAmount!) : r2(numVal),
+        normalizedUnit: isUsdOrConverted ? 'USD' : 'NATIVE_UNIT',
         usdMillions: null,
         inrCrores: null,
+        fxStatus: usdConv.status,
         period: periodMeta.period,
         periodKind: periodMeta.periodKind,
         accountingBasis: spec.accountingBasis,
         formula: targetCell.formula,
         confidence: 92,
+        ...epistemicMeta(92),
         extractionMethod: `${doc.format}-cell-parser`,
         extractedAt: now,
       });
@@ -1078,11 +1187,12 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         spec.metricCategory === 'cash_burn' && !unitRaw && Math.abs(numVal) < 5000 && currency === 'USD'
           ? 'k'
           : unitRaw;
-      const norm = normalizeMonetaryAmount(numVal, effectiveUnit, currency, doc.fxInrPerUsd);
+      const norm = normalizeMonetaryAmount(numVal, effectiveUnit, currency, doc.fxPolicyApplied);
       if (spec.metricCategory === 'revenue' || spec.metricCategory === 'arr') {
         sheetRev.set(sName, {
-          usdM: norm.usdMillions,
-          inrCr: norm.inrCrores,
+          baseAmount: norm.nativeAmount.baseAmount,
+          currency,
+          formatted: norm.nativeAmount.formattedNative,
           cellRef: targetCell.cellRef,
           period: periodMeta.period,
           periodKind: periodMeta.periodKind,
@@ -1101,15 +1211,18 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         rawValue: numVal,
         rawUnit: effectiveUnit || currency,
         currency,
-        normalizedValue: norm.usdMillions,
-        normalizedUnit: 'USD_M',
+        nativeAmount: norm.nativeAmount,
+        normalizedValue: norm.normalizedValue,
+        normalizedUnit: norm.normalizedUnit,
         usdMillions: norm.usdMillions,
         inrCrores: norm.inrCrores,
+        fxStatus: norm.fxStatus,
         period: periodMeta.period,
         periodKind: periodMeta.periodKind,
         accountingBasis: spec.accountingBasis,
         formula: targetCell.formula,
         confidence: 96,
+        ...epistemicMeta(96),
         extractionMethod: `${doc.format}-cell-parser`,
         extractedAt: now,
       });
@@ -1121,8 +1234,8 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     const hasExplicitGm = facts.some(
       (f) => f.metricCategory === 'gross_margin' && f.sourceLocation.includes(`${sName}!`)
     );
-    if (cogs && rev.usdM > 0 && !hasExplicitGm) {
-      const gmPct = r1(((rev.usdM - cogs.usdM) / rev.usdM) * 100);
+    if (cogs && rev.baseAmount > 0 && cogs.currency === rev.currency && !hasExplicitGm) {
+      const gmPct = r1(((rev.baseAmount - cogs.baseAmount) / rev.baseAmount) * 100);
       facts.push({
         id: `fact_${crypto.randomBytes(4).toString('hex')}`,
         documentId: doc.id,
@@ -1132,19 +1245,22 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         metricCategory: 'gross_margin',
         metricLabel: 'Gross Margin % (Calculated from P&L COGS)',
         sourceLocation: `${doc.fileName} · ${rev.cellRef} & ${cogs.cellRef}`,
-        rawQuote: `Calculated GM = (${rev.usdM}M rev - ${cogs.usdM}M COGS) / ${rev.usdM}M = ${gmPct}%`,
+        rawQuote: `Calculated GM = (${rev.formatted} rev - COGS) / ${rev.formatted} = ${gmPct}%`,
         rawValue: gmPct,
         rawUnit: '%',
-        currency: doc.detectedCurrency,
+        currency: rev.currency,
+        nativeAmount: null,
         normalizedValue: gmPct,
         normalizedUnit: 'PCT',
         usdMillions: null,
         inrCrores: null,
+        fxStatus: 'not_applicable',
         period: rev.period,
         periodKind: rev.periodKind,
         accountingBasis: 'P&L Computed Gross Margin',
         formula: `=(${rev.cellRef}-${cogs.cellRef})/${rev.cellRef}`,
         confidence: 97,
+        ...epistemicMeta(97),
         extractionMethod: `${doc.format}-pnl-derived`,
         extractedAt: now,
       });
@@ -1157,6 +1273,20 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
 function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDocumentFact[] {
   const facts: ExtractedDocumentFact[] = [];
   const now = new Date().toISOString();
+
+  const epistemicMeta = (confidencePct: number) => {
+    const cls = classifyExtractedDocumentEvidence({
+      documentOrigin: doc.documentOrigin,
+      extractionConfidence: confidencePct / 100,
+    });
+    return {
+      documentOrigin: doc.documentOrigin,
+      epistemicClass: cls.epistemicClass,
+      extractionAccuracy: cls.extractionAccuracy,
+      verificationStatus: cls.verificationStatus,
+      verificationExplanation: cls.explanation,
+    };
+  };
 
   for (const seg of doc.segments) {
     if (seg.isUnreadableOrEmpty || !seg.text.trim()) continue;
@@ -1183,7 +1313,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         metricCategory === 'cash_burn' && !unitStr && rawNum < 5000 && localCur === 'USD'
           ? 'k'
           : unitStr || (localCur === 'INR' ? 'cr' : 'm');
-      const norm = normalizeMonetaryAmount(rawNum, effUnit, localCur, doc.fxInrPerUsd);
+      const norm = normalizeMonetaryAmount(rawNum, effUnit, localCur, doc.fxPolicyApplied);
+      const conf = doc.docCategory === 'pitch_deck' ? 80 : 86;
       facts.push({
         id: `fact_${crypto.randomBytes(4).toString('hex')}`,
         documentId: doc.id,
@@ -1197,14 +1328,17 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         rawValue: rawNum,
         rawUnit: effUnit,
         currency: localCur,
-        normalizedValue: norm.usdMillions,
-        normalizedUnit: 'USD_M',
+        nativeAmount: norm.nativeAmount,
+        normalizedValue: norm.normalizedValue,
+        normalizedUnit: norm.normalizedUnit,
         usdMillions: norm.usdMillions,
         inrCrores: norm.inrCrores,
+        fxStatus: norm.fxStatus,
         period: periodOverride?.period || segPeriod.period,
         periodKind: periodOverride?.periodKind || segPeriod.periodKind,
         accountingBasis,
-        confidence: doc.docCategory === 'pitch_deck' ? 80 : 86,
+        confidence: conf,
+        ...epistemicMeta(conf),
         extractionMethod: `${doc.format}-narrative-extractor`,
         extractedAt: now,
       });
@@ -1217,8 +1351,11 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       val: number,
       unit: string,
       normUnit: ExtractedDocumentFact['normalizedUnit'],
-      quote: string
+      quote: string,
+      nativeAmount: NativeMonetaryAmount | null = null,
+      fxStatus: ExtractedDocumentFact['fxStatus'] = 'not_applicable'
     ) => {
+      const conf = doc.docCategory === 'pitch_deck' ? 80 : 86;
       facts.push({
         id: `fact_${crypto.randomBytes(4).toString('hex')}`,
         documentId: doc.id,
@@ -1231,15 +1368,18 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         rawQuote: quote.trim().slice(0, 220),
         rawValue: val,
         rawUnit: unit,
-        currency: segCurrency,
+        currency: nativeAmount?.currency ?? segCurrency,
+        nativeAmount,
         normalizedValue: val,
         normalizedUnit: normUnit,
         usdMillions: null,
         inrCrores: null,
+        fxStatus,
         period: segPeriod.period,
         periodKind: segPeriod.periodKind,
         accountingBasis,
-        confidence: doc.docCategory === 'pitch_deck' ? 80 : 86,
+        confidence: conf,
+        ...epistemicMeta(conf),
         extractionMethod: `${doc.format}-narrative-extractor`,
         extractedAt: now,
       });
@@ -1421,9 +1561,26 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       const n = parseNumericToken(cacMatch[1]);
       if (n !== null && n > 0) {
         const mult = cacMatch[2]?.toLowerCase() === 'k' ? 1000 : 1;
-        const localCur = /₹|Rs|INR/i.test(cacMatch[0]) ? 'INR' : segCurrency;
-        const valUsd = localCur === 'INR' ? r2((n * mult) / doc.fxInrPerUsd) : r2(n * mult * (FX_TO_USD[localCur] ?? 1));
-        pushSimple('channel_economics', 'Customer Acquisition Cost (CAC)', 'Reported CAC', valUsd, 'USD', 'USD', cacMatch[0]);
+        const localCur: SupportedDocCurrency = /₹|Rs|INR/i.test(cacMatch[0]) ? 'INR' : segCurrency;
+        const nativeAmt = buildNativeMonetaryAmount({
+          rawValue: n * mult,
+          unitRaw: 'raw',
+          currency: localCur,
+          defaultUnitWhenUnspecified: 'raw',
+        });
+        const usdConv = convertCurrencyWithPolicy(nativeAmt, 'USD', doc.fxPolicyApplied);
+        const isUsdOrConverted = usdConv.convertedBaseAmount !== null;
+        pushSimple(
+          'channel_economics',
+          'Customer Acquisition Cost (CAC)',
+          'Reported CAC',
+          isUsdOrConverted ? r2(usdConv.convertedBaseAmount!) : r2(n * mult),
+          isUsdOrConverted ? 'USD' : localCur,
+          isUsdOrConverted ? 'USD' : 'NATIVE_UNIT',
+          cacMatch[0],
+          nativeAmt,
+          usdConv.status
+        );
       }
     }
   }
@@ -1438,18 +1595,22 @@ export async function ingestDocumentBuffer(params: {
   buffer: Buffer | Uint8Array;
   mimeType?: string;
   docCategory?: DealDocCategory;
+  documentOrigin?: DocumentOrigin;
   uploadedBy: string;
   existingVersion?: number;
   currencyHint?: SupportedDocCurrency;
   periodHint?: string;
-  fxInrPerUsd?: number;
+  fxPolicy?: FxPolicy | null;
 }): Promise<DocumentIngestionResult> {
   const buf = Buffer.isBuffer(params.buffer) ? params.buffer : Buffer.from(params.buffer);
   const format = detectFileFormat(params.fileName, params.mimeType);
   const docCategory = inferDocCategory(params.fileName, format, params.docCategory);
+  const documentOrigin = mapDocCategoryToOrigin(docCategory, params.documentOrigin);
   const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
   const now = new Date().toISOString();
-  const fxInrPerUsd = params.fxInrPerUsd && params.fxInrPerUsd > 0 ? params.fxInrPerUsd : DEFAULT_FX_INR_PER_USD;
+  const fxPolicyApplied = params.fxPolicy && params.fxPolicy.rates.length > 0 ? params.fxPolicy : null;
+  const resolvedUsdToInr = resolveExplicitFxMultiplier('USD', 'INR', fxPolicyApplied);
+  const fxInrPerUsd = resolvedUsdToInr ? r4(resolvedUsdToInr.multiplier) : null;
 
   let segments: ExtractedDocumentSegment[] = [];
   let warnings: string[] = [];
@@ -1512,6 +1673,7 @@ export async function ingestDocumentBuffer(params: {
     mimeType: params.mimeType || 'application/octet-stream',
     format,
     docCategory,
+    documentOrigin,
     version: (params.existingVersion ?? 0) + 1,
     sha256,
     byteSize: buf.length,
@@ -1528,6 +1690,7 @@ export async function ingestDocumentBuffer(params: {
     detectedCurrency,
     detectedPeriod: periodMeta.period,
     fxInrPerUsd,
+    fxPolicyApplied,
   };
 
   const facts =

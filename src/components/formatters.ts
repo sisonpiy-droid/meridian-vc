@@ -1,16 +1,23 @@
 import type { CurrencyCode, DealInput, FundStage, PortfolioCompany } from '@/lib/vc/types';
 
-// Conversion factor used only for INR display (1 USD $M ≈ ₹8.33 Cr; $1 ≈ ₹83.3)
-const USD_M_TO_INR_CR = 8.3333;
-const USD_TO_INR = 83.33;
+// Native currency display helpers — ZERO hardcoded default FX rates.
+// If explicitFxInrPerUsd is supplied, converts USD->INR explicitly; otherwise preserves native value directly.
 
-export function formatMoneyM(valM: number, currency: CurrencyCode = 'USD', decimals = 1): string {
+export function formatMoneyM(
+  valM: number,
+  currency: CurrencyCode = 'USD',
+  decimals = 1,
+  explicitFxInrPerUsd?: number
+): string {
   if (!Number.isFinite(valM)) return currency === 'INR' ? '₹0 Cr' : '$0M';
   const sign = valM < 0 ? '-' : '';
   const abs = Math.abs(valM);
 
   if (currency === 'INR') {
-    const cr = abs * USD_M_TO_INR_CR;
+    const cr =
+      typeof explicitFxInrPerUsd === 'number' && explicitFxInrPerUsd > 0
+        ? (abs * explicitFxInrPerUsd) / 10
+        : abs;
     if (cr >= 1000) {
       return `${sign}₹${cr.toLocaleString('en-IN', { maximumFractionDigits: 0 })} Cr`;
     }
@@ -26,13 +33,20 @@ export function formatMoneyM(valM: number, currency: CurrencyCode = 'USD', decim
   return `${sign}$${abs.toFixed(decimals)}M`;
 }
 
-export function formatMoneyK(valK: number, currency: CurrencyCode = 'USD'): string {
+export function formatMoneyK(
+  valK: number,
+  currency: CurrencyCode = 'USD',
+  explicitFxInrPerUsd?: number
+): string {
   if (!Number.isFinite(valK)) return currency === 'INR' ? '₹0L' : '$0K';
   const sign = valK < 0 ? '-' : '';
   const abs = Math.abs(valK);
 
   if (currency === 'INR') {
-    const lakhs = abs * 0.8333;
+    const lakhs =
+      typeof explicitFxInrPerUsd === 'number' && explicitFxInrPerUsd > 0
+        ? (abs * explicitFxInrPerUsd) / 100
+        : abs;
     if (lakhs >= 100) {
       return `${sign}₹${(lakhs / 100).toFixed(2)} Cr`;
     }
@@ -45,13 +59,20 @@ export function formatMoneyK(valK: number, currency: CurrencyCode = 'USD'): stri
   return `${sign}$${Math.round(abs)}K`;
 }
 
-export function formatMoneyUnit(valUsd: number, currency: CurrencyCode = 'USD'): string {
-  if (!Number.isFinite(valUsd)) return currency === 'INR' ? '₹0' : '$0';
-  const sign = valUsd < 0 ? '-' : '';
-  const abs = Math.abs(valUsd);
+export function formatMoneyUnit(
+  valUnit: number,
+  currency: CurrencyCode = 'USD',
+  explicitFxInrPerUsd?: number
+): string {
+  if (!Number.isFinite(valUnit)) return currency === 'INR' ? '₹0' : '$0';
+  const sign = valUnit < 0 ? '-' : '';
+  const abs = Math.abs(valUnit);
 
   if (currency === 'INR') {
-    const inr = abs * USD_TO_INR;
+    const inr =
+      typeof explicitFxInrPerUsd === 'number' && explicitFxInrPerUsd > 0
+        ? abs * explicitFxInrPerUsd
+        : abs;
     if (inr >= 10000000) return `${sign}₹${(inr / 10000000).toFixed(2)} Cr`;
     if (inr >= 100000) return `${sign}₹${(inr / 100000).toFixed(1)}L`;
     return `${sign}₹${Math.round(inr).toLocaleString('en-IN')}`;
@@ -60,10 +81,17 @@ export function formatMoneyUnit(valUsd: number, currency: CurrencyCode = 'USD'):
   return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
 }
 
-export function formatTamB(valB: number, currency: CurrencyCode = 'USD'): string {
+export function formatTamB(
+  valB: number,
+  currency: CurrencyCode = 'USD',
+  explicitFxInrPerUsd?: number
+): string {
   if (!Number.isFinite(valB)) return currency === 'INR' ? '₹0 Cr' : '$0B';
   if (currency === 'INR') {
-    const cr = valB * 1000 * USD_M_TO_INR_CR;
+    const cr =
+      typeof explicitFxInrPerUsd === 'number' && explicitFxInrPerUsd > 0
+        ? (valB * 1000 * explicitFxInrPerUsd) / 10
+        : valB * 100;
     if (cr >= 100000) return `₹${(cr / 100000).toFixed(1)}L Cr`;
     return `₹${Math.round(cr).toLocaleString('en-IN')} Cr`;
   }

@@ -4,8 +4,25 @@
 // normalizes currency & period, and flags missing disclosures as 'unknown'.
 
 import crypto from 'node:crypto';
+import {
+  classifyExtractedDocumentEvidence,
+  type EpistemicClassV4,
+  type ExtractionAccuracy,
+  type VerificationStatus,
+} from '@/lib/platform/evidenceGraph';
 import type { EvidenceClassification, EvidenceRecord } from '@/lib/platform/types';
+import {
+  buildNativeMonetaryAmount,
+  convertCurrencyWithPolicy,
+  detectCurrencyFromText,
+  type FxPolicy,
+  type NativeMonetaryAmount,
+  type SupportedCurrency,
+} from './currencyPolicy';
+import type { DocumentOrigin } from './documentIngestor';
 import type { MetricProvenance } from './financials';
+
+export type { SupportedCurrency };
 
 export type IntakeDocType =
   | 'pitch_deck'
@@ -14,12 +31,11 @@ export type IntakeDocType =
   | 'meeting_transcript'
   | 'reference_note';
 
-export type SupportedCurrency = 'USD' | 'INR' | 'EUR' | 'GBP';
-
 export interface IntakeDocument {
   id?: string;
   title: string;
   docType: IntakeDocType;
+  documentOrigin?: DocumentOrigin;
   content: string;
   currency?: SupportedCurrency;
   period?: string;
@@ -35,8 +51,13 @@ export interface ExtractedDocMetric {
   value: number;
   formatted: string;
   unit: string;
+  currency?: SupportedCurrency;
+  nativeAmount?: NativeMonetaryAmount | null;
   provenance: MetricProvenance;
   classification: EvidenceClassification;
+  epistemicClass: EpistemicClassV4;
+  extractionAccuracy: ExtractionAccuracy;
+  verificationStatus: VerificationStatus;
   sourceType: EvidenceRecord['sourceType'];
   sourceReliability: number;
   excerpt: string;
@@ -102,6 +123,9 @@ export interface IntakeEvidenceDraft {
   draftId: string;
   claim: string;
   classification: EvidenceClassification;
+  epistemicClass: EpistemicClassV4;
+  extractionAccuracy: ExtractionAccuracy;
+  verificationStatus: VerificationStatus;
   documentRef: string;
   excerpt: string;
   sourceType: EvidenceRecord['sourceType'];
@@ -112,13 +136,25 @@ export interface IntakeEvidenceDraft {
   metricKey?: ReconciledMetricKey;
 }
 
+export interface IntakeFxReconciliationItem {
+  docId: string;
+  docTitle: string;
+  metricKey: ReconciledMetricKey;
+  status: 'fx_reconciliation_required';
+  originalAmount: NativeMonetaryAmount;
+  targetCurrency: SupportedCurrency;
+  missingPair: string;
+  note: string;
+}
+
 export interface DealIntakeReconciliationResult {
   reconciliationId: string;
   reconciledAt: string;
   companyName: string;
   sector: string;
-  currencyNormalizedTo: 'USD';
-  fxRatesUsed: Record<SupportedCurrency, number>;
+  currencyNormalizedTo: SupportedCurrency;
+  fxPolicyApplied: FxPolicy | null;
+  fxReconciliationRequired: IntakeFxReconciliationItem[];
   documentsProcessed: Array<{
     docId: string;
     title: string;
@@ -141,17 +177,11 @@ export interface DealIntakeReconciliationResult {
     totalCoreMetrics: number;
     conflictCount: number;
     criticalConflictCount: number;
+    fxReconciliationRequiredCount: number;
     hasAuditedFinancialCsv: boolean;
-    auditReadiness: 'CONFLICT_BLOCKED' | 'DISCLOSURE_GAPS' | 'RECONCILED';
+    auditReadiness: 'CONFLICT_BLOCKED' | 'FX_RECONCILIATION_REQUIRED' | 'DISCLOSURE_GAPS' | 'RECONCILED';
   };
 }
-
-const FX_TO_USD: Record<SupportedCurrency, number> = {
-  USD: 1,
-  INR: 1 / 83.5, // 1 INR = $0.01198 USD; 1 INR Cr (10M INR) = $0.11976M USD
-  EUR: 1.08,
-  GBP: 1.27,
-};
 
 const METRIC_META: Record<
   ReconciledMetricKey,
@@ -238,11 +268,7 @@ function r2(n: number): number {
 }
 
 function detectCurrency(text: string, hint?: SupportedCurrency): SupportedCurrency {
-  if (hint) return hint;
-  if (/₹|\bINR\b|\bRs\.?\b|\bcrore\b|\bCr\b/i.test(text)) return 'INR';
-  if (/€|\bEUR\b/i.test(text)) return 'EUR';
-  if (/£|\bGBP\b/i.test(text)) return 'GBP';
-  return 'USD';
+  return detectCurrencyFromText(text, hint);
 }
 
 function parseNumericToken(raw: string): number | null {
@@ -253,42 +279,86 @@ function parseNumericToken(raw: string): number | null {
 }
 
 /**
- * Converts a monetary amount with optional unit suffix (k, m, b, cr, crore, lakh) and currency into USD Millions.
+ * Scales a monetary amount in its native currency and optionally converts to `targetCurrency`
+ * ONLY when same-currency OR when an explicit dated sourced FX rate / user-approved assumption
+ * exists in `fxPolicy`. NEVER silently divides by a hardcoded FX rate.
  */
-function normalizeMoneyToUsdM(
+function normalizeMoneyToTargetM(
   rawNum: number,
   unitRaw: string | undefined,
-  currency: SupportedCurrency
-): { usdM: number; note?: string } {
-  const u = (unitRaw || '').trim().toLowerCase();
-  let inCurrencyM: number;
-
-  if (u === 'b' || u === 'bn' || u === 'billion') {
-    inCurrencyM = rawNum * 1000;
-  } else if (u === 'm' || u === 'mn' || u === 'mm' || u === 'million') {
-    inCurrencyM = rawNum;
-  } else if (u === 'cr' || u === 'crore' || u === 'crores') {
-    // 1 Crore = 10 Million INR
-    inCurrencyM = rawNum * 10;
-  } else if (u === 'l' || u === 'lakh' || u === 'lakhs') {
-    // 1 Lakh = 0.1 Million INR
-    inCurrencyM = rawNum * 0.1;
-  } else if (u === 'k' || u === 'thousand') {
-    inCurrencyM = rawNum / 1000;
-  } else if (Math.abs(rawNum) >= 100_000) {
-    // Raw dollars/rupees e.g. 3400000 -> 3.4M
-    inCurrencyM = rawNum / 1_000_000;
-  } else {
-    inCurrencyM = rawNum;
+  currency: SupportedCurrency,
+  targetCurrency: SupportedCurrency,
+  fxPolicy?: FxPolicy | null
+): {
+  status: 'same_currency' | 'converted_with_explicit_fx' | 'fx_reconciliation_required';
+  targetM: number | null;
+  nativeAmount: NativeMonetaryAmount;
+  missingPair?: string;
+  note?: string;
+} {
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: rawNum,
+    unitRaw,
+    currency,
+    defaultUnitWhenUnspecified: currency === 'INR' ? 'crores' : Math.abs(rawNum) >= 100_000 ? 'raw' : 'millions',
+  });
+  const conv = convertCurrencyWithPolicy(nativeAmount, targetCurrency, fxPolicy);
+  if (conv.status === 'fx_reconciliation_required') {
+    return {
+      status: 'fx_reconciliation_required',
+      targetM: null,
+      nativeAmount,
+      missingPair: conv.missingPair,
+      note: conv.note,
+    };
   }
+  const targetVal =
+    targetCurrency === 'INR'
+      ? (conv.convertedCrores ?? 0)
+      : (conv.convertedMillions ?? 0);
+  return {
+    status: conv.status,
+    targetM: Math.round(targetVal * 10000) / 10000,
+    nativeAmount,
+    note: conv.status === 'converted_with_explicit_fx' ? conv.note : undefined,
+  };
+}
 
-  const fx = FX_TO_USD[currency] ?? 1;
-  const usdM = Math.round(inCurrencyM * fx * 10000) / 10000;
-  const note =
-    currency !== 'USD'
-      ? `Normalized from ${currency} (${rawNum}${unitRaw || ''}) to USD at FX ${currency === 'INR' ? '83.5 INR/USD' : `${fx} USD/${currency}`}.`
-      : undefined;
-  return { usdM, note };
+function normalizeMoneyToTargetUnit(
+  rawNum: number,
+  unitRaw: string | undefined,
+  currency: SupportedCurrency,
+  targetCurrency: SupportedCurrency,
+  fxPolicy?: FxPolicy | null
+): {
+  status: 'same_currency' | 'converted_with_explicit_fx' | 'fx_reconciliation_required';
+  targetUnit: number | null;
+  nativeAmount: NativeMonetaryAmount;
+  missingPair?: string;
+  note?: string;
+} {
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: rawNum,
+    unitRaw,
+    currency,
+    defaultUnitWhenUnspecified: 'raw',
+  });
+  const conv = convertCurrencyWithPolicy(nativeAmount, targetCurrency, fxPolicy);
+  if (conv.status === 'fx_reconciliation_required' || conv.convertedBaseAmount === null) {
+    return {
+      status: 'fx_reconciliation_required',
+      targetUnit: null,
+      nativeAmount,
+      missingPair: conv.missingPair,
+      note: conv.note,
+    };
+  }
+  return {
+    status: conv.status,
+    targetUnit: Math.round(conv.convertedBaseAmount),
+    nativeAmount,
+    note: conv.status === 'converted_with_explicit_fx' ? conv.note : undefined,
+  };
 }
 
 function splitDelimitedRow(line: string, delimiter: ',' | '\t'): string[] {
@@ -310,38 +380,89 @@ function splitDelimitedRow(line: string, delimiter: ',' | '\t'): string[] {
   return cells;
 }
 
-function docMetadata(docType: IntakeDocType): {
+function resolveIntakeOrigin(docType: IntakeDocType, explicitOrigin?: DocumentOrigin): DocumentOrigin {
+  if (explicitOrigin) return explicitOrigin;
+  switch (docType) {
+    case 'financial_csv':
+      return 'management_accounts_pnl';
+    case 'reference_note':
+      return 'third_party_customer_evidence';
+    case 'founder_update':
+    case 'meeting_transcript':
+      return 'founder_spreadsheet';
+    case 'pitch_deck':
+    default:
+      return 'pitch_deck';
+  }
+}
+
+function docMetadata(docType: IntakeDocType, explicitOrigin?: DocumentOrigin): {
   sourceType: EvidenceRecord['sourceType'];
   classification: EvidenceClassification;
+  epistemicClass: EpistemicClassV4;
+  extractionAccuracy: ExtractionAccuracy;
+  verificationStatus: VerificationStatus;
   reliability: number;
   provenance: MetricProvenance;
 } {
+  const origin = resolveIntakeOrigin(docType, explicitOrigin);
+  const confMap: Record<IntakeDocType, number> = {
+    financial_csv: 0.95,
+    reference_note: 0.85,
+    founder_update: 0.82,
+    meeting_transcript: 0.74,
+    pitch_deck: 0.72,
+  };
+  // Audit Finding #6: strictly separate extraction accuracy from independent verification!
+  const cls = classifyExtractedDocumentEvidence({
+    documentOrigin: origin,
+    extractionConfidence: confMap[docType],
+  });
+  const classification: EvidenceClassification =
+    cls.verificationStatus === 'independently_verified'
+      ? 'verified_fact'
+      : cls.epistemicClass === 'company_reported_information' || cls.epistemicClass === 'primary_source_statement'
+        ? 'reported_claim'
+        : 'founder_provided';
+
   switch (docType) {
     case 'financial_csv':
       return {
         sourceType: 'financial_model',
-        classification: 'verified_fact',
-        reliability: 95,
+        classification,
+        epistemicClass: cls.epistemicClass,
+        extractionAccuracy: cls.extractionAccuracy,
+        verificationStatus: cls.verificationStatus,
+        reliability: 92,
         provenance: 'independently_calculated',
       };
     case 'founder_update':
       return {
         sourceType: 'email_update',
-        classification: 'founder_provided',
+        classification,
+        epistemicClass: cls.epistemicClass,
+        extractionAccuracy: cls.extractionAccuracy,
+        verificationStatus: cls.verificationStatus,
         reliability: 82,
         provenance: 'company_reported',
       };
     case 'reference_note':
       return {
         sourceType: 'crm_record',
-        classification: 'reported_claim',
+        classification,
+        epistemicClass: cls.epistemicClass,
+        extractionAccuracy: cls.extractionAccuracy,
+        verificationStatus: cls.verificationStatus,
         reliability: 85,
         provenance: 'company_reported',
       };
     case 'meeting_transcript':
       return {
         sourceType: 'uploaded_document',
-        classification: 'reported_claim',
+        classification,
+        epistemicClass: cls.epistemicClass,
+        extractionAccuracy: cls.extractionAccuracy,
+        verificationStatus: cls.verificationStatus,
         reliability: 74,
         provenance: 'company_reported',
       };
@@ -349,32 +470,50 @@ function docMetadata(docType: IntakeDocType): {
     default:
       return {
         sourceType: 'uploaded_document',
-        classification: 'founder_provided',
+        classification,
+        epistemicClass: cls.epistemicClass,
+        extractionAccuracy: cls.extractionAccuracy,
+        verificationStatus: cls.verificationStatus,
         reliability: 65,
         provenance: 'company_reported',
       };
   }
 }
 
+function formatMetricForCurrency(key: ReconciledMetricKey, v: number, targetCurrency: SupportedCurrency): string {
+  if (key === 'grossMarginPct' || key === 'contributionMarginPct' || key === 'nrrPct' || key === 'grrPct') {
+    return `${r1(v)}%`;
+  }
+  if (targetCurrency === 'INR') {
+    if (key === 'arrM' || key === 'cashOnHandM') return `₹${r2(v)} Cr`;
+    if (key === 'monthlyBurnK') return `₹${r1(v)}L/mo`;
+    if (key === 'cacUsd' || key === 'ltvUsd') return `₹${Math.round(v).toLocaleString('en-IN')}`;
+    if (key === 'claimedTamB') return `₹${r2(v)} Cr`;
+  }
+  return METRIC_META[key].format(v);
+}
+
 function parseFinancialCsvDocument(
   docId: string,
   doc: IntakeDocument,
-  currency: SupportedCurrency
-): { observations: ExtractedDocMetric[]; notes: string[] } {
+  currency: SupportedCurrency,
+  targetCurrency: SupportedCurrency,
+  fxPolicy?: FxPolicy | null
+): { observations: ExtractedDocMetric[]; notes: string[]; fxRequired: IntakeFxReconciliationItem[] } {
   const observations: ExtractedDocMetric[] = [];
   const notes: string[] = [];
-  const meta = docMetadata('financial_csv');
+  const fxRequired: IntakeFxReconciliationItem[] = [];
+  const meta = docMetadata('financial_csv', doc.documentOrigin);
 
   const rawLines = doc.content
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  if (rawLines.length === 0) return { observations, notes };
+  if (rawLines.length === 0) return { observations, notes, fxRequired };
 
   const delimiter: ',' | '\t' = rawLines[0].includes('\t') ? '\t' : ',';
   const rows = rawLines.map((l) => splitDelimitedRow(l, delimiter));
 
-  // Detect unit scale from header row if present (e.g., "Amount ($K)" or "USD ($M)" or "INR Cr")
   const headerText = rows[0].join(' ').toLowerCase();
   const headerUnitHint = /\(\$k|in thousands|\bk\b/.test(headerText)
     ? 'k'
@@ -382,7 +521,9 @@ function parseFinancialCsvDocument(
       ? 'm'
       : /\bcr\b|crore/.test(headerText)
         ? 'cr'
-        : '';
+        : /\blakh|lakhs/.test(headerText)
+          ? 'lakh'
+          : '';
 
   let subscriptionArrM: number | null = null;
   let totalRevM: number | null = null;
@@ -395,15 +536,27 @@ function parseFinancialCsvDocument(
   let cashM: number | null = null;
   let nrrPct: number | null = null;
   let grrPct: number | null = null;
-  let cacUsd: number | null = null;
-  let ltvUsd: number | null = null;
+  let cacVal: number | null = null;
+  let ltvVal: number | null = null;
 
   const excerpts: Record<string, { text: string; rowNum: number }> = {};
+
+  const recordFxReq = (metricKey: ReconciledMetricKey, nativeAmount: NativeMonetaryAmount, missingPair?: string, note?: string) => {
+    fxRequired.push({
+      docId,
+      docTitle: doc.title,
+      metricKey,
+      status: 'fx_reconciliation_required',
+      originalAmount: nativeAmount,
+      targetCurrency,
+      missingPair: missingPair || `${nativeAmount.currency}/${targetCurrency}`,
+      note: note || `FX reconciliation required between ${nativeAmount.currency} and ${targetCurrency}.`,
+    });
+  };
 
   rows.forEach((cols, idx) => {
     if (cols.length < 2) return;
     const label = cols[0].toLowerCase().trim();
-    // Pick the last numeric column as latest period value
     let rawValStr = '';
     let parsedVal: number | null = null;
     for (let c = cols.length - 1; c >= 1; c--) {
@@ -426,31 +579,47 @@ function parseFinancialCsvDocument(
     const rawLineText = cols.join(' | ');
 
     if (/\b(subscription\s+arr|recurring\s+arr|recognized\s+arr|saas\s+arr|subscription\s+revenue)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      subscriptionArrM = norm.usdM;
-      excerpts.arr = { text: rawLineText, rowNum };
-      if (norm.note) notes.push(norm.note);
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit, currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('arrM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        subscriptionArrM = norm.targetM;
+        excerpts.arr = { text: rawLineText, rowNum };
+        if (norm.note) notes.push(norm.note);
+      }
     } else if (/\b(mrr|monthly\s+recurring\s+revenue)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit || (parsedVal > 1000 ? '' : 'k'), currency);
-      subscriptionArrM = r2(norm.usdM * 12);
-      excerpts.arr = { text: `${rawLineText} (annualized ×12)`, rowNum };
-      notes.push(`Annualized CSV MRR row to ARR ($${subscriptionArrM}M).`);
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit || (parsedVal > 1000 ? '' : 'k'), currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('arrM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        subscriptionArrM = r2(norm.targetM * 12);
+        excerpts.arr = { text: `${rawLineText} (annualized ×12)`, rowNum };
+        notes.push(`Annualized CSV MRR row to ARR (${formatMetricForCurrency('arrM', subscriptionArrM, targetCurrency)}).`);
+      }
     } else if (/\b(one[\s-]?time|implementation|onboarding\s+services|professional\s+services|non[\s-]?recurring)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      oneTimeServicesM = r2((oneTimeServicesM ?? 0) + norm.usdM);
-      notes.push(`Excluded $${norm.usdM}M non-recurring services (${cols[0]}) from recurring ARR.`);
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit, currency, targetCurrency, fxPolicy);
+      if (norm.targetM !== null) {
+        oneTimeServicesM = r2((oneTimeServicesM ?? 0) + norm.targetM);
+        notes.push(`Excluded ${norm.targetM} non-recurring services (${cols[0]}) from recurring ARR.`);
+      }
     } else if (/\b(total\s+revenue|annual\s+revenue|recognized\s+revenue|net\s+revenue|^arr$)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      totalRevM = norm.usdM;
-      if (!excerpts.arr) excerpts.arr = { text: rawLineText, rowNum };
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit, currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('arrM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        totalRevM = norm.targetM;
+        if (!excerpts.arr) excerpts.arr = { text: rawLineText, rowNum };
+      }
     } else if (/\b(cogs|cost\s+of\s+goods|cost\s+of\s+revenue|inference\s+cost|gpu\s+inference|hosting\s+cost|hitl\s+qa)\b/.test(label) && !/margin|%/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      totalCogsM = Math.round((totalCogsM + Math.abs(norm.usdM)) * 10000) / 10000;
-      hasCogsRow = true;
-      excerpts.cogs = {
-        text: excerpts.cogs ? `${excerpts.cogs.text}; ${rawLineText}` : rawLineText,
-        rowNum,
-      };
+      const norm = normalizeMoneyToTargetM(Math.abs(parsedVal), cellUnit, currency, targetCurrency, fxPolicy);
+      if (norm.targetM !== null) {
+        totalCogsM = Math.round((totalCogsM + Math.abs(norm.targetM)) * 10000) / 10000;
+        hasCogsRow = true;
+        excerpts.cogs = {
+          text: excerpts.cogs ? `${excerpts.cogs.text}; ${rawLineText}` : rawLineText,
+          rowNum,
+        };
+      }
     } else if (/\b(gross\s+margin|gm\s*%)\b/.test(label)) {
       explicitGmPct = r1(parsedVal);
       excerpts.gm = { text: rawLineText, rowNum };
@@ -458,13 +627,21 @@ function parseFinancialCsvDocument(
       explicitCmPct = r1(parsedVal);
       excerpts.cm = { text: rawLineText, rowNum };
     } else if (/\b(monthly\s+burn|net\s+burn|monthly\s+net\s+burn|cash\s+burn)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit || (parsedVal < 2000 ? 'k' : ''), currency);
-      monthlyBurnK = r1(norm.usdM * 1000);
-      excerpts.burn = { text: rawLineText, rowNum };
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit || (parsedVal < 2000 ? 'k' : ''), currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('monthlyBurnK', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        monthlyBurnK = targetCurrency === 'INR' ? r1(norm.targetM * 100) : r1(norm.targetM * 1000);
+        excerpts.burn = { text: rawLineText, rowNum };
+      }
     } else if (/\b(cash\s+on\s+hand|cash\s+balance|ending\s+cash|unrestricted\s+cash)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      cashM = norm.usdM;
-      excerpts.cash = { text: rawLineText, rowNum };
+      const norm = normalizeMoneyToTargetM(parsedVal, cellUnit, currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('cashOnHandM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        cashM = norm.targetM;
+        excerpts.cash = { text: rawLineText, rowNum };
+      }
     } else if (/\b(nrr|net\s+revenue\s+retention|net\s+dollar\s+retention)\b/.test(label)) {
       nrrPct = r1(parsedVal);
       excerpts.nrr = { text: rawLineText, rowNum };
@@ -472,24 +649,24 @@ function parseFinancialCsvDocument(
       grrPct = r1(parsedVal);
       excerpts.grr = { text: rawLineText, rowNum };
     } else if (/\b(cac|customer\s+acquisition\s+cost)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      // If value was small raw USD like 8500 (not millions), preserve raw USD
-      cacUsd =
-        !cellUnit && parsedVal < 100_000
-          ? Math.round(parsedVal * (FX_TO_USD[currency] ?? 1))
-          : Math.round(norm.usdM * 1_000_000);
-      excerpts.cac = { text: rawLineText, rowNum };
+      const norm = normalizeMoneyToTargetUnit(parsedVal, cellUnit || 'raw', currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('cacUsd', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetUnit !== null) {
+        cacVal = norm.targetUnit;
+        excerpts.cac = { text: rawLineText, rowNum };
+      }
     } else if (/\b(ltv|lifetime\s+value)\b/.test(label)) {
-      const norm = normalizeMoneyToUsdM(parsedVal, cellUnit, currency);
-      ltvUsd =
-        !cellUnit && parsedVal < 1_000_000
-          ? Math.round(parsedVal * (FX_TO_USD[currency] ?? 1))
-          : Math.round(norm.usdM * 1_000_000);
-      excerpts.ltv = { text: rawLineText, rowNum };
+      const norm = normalizeMoneyToTargetUnit(parsedVal, cellUnit || 'raw', currency, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('ltvUsd', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetUnit !== null) {
+        ltvVal = norm.targetUnit;
+        excerpts.ltv = { text: rawLineText, rowNum };
+      }
     }
   });
 
-  // Determine reconciled recurring ARR from CSV
   let resolvedArrM: number | null = subscriptionArrM;
   if (resolvedArrM === null && totalRevM !== null) {
     resolvedArrM = oneTimeServicesM !== null ? r2(Math.max(0, totalRevM - oneTimeServicesM)) : totalRevM;
@@ -503,22 +680,26 @@ function parseFinancialCsvDocument(
       metricKey: 'arrM',
       metricLabel: METRIC_META.arrM.label,
       value: resolvedArrM,
-      formatted: METRIC_META.arrM.format(resolvedArrM),
-      unit: '$M',
+      formatted: formatMetricForCurrency('arrM', resolvedArrM, targetCurrency),
+      unit: targetCurrency === 'INR' ? '₹ Cr' : '$M',
+      currency: targetCurrency,
       provenance: 'independently_calculated',
       classification: meta.classification,
+      epistemicClass: meta.epistemicClass,
+      extractionAccuracy: meta.extractionAccuracy,
+      verificationStatus: meta.verificationStatus,
       sourceType: meta.sourceType,
       sourceReliability: meta.reliability,
       excerpt:
         oneTimeServicesM !== null
-          ? `${excerpts.arr?.text || ''} (Excluded $${oneTimeServicesM}M non-recurring services)`
-          : excerpts.arr?.text || `Recurring ARR: $${resolvedArrM}M`,
+          ? `${excerpts.arr?.text || ''} (Excluded ${oneTimeServicesM} non-recurring services)`
+          : excerpts.arr?.text || `Recurring ARR: ${formatMetricForCurrency('arrM', resolvedArrM, targetCurrency)}`,
       sectionRef: `CSV Row ${excerpts.arr?.rowNum ?? 1}`,
-      normalizationNote: oneTimeServicesM !== null ? `Excluded $${oneTimeServicesM}M one-time services.` : undefined,
+      normalizationNote: oneTimeServicesM !== null ? `Excluded ${oneTimeServicesM} one-time services.` : undefined,
     });
   }
 
-  // Independently calculate Gross Margin from Revenue and COGS if available!
+  // Independently calculate Gross Margin from Revenue and COGS — strictly preserves extraction vs independent verification!
   const revForGm = subscriptionArrM ?? totalRevM;
   if (revForGm !== null && revForGm > 0 && hasCogsRow) {
     const calcGm = r1(((revForGm - totalCogsM) / revForGm) * 100);
@@ -531,13 +712,17 @@ function parseFinancialCsvDocument(
       value: calcGm,
       formatted: `${calcGm}%`,
       unit: '%',
+      currency: targetCurrency,
       provenance: 'independently_calculated',
-      classification: 'verified_fact',
+      classification: meta.classification,
+      epistemicClass: meta.epistemicClass,
+      extractionAccuracy: meta.extractionAccuracy,
+      verificationStatus: meta.verificationStatus,
       sourceType: 'financial_model',
-      sourceReliability: 96,
-      excerpt: `Calculated GM = ($${revForGm}M rev - $${totalCogsM}M COGS) / $${revForGm}M = ${calcGm}% [${excerpts.cogs?.text || ''}]`,
+      sourceReliability: meta.reliability,
+      excerpt: `Calculated GM = (${revForGm} rev - ${totalCogsM} COGS) / ${revForGm} = ${calcGm}% [${excerpts.cogs?.text || ''}]`,
       sectionRef: `CSV Row ${excerpts.cogs?.rowNum ?? 1} (Independent P&L Math)`,
-      normalizationNote: 'Independently computed from recognized revenue and itemized COGS.',
+      normalizationNote: `Calculated deterministically from ${meta.epistemicClass}; verification status: ${meta.verificationStatus}.`,
     });
   } else if (explicitGmPct !== null) {
     observations.push({
@@ -549,8 +734,12 @@ function parseFinancialCsvDocument(
       value: explicitGmPct,
       formatted: `${explicitGmPct}%`,
       unit: '%',
+      currency: targetCurrency,
       provenance: 'company_reported',
-      classification: 'founder_provided',
+      classification: meta.classification,
+      epistemicClass: meta.epistemicClass,
+      extractionAccuracy: meta.extractionAccuracy,
+      verificationStatus: meta.verificationStatus,
       sourceType: 'financial_model',
       sourceReliability: 85,
       excerpt: excerpts.gm?.text || `Gross Margin: ${explicitGmPct}%`,
@@ -571,13 +760,17 @@ function parseFinancialCsvDocument(
       metricKey: key,
       metricLabel: METRIC_META[key].label,
       value: val,
-      formatted: METRIC_META[key].format(val),
+      formatted: formatMetricForCurrency(key, val, targetCurrency),
       unit: METRIC_META[key].unit,
+      currency: targetCurrency,
       provenance: 'independently_calculated',
-      classification: 'verified_fact',
+      classification: meta.classification,
+      epistemicClass: meta.epistemicClass,
+      extractionAccuracy: meta.extractionAccuracy,
+      verificationStatus: meta.verificationStatus,
       sourceType: 'financial_model',
-      sourceReliability: 93,
-      excerpt: excerptInfo?.text || `${METRIC_META[key].label}: ${METRIC_META[key].format(val)}`,
+      sourceReliability: meta.reliability,
+      excerpt: excerptInfo?.text || `${METRIC_META[key].label}: ${formatMetricForCurrency(key, val, targetCurrency)}`,
       sectionRef: `CSV Row ${excerptInfo?.rowNum ?? 1}`,
     });
   };
@@ -587,10 +780,10 @@ function parseFinancialCsvDocument(
   pushSimple('cashOnHandM', cashM, excerpts.cash);
   pushSimple('nrrPct', nrrPct, excerpts.nrr);
   pushSimple('grrPct', grrPct, excerpts.grr);
-  pushSimple('cacUsd', cacUsd, excerpts.cac);
-  pushSimple('ltvUsd', ltvUsd, excerpts.ltv);
+  pushSimple('cacUsd', cacVal, excerpts.cac);
+  pushSimple('ltvUsd', ltvVal, excerpts.ltv);
 
-  return { observations, notes };
+  return { observations, notes, fxRequired };
 }
 
 function extractLineSnippet(text: string, matchIndex: number): string {
@@ -603,19 +796,36 @@ function extractLineSnippet(text: string, matchIndex: number): string {
 function parseUnstructuredDocument(
   docId: string,
   doc: IntakeDocument,
-  currency: SupportedCurrency
-): { observations: ExtractedDocMetric[]; notes: string[] } {
+  currency: SupportedCurrency,
+  targetCurrency: SupportedCurrency,
+  fxPolicy?: FxPolicy | null
+): { observations: ExtractedDocMetric[]; notes: string[]; fxRequired: IntakeFxReconciliationItem[] } {
   const observations: ExtractedDocMetric[] = [];
   const notes: string[] = [];
-  const meta = docMetadata(doc.docType);
+  const fxRequired: IntakeFxReconciliationItem[] = [];
+  const meta = docMetadata(doc.docType, doc.documentOrigin);
   const text = doc.content;
+
+  const recordFxReq = (metricKey: ReconciledMetricKey, nativeAmount: NativeMonetaryAmount, missingPair?: string, note?: string) => {
+    fxRequired.push({
+      docId,
+      docTitle: doc.title,
+      metricKey,
+      status: 'fx_reconciliation_required',
+      originalAmount: nativeAmount,
+      targetCurrency,
+      missingPair: missingPair || `${nativeAmount.currency}/${targetCurrency}`,
+      note: note || `FX reconciliation required between ${nativeAmount.currency} and ${targetCurrency}.`,
+    });
+  };
 
   const addObs = (
     metricKey: ReconciledMetricKey,
     value: number,
     excerpt: string,
     sectionRef: string,
-    normalizationNote?: string
+    normalizationNote?: string,
+    nativeAmount?: NativeMonetaryAmount | null
   ) => {
     observations.push({
       docId,
@@ -624,10 +834,15 @@ function parseUnstructuredDocument(
       metricKey,
       metricLabel: METRIC_META[metricKey].label,
       value,
-      formatted: METRIC_META[metricKey].format(value),
+      formatted: formatMetricForCurrency(metricKey, value, targetCurrency),
       unit: METRIC_META[metricKey].unit,
+      currency: targetCurrency,
+      nativeAmount: nativeAmount ?? null,
       provenance: meta.provenance,
       classification: meta.classification,
+      epistemicClass: meta.epistemicClass,
+      extractionAccuracy: meta.extractionAccuracy,
+      verificationStatus: meta.verificationStatus,
       sourceType: meta.sourceType,
       sourceReliability: meta.reliability,
       excerpt,
@@ -636,7 +851,7 @@ function parseUnstructuredDocument(
     });
   };
 
-  // ARR patterns: "$3.6M ARR", "ARR of $3.6M", "ARR: ₹30 Cr", "3.6M ARR"
+  // ARR patterns
   const arrMatch =
     text.match(/(?:[$€£₹]\s*|INR\s+|USD\s+)?([\d,.]+)\s*(M|Mn|MM|K|Cr|Crore|B)\s*(?:recognized\s+|recurring\s+|annualized\s+)?ARR\b/i) ||
     text.match(/\bARR\s*(?:of|is|:|at|reached|hit)?\s*(?:[$€£₹]\s*|INR\s+|USD\s+)?([\d,.]+)\s*(M|Mn|MM|K|Cr|Crore|B)?\b/i);
@@ -644,13 +859,16 @@ function parseUnstructuredDocument(
     const raw = parseNumericToken(arrMatch[1]);
     if (raw !== null && raw > 0) {
       const unitStr = arrMatch[2] || (raw >= 100_000 ? '' : 'M');
-      const localCur = /₹|INR|Cr|Crore/i.test(arrMatch[0]) ? 'INR' : currency;
-      const norm = normalizeMoneyToUsdM(raw, unitStr, localCur);
-      if (norm.note) notes.push(norm.note);
-      addObs('arrM', norm.usdM, extractLineSnippet(text, arrMatch.index ?? 0), doc.period || 'Text Extract', norm.note);
+      const localCur: SupportedCurrency = /₹|INR|Cr|Crore/i.test(arrMatch[0]) ? 'INR' : /\$|USD/i.test(arrMatch[0]) ? 'USD' : currency;
+      const norm = normalizeMoneyToTargetM(raw, unitStr, localCur, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('arrM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        if (norm.note) notes.push(norm.note);
+        addObs('arrM', norm.targetM, extractLineSnippet(text, arrMatch.index ?? 0), doc.period || 'Text Extract', norm.note, norm.nativeAmount);
+      }
     }
   } else {
-    // Fallback to MRR -> annualized ARR
     const mrrMatch =
       text.match(/(?:[$€£₹]\s*|INR\s+)?([\d,.]+)\s*(K|M|Cr|Lakh)?\s*MRR\b/i) ||
       text.match(/\bMRR\s*(?:of|is|:|at|hit|reached)?\s*(?:[$€£₹]\s*|INR\s+)?([\d,.]+)\s*(K|M|Cr|Lakh)?\b/i);
@@ -658,12 +876,16 @@ function parseUnstructuredDocument(
       const raw = parseNumericToken(mrrMatch[1]);
       if (raw !== null && raw > 0) {
         const unitStr = mrrMatch[2] || (raw < 5000 ? 'k' : '');
-        const localCur = /₹|INR|Cr|Lakh/i.test(mrrMatch[0]) ? 'INR' : currency;
-        const norm = normalizeMoneyToUsdM(raw, unitStr, localCur);
-        const annualized = r2(norm.usdM * 12);
-        const pNote = `Normalized monthly MRR (${mrrMatch[0].trim()}) × 12 -> $${annualized}M ARR.${norm.note ? ` ${norm.note}` : ''}`;
-        notes.push(pNote);
-        addObs('arrM', annualized, extractLineSnippet(text, mrrMatch.index ?? 0), doc.period || 'MRR Annualized', pNote);
+        const localCur: SupportedCurrency = /₹|INR|Cr|Lakh/i.test(mrrMatch[0]) ? 'INR' : /\$|USD/i.test(mrrMatch[0]) ? 'USD' : currency;
+        const norm = normalizeMoneyToTargetM(raw, unitStr, localCur, targetCurrency, fxPolicy);
+        if (norm.status === 'fx_reconciliation_required') {
+          recordFxReq('arrM', norm.nativeAmount, norm.missingPair, norm.note);
+        } else if (norm.targetM !== null) {
+          const annualized = r2(norm.targetM * 12);
+          const pNote = `Normalized monthly MRR (${mrrMatch[0].trim()}) × 12 -> ${formatMetricForCurrency('arrM', annualized, targetCurrency)}.${norm.note ? ` ${norm.note}` : ''}`;
+          notes.push(pNote);
+          addObs('arrM', annualized, extractLineSnippet(text, mrrMatch.index ?? 0), doc.period || 'MRR Annualized', pNote, norm.nativeAmount);
+        }
       }
     }
   }
@@ -690,7 +912,7 @@ function parseUnstructuredDocument(
     }
   }
 
-  // Monthly Burn ($K)
+  // Monthly Burn
   const burnMatch =
     text.match(/\b(?:monthly\s+)?(?:net\s+)?burn\s*(?:rate)?\s*(?:of|is|:|at|~)?\s*(?:[$€£₹]\s*|INR\s+)?(\d[\d,.]*)\s*(K|M|Cr|Lakh)?(?:\/mo|\/month|\s*per\s+month)?/i) ||
     text.match(/(?:[$€£₹]\s*)(\d[\d,.]*)\s*(K|M)\s*(?:monthly\s+)?(?:net\s+)?burn\b/i);
@@ -698,14 +920,18 @@ function parseUnstructuredDocument(
     const raw = parseNumericToken(burnMatch[1]);
     if (raw !== null && raw >= 0) {
       const unitStr = burnMatch[2] || (raw < 2000 ? 'k' : '');
-      const localCur = /₹|INR|Cr|Lakh/i.test(burnMatch[0]) ? 'INR' : currency;
-      const norm = normalizeMoneyToUsdM(raw, unitStr, localCur);
-      const burnK = r1(norm.usdM * 1000);
-      addObs('monthlyBurnK', burnK, extractLineSnippet(text, burnMatch.index ?? 0), 'Cash & Burn', norm.note);
+      const localCur: SupportedCurrency = /₹|INR|Cr|Lakh/i.test(burnMatch[0]) ? 'INR' : /\$|USD/i.test(burnMatch[0]) ? 'USD' : currency;
+      const norm = normalizeMoneyToTargetM(raw, unitStr, localCur, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('monthlyBurnK', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        const burnScaled = targetCurrency === 'INR' ? r1(norm.targetM * 100) : r1(norm.targetM * 1000);
+        addObs('monthlyBurnK', burnScaled, extractLineSnippet(text, burnMatch.index ?? 0), 'Cash & Burn', norm.note, norm.nativeAmount);
+      }
     }
   }
 
-  // Cash on Hand ($M)
+  // Cash on Hand
   const cashMatch =
     text.match(/\b(?:cash\s+(?:on\s+hand|balance|in\s+bank|reserves)|ending\s+cash)\s*(?:of|is|:|at)?\s*(?:[$€£₹]\s*|INR\s+)?([\d,.]+)\s*(M|Mn|K|Cr|Crore)?\b/i) ||
     text.match(/(?:[$€£₹]\s*)([\d,.]+)\s*(M|Mn|Cr)\s*(?:in\s+)?cash(?:\s+on\s+hand|\s+in\s+the\s+bank)?\b/i);
@@ -713,9 +939,13 @@ function parseUnstructuredDocument(
     const raw = parseNumericToken(cashMatch[1]);
     if (raw !== null && raw >= 0) {
       const unitStr = cashMatch[2] || 'M';
-      const localCur = /₹|INR|Cr|Crore/i.test(cashMatch[0]) ? 'INR' : currency;
-      const norm = normalizeMoneyToUsdM(raw, unitStr, localCur);
-      addObs('cashOnHandM', norm.usdM, extractLineSnippet(text, cashMatch.index ?? 0), 'Liquidity', norm.note);
+      const localCur: SupportedCurrency = /₹|INR|Cr|Crore/i.test(cashMatch[0]) ? 'INR' : /\$|USD/i.test(cashMatch[0]) ? 'USD' : currency;
+      const norm = normalizeMoneyToTargetM(raw, unitStr, localCur, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('cashOnHandM', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetM !== null) {
+        addObs('cashOnHandM', norm.targetM, extractLineSnippet(text, cashMatch.index ?? 0), 'Liquidity', norm.note, norm.nativeAmount);
+      }
     }
   }
 
@@ -741,25 +971,33 @@ function parseUnstructuredDocument(
     }
   }
 
-  // CAC (USD)
-  const cacMatch = text.match(/\bCAC\s*(?:of|is|:|at|~)?\s*[$€£₹]?\s*([\d,.]+)\s*(K)?\b/i);
+  // CAC
+  const cacMatch = text.match(/\bCAC\s*(?:of|is|:|at|~)?\s*([$€£₹])?\s*([\d,.]+)\s*(K)?\b/i);
   if (cacMatch) {
-    const raw = parseNumericToken(cacMatch[1]);
+    const raw = parseNumericToken(cacMatch[2]);
     if (raw !== null && raw > 0) {
-      const mult = cacMatch[2]?.toLowerCase() === 'k' ? 1000 : 1;
-      const valUsd = Math.round(raw * mult * (FX_TO_USD[currency] ?? 1));
-      addObs('cacUsd', valUsd, extractLineSnippet(text, cacMatch.index ?? 0), 'Unit Economics');
+      const localCur: SupportedCurrency = cacMatch[1] === '₹' ? 'INR' : cacMatch[1] === '$' ? 'USD' : currency;
+      const norm = normalizeMoneyToTargetUnit(raw, cacMatch[3] || 'raw', localCur, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('cacUsd', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetUnit !== null) {
+        addObs('cacUsd', norm.targetUnit, extractLineSnippet(text, cacMatch.index ?? 0), 'Unit Economics', norm.note, norm.nativeAmount);
+      }
     }
   }
 
-  // LTV (USD)
-  const ltvMatch = text.match(/\bLTV\s*(?:of|is|:|at|~)?\s*[$€£₹]?\s*([\d,.]+)\s*(K)?\b/i);
+  // LTV
+  const ltvMatch = text.match(/\bLTV\s*(?:of|is|:|at|~)?\s*([$€£₹])?\s*([\d,.]+)\s*(K)?\b/i);
   if (ltvMatch) {
-    const raw = parseNumericToken(ltvMatch[1]);
+    const raw = parseNumericToken(ltvMatch[2]);
     if (raw !== null && raw > 0) {
-      const mult = ltvMatch[2]?.toLowerCase() === 'k' ? 1000 : 1;
-      const valUsd = Math.round(raw * mult * (FX_TO_USD[currency] ?? 1));
-      addObs('ltvUsd', valUsd, extractLineSnippet(text, ltvMatch.index ?? 0), 'Unit Economics');
+      const localCur: SupportedCurrency = ltvMatch[1] === '₹' ? 'INR' : ltvMatch[1] === '$' ? 'USD' : currency;
+      const norm = normalizeMoneyToTargetUnit(raw, ltvMatch[3] || 'raw', localCur, targetCurrency, fxPolicy);
+      if (norm.status === 'fx_reconciliation_required') {
+        recordFxReq('ltvUsd', norm.nativeAmount, norm.missingPair, norm.note);
+      } else if (norm.targetUnit !== null) {
+        addObs('ltvUsd', norm.targetUnit, extractLineSnippet(text, ltvMatch.index ?? 0), 'Unit Economics', norm.note, norm.nativeAmount);
+      }
     }
   }
 
@@ -775,7 +1013,7 @@ function parseUnstructuredDocument(
     }
   }
 
-  return { observations, notes };
+  return { observations, notes, fxRequired };
 }
 
 function isDiscrepancySignificant(key: ReconciledMetricKey, a: number, b: number): {
@@ -846,21 +1084,32 @@ export function reconcileDealDocuments(input: {
   companyName: string;
   sector: string;
   documents: IntakeDocument[];
+  targetCurrency?: SupportedCurrency;
+  fxPolicy?: FxPolicy | null;
 }): DealIntakeReconciliationResult {
   const reconciliationId = `rec_${crypto.randomBytes(4).toString('hex')}`;
   const reconciledAt = new Date().toISOString();
+  const fxPolicy = input.fxPolicy && input.fxPolicy.rates.length > 0 ? input.fxPolicy : null;
+
+  const detectedCurrencies = input.documents.map((doc) => detectCurrency(doc.content, doc.currency));
+  const uniqueCurrencies = Array.from(new Set(detectedCurrencies));
+  const targetCurrency: SupportedCurrency =
+    input.targetCurrency ?? (uniqueCurrencies.length === 1 ? uniqueCurrencies[0] : 'USD');
+
   const allObservations: ExtractedDocMetric[] = [];
+  const allFxRequired: IntakeFxReconciliationItem[] = [];
   const documentsProcessed: DealIntakeReconciliationResult['documentsProcessed'] = [];
 
   input.documents.forEach((doc, idx) => {
     const docId = doc.id || `doc_${idx + 1}_${crypto.randomBytes(3).toString('hex')}`;
-    const detectedCurrency = detectCurrency(doc.content, doc.currency);
+    const detectedCurrency = detectedCurrencies[idx];
     const parsed =
       doc.docType === 'financial_csv'
-        ? parseFinancialCsvDocument(docId, doc, detectedCurrency)
-        : parseUnstructuredDocument(docId, doc, detectedCurrency);
+        ? parseFinancialCsvDocument(docId, doc, detectedCurrency, targetCurrency, fxPolicy)
+        : parseUnstructuredDocument(docId, doc, detectedCurrency, targetCurrency, fxPolicy);
 
     allObservations.push(...parsed.observations);
+    allFxRequired.push(...parsed.fxRequired);
     documentsProcessed.push({
       docId,
       title: doc.title,
@@ -880,6 +1129,9 @@ export function reconcileDealDocuments(input: {
       draftId,
       claim: `${input.companyName} ${obs.metricLabel}: ${obs.formatted} (${obs.provenance.replace(/_/g, ' ')}) per ${obs.docTitle}.`,
       classification: obs.classification,
+      epistemicClass: obs.epistemicClass,
+      extractionAccuracy: obs.extractionAccuracy,
+      verificationStatus: obs.verificationStatus,
       documentRef: obs.docTitle,
       excerpt: obs.excerpt,
       sourceType: obs.sourceType,
@@ -1030,22 +1282,27 @@ export function reconcileDealDocuments(input: {
   ];
   const disclosedCoreMetrics = coreKeys.filter((k) => normalizedMetrics[k].value !== null).length;
   const criticalConflictCount = conflicts.filter((c) => c.severity === 'critical').length;
-  const hasAuditedFinancialCsv = input.documents.some((d) => d.docType === 'financial_csv');
+  const hasAuditedFinancialCsv = input.documents.some(
+    (d) => d.docType === 'financial_csv' && (d.documentOrigin === 'audited_statutory_filing' || d.documentOrigin === 'bank_statement_or_tax_registry')
+  );
 
-  const auditReadiness =
+  const auditReadiness: DealIntakeReconciliationResult['confidenceSummary']['auditReadiness'] =
     criticalConflictCount > 0 || conflicts.length > 0
       ? 'CONFLICT_BLOCKED'
-      : disclosedCoreMetrics < 5
-        ? 'DISCLOSURE_GAPS'
-        : 'RECONCILED';
+      : allFxRequired.length > 0
+        ? 'FX_RECONCILIATION_REQUIRED'
+        : disclosedCoreMetrics < 5
+          ? 'DISCLOSURE_GAPS'
+          : 'RECONCILED';
 
   return {
     reconciliationId,
     reconciledAt,
     companyName: input.companyName,
     sector: input.sector,
-    currencyNormalizedTo: 'USD',
-    fxRatesUsed: FX_TO_USD,
+    currencyNormalizedTo: targetCurrency,
+    fxPolicyApplied: fxPolicy,
+    fxReconciliationRequired: allFxRequired,
     documentsProcessed,
     normalizedMetrics,
     conflicts,
@@ -1056,6 +1313,7 @@ export function reconcileDealDocuments(input: {
       totalCoreMetrics: coreKeys.length,
       conflictCount: conflicts.length,
       criticalConflictCount,
+      fxReconciliationRequiredCount: allFxRequired.length,
       hasAuditedFinancialCsv,
       auditReadiness,
     },

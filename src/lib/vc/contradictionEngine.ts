@@ -7,9 +7,15 @@
 import crypto from 'node:crypto';
 import { callGoogleViaOpenRouter, isOpenRouterConfigured, VERIFIED_GOOGLE_MODELS } from '@/lib/platform/openrouter';
 import {
-  DEFAULT_FX_INR_PER_USD,
-  type ExtractedDocumentFact,
-  type FinancialMetricCategory,
+  buildNativeMonetaryAmount,
+  compareMonetaryAmountsWithPolicy,
+  resolveExplicitFxMultiplier,
+  type FxPolicy,
+  type NativeMonetaryAmount,
+} from './currencyPolicy';
+import type {
+  ExtractedDocumentFact,
+  FinancialMetricCategory,
 } from './documentIngestor';
 
 export type ContradictionMateriality = 'critical' | 'high' | 'medium' | 'low';
@@ -57,7 +63,9 @@ export interface ContradictionItem {
   reconciliationChecks: {
     unitReconciled: boolean;
     currencyReconciled: boolean;
-    fxRateUsed: number;
+    fxRateUsed: number | null;
+    fxRateSource?: string;
+    fxAsOfDate?: string;
     periodMismatchDetected: boolean;
     accountingDefinitionMismatchDetected: boolean;
     notes: string[];
@@ -86,13 +94,27 @@ export interface ReconciledMatchRecord {
   pctDifference: number;
 }
 
+export interface FxReconciliationRequiredItem {
+  id: string;
+  status: 'fx_reconciliation_required';
+  metricCategory: FinancialMetricCategory;
+  metricLabel: string;
+  claimA: ContradictionClaimRef;
+  claimB: ContradictionClaimRef;
+  missingPair: string;
+  reason: string;
+}
+
 export interface ContradictionEngineResult {
   reconciledAt: string;
   dealRoomId: string;
-  fxInrPerUsd: number;
+  /** Null unless an explicit dated sourced FX rate or user-approved assumption was provided. */
+  fxInrPerUsd: number | null;
+  fxPolicyApplied: FxPolicy | null;
   factsAnalyzed: number;
   contradictions: ContradictionItem[];
   reconciledMatches: ReconciledMatchRecord[];
+  fxReconciliationRequired: FxReconciliationRequiredItem[];
   definitionWarnings: Array<{
     id: string;
     title: string;
@@ -107,6 +129,7 @@ export interface ContradictionEngineResult {
     mediumCount: number;
     lowCount: number;
     reconciledMatchesCount: number;
+    fxReconciliationRequiredCount: number;
     definitionWarningsCount: number;
     aiEnriched: boolean;
   };
@@ -120,15 +143,53 @@ function r2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function isMonetaryMacroUnit(u: ExtractedDocumentFact['normalizedUnit']): boolean {
+  return u === 'USD_M' || u === 'INR_CR' || u === 'NATIVE_M';
+}
+
+function isMonetaryPerUnit(u: ExtractedDocumentFact['normalizedUnit']): boolean {
+  return u === 'USD' || u === 'NATIVE_UNIT';
+}
+
+function getFactNativeAmount(f: ExtractedDocumentFact): NativeMonetaryAmount | null {
+  if (f.nativeAmount) return f.nativeAmount;
+  if (isMonetaryMacroUnit(f.normalizedUnit)) {
+    return buildNativeMonetaryAmount({
+      rawValue: f.rawValue,
+      unitRaw: f.rawUnit,
+      currency: f.currency,
+      defaultUnitWhenUnspecified: f.currency === 'INR' ? 'crores' : 'millions',
+    });
+  }
+  if (isMonetaryPerUnit(f.normalizedUnit)) {
+    return buildNativeMonetaryAmount({
+      rawValue: f.rawValue,
+      unitRaw: 'raw',
+      currency: f.currency,
+      defaultUnitWhenUnspecified: 'raw',
+    });
+  }
+  return null;
+}
+
 function formatClaimValue(f: ExtractedDocumentFact): string {
   if (f.normalizedUnit === 'PCT') return `${r1(f.rawValue)}%`;
   if (f.normalizedUnit === 'MONTHS') return `${r1(f.rawValue)} months`;
   if (f.normalizedUnit === 'COUNT') return `${Math.round(f.rawValue).toLocaleString('en-US')}`;
+  if (f.nativeAmount) {
+    if (f.currency === 'INR' && f.usdMillions !== null) {
+      return `${f.nativeAmount.formattedNative} ($${r2(f.usdMillions)}M @ explicit FX)`;
+    }
+    if (f.currency === 'USD' && f.inrCrores !== null) {
+      return `${f.nativeAmount.formattedNative} (₹${r2(f.inrCrores)} Cr @ explicit FX)`;
+    }
+    return f.nativeAmount.formattedNative;
+  }
   if (f.normalizedUnit === 'USD') return `$${Math.round(f.normalizedValue).toLocaleString('en-US')}`;
   if (f.currency === 'INR' && f.inrCrores !== null) {
-    return `₹${r2(f.inrCrores)} Cr ($${r2(f.usdMillions ?? 0)}M)`;
+    return `₹${r2(f.inrCrores)} Cr${f.usdMillions !== null ? ` ($${r2(f.usdMillions)}M)` : ''}`;
   }
-  return `$${r2(f.usdMillions ?? f.normalizedValue)}M${f.inrCrores !== null ? ` (₹${r2(f.inrCrores)} Cr)` : ''}`;
+  return `${f.currency} ${r2(f.normalizedValue)}`;
 }
 
 function toClaimRef(f: ExtractedDocumentFact): ContradictionClaimRef {
@@ -155,7 +216,9 @@ function toClaimRef(f: ExtractedDocumentFact): ContradictionClaimRef {
 
 function isSameMetricComparable(a: ExtractedDocumentFact, b: ExtractedDocumentFact): boolean {
   if (a.documentId === b.documentId) return false;
-  if (a.normalizedUnit !== b.normalizedUnit) return false;
+  const bothMacroMoney = isMonetaryMacroUnit(a.normalizedUnit) && isMonetaryMacroUnit(b.normalizedUnit);
+  const bothUnitMoney = isMonetaryPerUnit(a.normalizedUnit) && isMonetaryPerUnit(b.normalizedUnit);
+  if (!bothMacroMoney && !bothUnitMoney && a.normalizedUnit !== b.normalizedUnit) return false;
   if (a.metricCategory === b.metricCategory) {
     if (a.metricCategory === 'retention' && a.accountingBasis !== b.accountingBasis) {
       const aIsGrr = /grr/i.test(a.accountingBasis);
@@ -222,7 +285,8 @@ function buildBenignExplanationsAndPrompt(
   b: ExtractedDocumentFact,
   periodMismatch: boolean,
   accountingMismatch: boolean,
-  pctDelta: number
+  pctDelta: number,
+  fxNote?: string
 ): { benign: string[]; prompt: string } {
   const benign: string[] = [];
 
@@ -236,10 +300,8 @@ function buildBenignExplanationsAndPrompt(
       `Accounting definition differs ("${a.accountingBasis}" vs "${b.accountingBasis}"): e.g. product/CM1 margin excluding logistics/fulfillment or non-recurring services bundled into headline revenue.`
     );
   }
-  if (a.currency !== b.currency) {
-    benign.push(
-      `Cross-currency reporting (${a.currency} vs ${b.currency}): FX rate assumption differences versus the ${DEFAULT_FX_INR_PER_USD} INR/USD normalization rate may explain minor variance.`
-    );
+  if (a.currency !== b.currency && fxNote) {
+    benign.push(`Cross-currency reporting (${a.currency} vs ${b.currency}): ${fxNote}`);
   }
 
   if (a.metricCategory === 'revenue' || a.metricCategory === 'arr' || b.metricCategory === 'revenue') {
@@ -272,26 +334,49 @@ function buildBenignExplanationsAndPrompt(
 export async function runContradictionEngine(params: {
   dealRoomId: string;
   facts: ExtractedDocumentFact[];
-  fxInrPerUsd?: number;
+  fxPolicy?: FxPolicy | null;
   enableAiEnrichment?: boolean;
+  allowAiEnrichment?: boolean;
 }): Promise<ContradictionEngineResult> {
-  const fx = params.fxInrPerUsd && params.fxInrPerUsd > 0 ? params.fxInrPerUsd : DEFAULT_FX_INR_PER_USD;
+  const fxPolicy = params.fxPolicy && params.fxPolicy.rates.length > 0 ? params.fxPolicy : null;
+  const resolvedInrPerUsd = resolveExplicitFxMultiplier('USD', 'INR', fxPolicy);
+  const fxInrPerUsd = resolvedInrPerUsd ? Math.round(resolvedInrPerUsd.multiplier * 10000) / 10000 : null;
   const now = new Date().toISOString();
   const facts = params.facts;
 
   const contradictions: ContradictionItem[] = [];
   const reconciledMatches: ReconciledMatchRecord[] = [];
+  const fxReconciliationRequired: FxReconciliationRequiredItem[] = [];
   const definitionWarnings: ContradictionEngineResult['definitionWarnings'] = [];
   const seenPairs = new Set<string>();
 
-  const gmvFacts = facts.filter((f) => f.metricCategory === 'gmv' && f.usdMillions !== null);
-  const revFacts = facts.filter((f) => (f.metricCategory === 'revenue' || f.metricCategory === 'arr') && f.usdMillions !== null);
+  const gmvFacts = facts.filter((f) => f.metricCategory === 'gmv' && isMonetaryMacroUnit(f.normalizedUnit));
+  const revFacts = facts.filter(
+    (f) => (f.metricCategory === 'revenue' || f.metricCategory === 'arr') && isMonetaryMacroUnit(f.normalizedUnit)
+  );
 
   for (const gf of gmvFacts) {
     for (const rf of revFacts) {
       if (gf.documentId === rf.documentId) continue;
-      if (gf.usdMillions && rf.usdMillions && gf.usdMillions > rf.usdMillions * 1.4) {
-        const takeRate = r1((rf.usdMillions / gf.usdMillions) * 100);
+      const gAmt = getFactNativeAmount(gf);
+      const rAmt = getFactNativeAmount(rf);
+      if (!gAmt || !rAmt) continue;
+      const cmp = compareMonetaryAmountsWithPolicy(gAmt, rAmt, fxPolicy);
+      if (cmp.status === 'fx_reconciliation_required') {
+        fxReconciliationRequired.push({
+          id: `fxreq_${crypto.randomBytes(4).toString('hex')}`,
+          status: 'fx_reconciliation_required',
+          metricCategory: 'gmv',
+          metricLabel: 'GMV vs Net Revenue (Cross-Currency)',
+          claimA: toClaimRef(gf),
+          claimB: toClaimRef(rf),
+          missingPair: cmp.missingPair || `${gf.currency}/${rf.currency}`,
+          reason: cmp.note,
+        });
+        continue;
+      }
+      if (cmp.valueA !== null && cmp.valueB !== null && cmp.valueA > cmp.valueB * 1.4 && cmp.valueA > 0) {
+        const takeRate = r1((cmp.valueB / cmp.valueA) * 100);
         definitionWarnings.push({
           id: `def_${crypto.randomBytes(4).toString('hex')}`,
           title: `Accounting Definition Distinction: GMV vs Net Revenue (Implied Take Rate ${takeRate}%)`,
@@ -316,14 +401,78 @@ export async function runContradictionEngine(params: {
       const [claimAFact, claimBFact] =
         b.docCategory === 'pitch_deck' && a.docCategory !== 'pitch_deck' ? [b, a] : [a, b];
 
-      const valA = claimAFact.normalizedValue;
-      const valB = claimBFact.normalizedValue;
-      const absDelta = r2(Math.abs(valA - valB));
+      let valA = claimAFact.normalizedValue;
+      let valB = claimBFact.normalizedValue;
+      let absDelta = r2(Math.abs(valA - valB));
       const denom = Math.max(Math.abs(valA), Math.abs(valB), 0.0001);
-      const pctDelta = r1((absDelta / denom) * 100);
+      let pctDelta = r1((absDelta / denom) * 100);
 
-      const unitReconciled = claimAFact.rawUnit.toLowerCase() !== claimBFact.rawUnit.toLowerCase();
-      const currencyReconciled = claimAFact.currency !== claimBFact.currency;
+      let unitReconciled = claimAFact.rawUnit.toLowerCase() !== claimBFact.rawUnit.toLowerCase();
+      let currencyReconciled = false;
+      let fxRateUsed: number | null = null;
+      let fxRateSource: string | undefined;
+      let fxAsOfDate: string | undefined;
+      let deltaUnit =
+        claimAFact.normalizedUnit === 'PCT'
+          ? 'pp'
+          : claimAFact.normalizedUnit === 'MONTHS'
+            ? 'months'
+            : claimAFact.normalizedUnit === 'COUNT'
+              ? 'customers'
+              : claimAFact.currency === 'INR'
+                ? 'INR Cr'
+                : `${claimAFact.currency} M`;
+
+      const notes: string[] = [];
+
+      if (isMonetaryMacroUnit(claimAFact.normalizedUnit) || isMonetaryPerUnit(claimAFact.normalizedUnit)) {
+        const amtA = getFactNativeAmount(claimAFact);
+        const amtB = getFactNativeAmount(claimBFact);
+        if (amtA && amtB) {
+          const cmp = compareMonetaryAmountsWithPolicy(amtA, amtB, fxPolicy);
+          if (cmp.status === 'fx_reconciliation_required') {
+            fxReconciliationRequired.push({
+              id: `fxreq_${crypto.randomBytes(4).toString('hex')}`,
+              status: 'fx_reconciliation_required',
+              metricCategory: claimAFact.metricCategory,
+              metricLabel:
+                claimAFact.metricCategory !== claimBFact.metricCategory
+                  ? 'ARR vs Recognized Revenue'
+                  : claimAFact.metricLabel,
+              claimA: toClaimRef(claimAFact),
+              claimB: toClaimRef(claimBFact),
+              missingPair: cmp.missingPair || `${claimAFact.currency}/${claimBFact.currency}`,
+              reason: cmp.note,
+            });
+            continue;
+          }
+          valA = cmp.valueA ?? valA;
+          valB = cmp.valueB ?? valB;
+          absDelta = r2(cmp.absDelta ?? Math.abs(valA - valB));
+          pctDelta = cmp.pctDelta ?? pctDelta;
+          unitReconciled = cmp.unitReconciled;
+          currencyReconciled = cmp.currencyReconciled;
+          if (cmp.fxRateApplied) {
+            fxRateUsed = cmp.fxRateApplied.effectiveMultiplier;
+            fxRateSource = `${cmp.fxRateApplied.basis}: ${cmp.fxRateApplied.source}`;
+            fxAsOfDate = cmp.fxRateApplied.asOfDate;
+            notes.push(cmp.note);
+          } else if (unitReconciled) {
+            notes.push(cmp.note);
+          }
+          deltaUnit =
+            cmp.comparableUnit === 'INR_CR'
+              ? 'INR Cr'
+              : cmp.comparableUnit === 'USD_M'
+                ? 'USD M'
+                : `${cmp.comparableCurrency ?? claimAFact.currency} M`;
+        }
+      } else if (unitReconciled) {
+        notes.push(
+          `Units normalized before comparison: "${claimAFact.rawValue} ${claimAFact.rawUnit}" vs "${claimBFact.rawValue} ${claimBFact.rawUnit}".`
+        );
+      }
+
       const periodMismatchDetected =
         claimAFact.periodKind !== 'unspecified' &&
         claimBFact.periodKind !== 'unspecified' &&
@@ -332,17 +481,6 @@ export async function runContradictionEngine(params: {
         claimAFact.accountingBasis.toLowerCase() !== claimBFact.accountingBasis.toLowerCase() ||
         claimAFact.metricCategory !== claimBFact.metricCategory;
 
-      const notes: string[] = [];
-      if (unitReconciled) {
-        notes.push(
-          `Units normalized before comparison: "${claimAFact.rawValue} ${claimAFact.rawUnit}" vs "${claimBFact.rawValue} ${claimBFact.rawUnit}".`
-        );
-      }
-      if (currencyReconciled) {
-        notes.push(
-          `Currencies reconciled (${claimAFact.currency} vs ${claimBFact.currency}) at ${fx} INR/USD.`
-        );
-      }
       if (periodMismatchDetected) {
         notes.push(
           `Period mismatch flagged prior to severity scoring: ${claimAFact.period} (${claimAFact.periodKind}) vs ${claimBFact.period} (${claimBFact.periodKind}).`
@@ -383,24 +521,9 @@ export async function runContradictionEngine(params: {
         claimBFact,
         periodMismatchDetected,
         accountingDefinitionMismatchDetected,
-        pctDelta
+        pctDelta,
+        fxRateSource ? `Reconciled via explicit ${fxRateSource} (as of ${fxAsOfDate}).` : undefined
       );
-
-      const deltaUnit =
-        claimAFact.normalizedUnit === 'PCT'
-          ? 'pp'
-          : claimAFact.normalizedUnit === 'MONTHS'
-            ? 'months'
-            : claimAFact.normalizedUnit === 'COUNT'
-              ? 'customers'
-              : claimAFact.currency === 'INR' && claimBFact.currency === 'INR'
-                ? 'INR Cr'
-                : 'USD M';
-
-      const displayAbsDelta =
-        deltaUnit === 'INR Cr' && claimAFact.inrCrores !== null && claimBFact.inrCrores !== null
-          ? r2(Math.abs(claimAFact.inrCrores - claimBFact.inrCrores))
-          : absDelta;
 
       contradictions.push({
         id: `ctr_${crypto.randomBytes(5).toString('hex')}`,
@@ -413,15 +536,17 @@ export async function runContradictionEngine(params: {
         claimA: toClaimRef(claimAFact),
         claimB: toClaimRef(claimBFact),
         quantitativeDelta: {
-          absDelta: displayAbsDelta,
+          absDelta,
           pctDelta,
           unit: deltaUnit,
-          summary: `${displayAbsDelta} ${deltaUnit} (${pctDelta}% variance): ${formatClaimValue(claimAFact)} vs ${formatClaimValue(claimBFact)}`,
+          summary: `${absDelta} ${deltaUnit} (${pctDelta}% variance): ${formatClaimValue(claimAFact)} vs ${formatClaimValue(claimBFact)}`,
         },
         reconciliationChecks: {
           unitReconciled,
           currencyReconciled,
-          fxRateUsed: fx,
+          fxRateUsed,
+          fxRateSource,
+          fxAsOfDate,
           periodMismatchDetected,
           accountingDefinitionMismatchDetected,
           notes,
@@ -438,7 +563,8 @@ export async function runContradictionEngine(params: {
   }
 
   let aiEnriched = false;
-  if (params.enableAiEnrichment !== false && contradictions.length > 0 && isOpenRouterConfigured()) {
+  const allowAi = params.enableAiEnrichment !== false && params.allowAiEnrichment !== false;
+  if (allowAi && contradictions.length > 0 && isOpenRouterConfigured()) {
     const topItem = contradictions[0];
     const llm = await callGoogleViaOpenRouter({
       model: VERIFIED_GOOGLE_MODELS.default,
@@ -466,10 +592,12 @@ export async function runContradictionEngine(params: {
   return {
     reconciledAt: now,
     dealRoomId: params.dealRoomId,
-    fxInrPerUsd: fx,
+    fxInrPerUsd,
+    fxPolicyApplied: fxPolicy,
     factsAnalyzed: facts.length,
     contradictions,
     reconciledMatches,
+    fxReconciliationRequired,
     definitionWarnings,
     summary: {
       totalContradictions: contradictions.length,
@@ -478,6 +606,7 @@ export async function runContradictionEngine(params: {
       mediumCount: contradictions.filter((c) => c.materiality === 'medium').length,
       lowCount: contradictions.filter((c) => c.materiality === 'low').length,
       reconciledMatchesCount: reconciledMatches.length,
+      fxReconciliationRequiredCount: fxReconciliationRequired.length,
       definitionWarningsCount: definitionWarnings.length,
       aiEnriched,
     },

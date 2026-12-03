@@ -3,18 +3,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  BookMarked,
   BookOpen,
   Briefcase,
+  Calculator,
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardCheck,
   Command,
   Cpu,
+  FileSearch,
   FlaskConical,
+  FolderKanban,
   GitCompareArrows,
   Info,
+  KeyRound,
   Layers,
   Menu,
+  Network,
+  Plug,
   Plus,
   Settings,
   ShieldAlert,
@@ -73,13 +81,20 @@ import { AscensionDiligenceStudio } from './AscensionDiligenceStudio';
 import { AscensionV3Workspace } from './AscensionV3Workspace';
 import { CommandPalette } from './CommandPalette';
 import { CreateFundModal } from './CreateFundModal';
+import { DecisionGraphV4View } from './DecisionGraphV4View';
+import { FinancialForensicsV4View } from './FinancialForensicsV4View';
 import { formatMoneyM } from './formatters';
+import { FounderPortalManagerView } from './FounderPortalManagerView';
+import { FundConstructionLabView } from './FundConstructionLabView';
 import { HowToUseView } from './HowToUseView';
 import { IcDiligenceView } from './IcDiligenceView';
+import { InstitutionalMemoryV4View } from './InstitutionalMemoryV4View';
 import { IntegrationsView } from './IntegrationsView';
-import type { WorkspaceView } from './navTypes';
+import type { NavGroupId, WorkspaceView } from './navTypes';
 import { AscensionPlatformDock, type PlatformTheme } from './platform/AscensionPlatformDock';
+import { PortfolioInterventionsV4View } from './PortfolioInterventionsV4View';
 import { PortfolioReserveView } from './PortfolioReserveView';
+import { ProviderCenterV4View } from './ProviderCenterV4View';
 import { ResearchEvalsView } from './ResearchEvalsView';
 import { type SettingsSubTab, SettingsView } from './SettingsView';
 import type { UxLayer } from '@/lib/platform/types';
@@ -106,21 +121,69 @@ interface ToastState {
   tone: 'success' | 'info' | 'warn';
 }
 
-const NAV_ITEMS: Array<{
+interface NavItemDef {
   id: WorkspaceView;
   label: string;
-  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
+}
+
+const SECTION_29_GROUPS: Array<{
+  id: NavGroupId;
+  label: string;
+  defaultView: WorkspaceView;
+  items: NavItemDef[];
 }> = [
-  { id: 'guide', label: 'How to Use', shortLabel: 'How to Use', icon: BookOpen },
-  { id: 'ic', label: 'IC Diligence', shortLabel: 'IC Diligence', icon: ShieldCheck },
-  { id: 'portfolio', label: 'Portfolio & Reserves', shortLabel: 'Portfolio', icon: Briefcase },
-  { id: 'studio', label: 'Deep Lab & Studio', shortLabel: 'Deep Lab', icon: FlaskConical },
-  { id: 'integrations', label: 'Integrations', shortLabel: 'Integrations', icon: Webhook },
-  { id: 'evals', label: 'AI Trust & Evals', shortLabel: 'AI Evals', icon: BarChart3 },
-  { id: 'architecture', label: 'Architecture', shortLabel: 'Arch', icon: Cpu },
-  { id: 'settings', label: 'Settings & Team', shortLabel: 'Settings', icon: Settings },
+  {
+    id: 'deals',
+    label: 'Deals',
+    defaultView: 'deal-rooms',
+    items: [
+      { id: 'deal-rooms', label: 'Deal Rooms (10-Tab OS)', icon: FolderKanban },
+      { id: 'ic', label: 'Quick IC Screen', icon: ShieldCheck },
+      { id: 'founder-portal', label: 'Founder Portal', icon: KeyRound },
+    ],
+  },
+  {
+    id: 'research',
+    label: 'Research & Decisions',
+    defaultView: 'forensics',
+    items: [
+      { id: 'forensics', label: 'Financial Forensics', icon: FileSearch },
+      { id: 'decision-graph', label: 'Decision Graph', icon: Network },
+      { id: 'studio', label: 'Deep Lab & Handoff', icon: FlaskConical },
+    ],
+  },
+  {
+    id: 'portfolio',
+    label: 'Portfolio',
+    defaultView: 'portfolio',
+    items: [
+      { id: 'portfolio', label: 'Portfolio & Reserves', icon: Briefcase },
+      { id: 'interventions', label: 'Interventions & Drift', icon: ClipboardCheck },
+      { id: 'fund-lab', label: 'Fund Construction Lab', icon: Calculator },
+    ],
+  },
+  {
+    id: 'admin',
+    label: 'Knowledge & Administration',
+    defaultView: 'memory',
+    items: [
+      { id: 'memory', label: 'Institutional Memory', icon: BookMarked },
+      { id: 'providers', label: 'Providers & Readiness', icon: Plug },
+      { id: 'integrations', label: 'Webhooks', icon: Webhook },
+      { id: 'evals', label: 'AI Trust & Evals', icon: BarChart3 },
+      { id: 'architecture', label: 'Architecture', icon: Cpu },
+      { id: 'settings', label: 'Settings & Team', icon: Settings },
+    ],
+  },
 ];
+
+function resolveGroupForView(view: WorkspaceView): NavGroupId {
+  for (const grp of SECTION_29_GROUPS) {
+    if (grp.items.some((i) => i.id === view)) return grp.id;
+  }
+  return 'deals';
+}
 
 export function MeridianApp({ evalReport }: MeridianAppProps) {
   const initialDefaults = useMemo(() => buildDefaultFundWorkspaces(), []);
@@ -170,6 +233,12 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fundDropdownRef = useRef<HTMLDivElement>(null);
+
+  const activeGroupId = useMemo(() => resolveGroupForView(activeView), [activeView]);
+  const activeGroup = useMemo(
+    () => SECTION_29_GROUPS.find((g) => g.id === activeGroupId) || SECTION_29_GROUPS[0],
+    [activeGroupId]
+  );
 
   // Derived active workspace slices
   const activeWorkspace = useMemo(
@@ -228,7 +297,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     const activeWs = loadedWorkspaces.find((w) => w.id === loadedActiveId) || loadedWorkspaces[0];
 
     setHasWorked(worked);
-    setActiveView(worked ? 'ic' : 'guide');
+    setActiveView(worked ? 'deal-rooms' : 'guide');
     setWorkspaces(loadedWorkspaces);
     setActiveWorkspaceId(activeWs.id);
     setFirmIdentity(loadedFirm);
@@ -881,7 +950,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F2EB] text-[#10211B]">
+    <div className="min-h-screen flex flex-col bg-[#F5F2EB] text-[#10211B] overflow-x-clip">
       {/* =================================================================== */}
       {/* DEEP FOREST INSTITUTIONAL MASTHEAD + MULTI-FUND SWITCHER            */}
       {/* =================================================================== */}
@@ -900,7 +969,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
             <button
               type="button"
-              onClick={() => navigate(hasWorked ? 'ic' : 'guide')}
+              onClick={() => navigate('guide')}
               className="flex items-center gap-2.5 text-left group shrink-0"
             >
               {/* White-Label Brass Monogram Crest */}
@@ -915,7 +984,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                     {firmIdentity.firmName}
                   </span>
                   <span className="hidden md:inline-flex rounded-full bg-[#13382F] border border-[#B68D40]/45 px-2 py-0.5 text-[9px] font-mono font-semibold text-[#E5D2A3]">
-                    {firmIdentity.planBadge}
+                    Ascension V4
                   </span>
                 </div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8EA69E]">
@@ -1062,52 +1131,91 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       </header>
 
       {/* =================================================================== */}
-      {/* HORIZONTAL CREAM-PARCHMENT LEDGER NAVIGATION RIBBON                 */}
+      {/* SECTION 29 — 4-GROUP INSTITUTIONAL NAVIGATION RIBBON                */}
       {/* =================================================================== */}
       <nav
         aria-label="Primary workspace navigation"
         className="sticky top-0 z-30 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DFD9CC]"
       >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigate(item.id)}
-                  className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-3 text-xs font-semibold transition-colors border-b-2 ${
-                    isActive
-                      ? 'border-[#B68D40] text-[#0B251F] bg-white/60'
-                      : 'border-transparent text-[#52655E] hover:text-[#0B251F] hover:bg-[#EFECE3]/60'
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between gap-3 border-b border-[#EFECE3] py-2 overflow-x-auto">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('guide')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeView === 'guide'
+                    ? 'bg-[#0B251F] text-[#FAF8F3]'
+                    : 'text-[#52655E] hover:bg-[#EFECE3] hover:text-[#0B251F]'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#B68D40]" />
+                <span>Home</span>
+              </button>
+
+              <span className="h-4 w-px bg-[#DFD9CC] mx-1" />
+
+              {SECTION_29_GROUPS.map((grp) => {
+                const isGroupActive = activeView !== 'guide' && activeGroupId === grp.id;
+                return (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    onClick={() => navigate(grp.defaultView)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      isGroupActive
+                        ? 'bg-[#0B251F] text-[#FAF8F3] shadow-sm'
+                        : 'text-[#52655E] hover:bg-[#EFECE3] hover:text-[#0B251F]'
+                    }`}
+                  >
+                    {grp.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:flex items-center gap-2.5 text-[11px] font-mono text-[#6B7A74] shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DFD9CC] px-2.5 py-0.5 text-[#10211B]">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    llmConfig.provider === 'local' ? 'bg-[#0F766E]' : 'bg-[#B68D40]'
                   }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#B68D40]' : 'text-[#7C8B85]'}`} />
-                  <span>{item.label}</span>
-                  {item.id === 'portfolio' && (
-                    <span className="rounded-full bg-[#EFECE3] border border-[#DFD9CC] px-1.5 py-0.2 text-[10px] font-mono text-[#475852]">
-                      {portfolio.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                />
+                {llmConfig.provider === 'local'
+                  ? 'Local Deterministic Engine'
+                  : `BYOK · ${llmConfig.provider.toUpperCase()}`}
+              </span>
+            </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2.5 text-[11px] font-mono text-[#6B7A74] shrink-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DFD9CC] px-2.5 py-0.5 text-[#10211B]">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  llmConfig.provider === 'local' ? 'bg-[#0F766E]' : 'bg-[#B68D40]'
-                }`}
-              />
-              {llmConfig.provider === 'local'
-                ? 'Local Quant Engine'
-                : `BYOK · ${llmConfig.provider.toUpperCase()}`}
-            </span>
-          </div>
+          {activeView !== 'guide' && (
+            <div className="flex items-center gap-1 overflow-x-auto py-0.5">
+              {activeGroup.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.id)}
+                    className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors border-b-2 ${
+                      isActive
+                        ? 'border-[#B68D40] text-[#0B251F] bg-white/70'
+                        : 'border-transparent text-[#52655E] hover:text-[#0B251F] hover:bg-[#EFECE3]/60'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#B68D40]' : 'text-[#7C8B85]'}`} />
+                    <span>{item.label}</span>
+                    {item.id === 'portfolio' && (
+                      <span className="rounded-full bg-[#EFECE3] border border-[#DFD9CC] px-1.5 text-[10px] font-mono text-[#475852]">
+                        {portfolio.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </nav>
 
@@ -1180,25 +1288,45 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
 
               <div className="space-y-1">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => navigate(item.id)}
-                      className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                        active
-                          ? 'bg-[#B68D40] text-[#0B251F] font-semibold'
-                          : 'text-[#D3DED9] hover:bg-[#13382F] hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => navigate('guide')}
+                  className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                    activeView === 'guide'
+                      ? 'bg-[#B68D40] text-[#0B251F] font-semibold'
+                      : 'text-[#D3DED9] hover:bg-[#13382F] hover:text-white'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Workspace Home</span>
+                </button>
+
+                {SECTION_29_GROUPS.map((grp) => (
+                  <div key={grp.id} className="space-y-1 pt-2">
+                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#E5D2A3]">
+                      {grp.label}
+                    </div>
+                    {grp.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => navigate(item.id)}
+                          className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                            active
+                              ? 'bg-[#B68D40] text-[#0B251F] font-semibold'
+                              : 'text-[#D3DED9] hover:bg-[#13382F] hover:text-white'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -1235,6 +1363,14 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
           />
         )}
 
+        {/* Group 1: Deals */}
+        {activeView === 'deal-rooms' && (
+          <AscensionV3Workspace
+            onNotify={notify}
+            onOpenFounderPortal={() => navigate('founder-portal')}
+          />
+        )}
+
         {activeView === 'ic' && (
           <IcDiligenceView
             firmIdentity={firmIdentity}
@@ -1254,11 +1390,35 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             onCommitToPortfolio={handleCommitToPortfolio}
             onCastIcVote={handleCastIcVote}
             onClearIcVote={handleClearIcVote}
-            onOpenIntegrations={() => navigate('integrations')}
+            onOpenIntegrations={() => navigate('providers')}
             onNotify={notify}
           />
         )}
 
+        {activeView === 'founder-portal' && <FounderPortalManagerView onNotify={notify} />}
+
+        {/* Group 2: Research & Decisions */}
+        {activeView === 'forensics' && (
+          <FinancialForensicsV4View
+            defaultCurrency={fundProfile.currency}
+            onNotify={notify}
+          />
+        )}
+
+        {activeView === 'decision-graph' && <DecisionGraphV4View onNotify={notify} />}
+
+        {activeView === 'studio' && (
+          <AscensionDiligenceStudio
+            fundProfile={fundProfile}
+            uxLayer={uxLayer}
+            defaultCompanyName={activeDiligence?.deal.companyName || ''}
+            defaultSector={activeDiligence?.deal.sector || 'Consumer / D2C'}
+            onActiveCompanyChange={setStudioFocus}
+            onNotify={notify}
+          />
+        )}
+
+        {/* Group 3: Portfolio */}
         {activeView === 'portfolio' && (
           <PortfolioReserveView
             fundProfile={fundProfile}
@@ -1277,24 +1437,28 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             onIngestFounderUpdate={handleIngestFounderUpdate}
             onImportPortfolioCompanies={handleImportPortfolioCompanies}
             onRemoveCompany={handleRemoveCompany}
-            onNavigateToIc={() => navigate('ic')}
+            onNavigateToIc={() => navigate('deal-rooms')}
             onNotify={notify}
           />
         )}
 
-        {activeView === 'studio' && (
-          <div className="space-y-8">
-            <AscensionV3Workspace onNotify={notify} />
-            <AscensionDiligenceStudio
-              fundProfile={fundProfile}
-              uxLayer={uxLayer}
-              defaultCompanyName={activeDiligence?.deal.companyName || ''}
-              defaultSector={activeDiligence?.deal.sector || 'Consumer / D2C'}
-              onActiveCompanyChange={setStudioFocus}
-              onNotify={notify}
-            />
-          </div>
+        {activeView === 'interventions' && <PortfolioInterventionsV4View onNotify={notify} />}
+
+        {activeView === 'fund-lab' && (
+          <FundConstructionLabView
+            defaultFundName={fundProfile.fundName}
+            defaultCurrency={fundProfile.currency}
+            defaultFundSize={fundProfile.fundSizeM}
+            defaultReserveRatioPct={fundProfile.reserveRatioPct}
+            defaultEntryOwnershipPct={fundProfile.targetOwnershipPct}
+            onNotify={notify}
+          />
         )}
+
+        {/* Group 4: Knowledge & Administration */}
+        {activeView === 'memory' && <InstitutionalMemoryV4View onNotify={notify} />}
+
+        {activeView === 'providers' && <ProviderCenterV4View onNotify={notify} />}
 
         {activeView === 'integrations' && (
           <IntegrationsView

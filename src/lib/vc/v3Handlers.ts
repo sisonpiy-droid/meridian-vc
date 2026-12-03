@@ -110,13 +110,17 @@ async function handleIngestDocuments(ctx: StepExecutionContext): Promise<StepExe
 
   const evidenceIds: string[] = [];
   for (const fact of room.extractedFacts.slice(0, 20)) {
+    const classification =
+      fact.verificationStatus === 'independently_verified'
+        ? 'verified_fact'
+        : fact.epistemicClass === 'company_reported_information'
+          ? 'reported_claim'
+          : 'founder_provided';
     const ev = await ctx.recordEvidence({
       claim: `${room.companyName} — ${fact.metricLabel}: ${fact.rawQuote}`,
-      classification: fact.docCategory === 'financial_model' || fact.docCategory === 'management_accounts'
-        ? 'verified_fact'
-        : 'founder_provided',
+      classification,
       documentRef: fact.sourceLocation,
-      excerpt: `${fact.rawQuote} [Period: ${fact.period}; Basis: ${fact.accountingBasis}]`,
+      excerpt: `${fact.rawQuote} [Period: ${fact.period}; Basis: ${fact.accountingBasis}; Verification: ${fact.verificationStatus}]`,
       sourceType: fact.docCategory === 'financial_model' ? 'financial_model' : 'uploaded_document',
       sourceReliability: fact.confidence,
       extractionMethod: fact.extractionMethod,
@@ -188,11 +192,11 @@ async function handleReconcileContradictions(ctx: StepExecutionContext): Promise
   for (const c of mergedContradictions.slice(0, 8)) {
     const ev = await ctx.recordEvidence({
       claim: `[CONTRADICTION · ${c.materiality.toUpperCase()}] ${room.companyName} ${c.metricLabel}: ${c.quantitativeDelta.summary}`,
-      classification: 'verified_fact',
+      classification: 'model_inference',
       documentRef: `${c.claimA.sourceLocation} vs ${c.claimB.sourceLocation}`,
       excerpt: `${c.investigationPrompt}`,
       sourceType: 'financial_model',
-      sourceReliability: 95,
+      sourceReliability: 90,
       extractionMethod: 'v3-contradiction-engine',
     });
     evidenceIds.push(ev.id);
@@ -427,11 +431,11 @@ async function handleComputeFinancialsCaptable(ctx: StepExecutionContext): Promi
 
   const ev = await ctx.recordEvidence({
     claim: `${room.companyName} deterministic ${model.templateName} model computed: Revenue ${model.metrics.revenue?.formatted ?? 'Unknown'}, Gross Margin ${model.metrics.grossMarginPct?.formatted ?? 'Unknown'}, Unknown metrics: ${model.unknownKeys.length}.`,
-    classification: 'verified_fact',
+    classification: 'model_inference',
     documentRef: `financial_studio:${room.id}`,
     excerpt: `Template: ${model.templateName}. Cap table validated: ${room.capTable ? (room.capTable.ownershipSumsTo100 ? 'YES (100%)' : 'FLAGGED') : 'Not yet uploaded'}.`,
     sourceType: 'financial_model',
-    sourceReliability: 95,
+    sourceReliability: 90,
     extractionMethod: 'deterministic-financial-studio-v3',
   });
 
@@ -715,11 +719,11 @@ async function handleCheckPortfolioDrift(ctx: StepExecutionContext): Promise<Ste
 
   const ev = await ctx.recordEvidence({
     claim: `Portfolio Drift Check across ${holdings.length} holding(s): ${thesisDriftCount} thesis drift, ${operatingVarianceCount} operating variance, ${onTrackCount} on track, ${reportingMissingCount} awaiting founder report (NOT penalized).`,
-    classification: 'verified_fact',
+    classification: 'reported_claim',
     documentRef: `portfolio_drift_run:${ctx.run.id}`,
     excerpt: findings.map((f) => `${f.companyName}: ${f.performanceStatus} [${f.reportingStatus}]`).join(' | '),
     sourceType: 'financial_model',
-    sourceReliability: 95,
+    sourceReliability: 88,
     extractionMethod: 'vc-portfolio-drift-handler',
   });
 

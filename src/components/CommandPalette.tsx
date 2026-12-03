@@ -4,18 +4,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
+  BookMarked,
   BookOpen,
   Briefcase,
   Building2,
+  Calculator,
+  ClipboardCheck,
   Cpu,
+  FileSearch,
   FlaskConical,
+  FolderKanban,
+  KeyRound,
   Layers,
   Mail,
+  Network,
+  Plug,
   Plus,
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
   Webhook,
   X,
 } from 'lucide-react';
@@ -39,7 +46,13 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string;
-  group: 'Navigation' | 'Fund Workspaces' | 'Quick Actions' | 'Portfolio Companies';
+  group:
+    | 'Deals'
+    | 'Research & Decisions'
+    | 'Portfolio'
+    | 'Knowledge & Administration'
+    | 'Fund Workspaces'
+    | 'Portfolio Companies';
   label: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -66,56 +79,120 @@ export function CommandPalette({
   const items: PaletteItem[] = useMemo(() => {
     const navItems: PaletteItem[] = [
       {
-        id: 'nav-guide',
-        group: 'Navigation',
-        label: 'How to Use',
-        subtitle: '3-step launch checklist, 1-click guided quick-start & operating cadence',
-        icon: BookOpen,
-        action: () => onNavigate('guide'),
+        id: 'nav-deal-rooms',
+        group: 'Deals',
+        label: 'Unified 10-Tab Deal Rooms',
+        subtitle: 'Documents, 20-Check Forensics, 17-Cap Diligence, Memo Studio, Human IC Quorum & AI Assistant',
+        icon: FolderKanban,
+        action: () => onNavigate('deal-rooms'),
       },
       {
         id: 'nav-ic',
-        group: 'Navigation',
-        label: 'IC Diligence',
-        subtitle: 'Quick Mode & Full Model audit, 3-Partner Debate & Partner IC Voting',
+        group: 'Deals',
+        label: 'Quick IC Screen & Batch CSV',
+        subtitle: 'Quick pitch extraction, bottom-up TAM audit & inbound CSV triage',
         icon: ShieldCheck,
         action: () => onNavigate('ic'),
       },
       {
-        id: 'nav-portfolio',
-        group: 'Navigation',
-        label: 'Portfolio & Reserves',
-        subtitle: 'Thesis drift detection, founder email NLP, Partner Leads & TVPI simulator',
-        icon: Briefcase,
-        action: () => onNavigate('portfolio'),
+        id: 'nav-founder-portal',
+        group: 'Deals',
+        label: 'Founder Data Portal Manager',
+        subtitle: 'Create scoped diligence requests & issue expiring HMAC /founder-portal/[token] links',
+        icon: KeyRound,
+        action: () => onNavigate('founder-portal'),
+      },
+      {
+        id: 'nav-forensics',
+        group: 'Research & Decisions',
+        label: '20-Check Financial Forensics',
+        subtitle: '8-Dimension Financial Quality Assessment & explicit FX reconciliation policy',
+        icon: FileSearch,
+        action: () => onNavigate('forensics'),
+      },
+      {
+        id: 'nav-decision-graph',
+        group: 'Research & Decisions',
+        label: 'Investment Decision Graph',
+        subtitle: '11-role interactive node-edge graph with version-preserving impact propagation',
+        icon: Network,
+        action: () => onNavigate('decision-graph'),
       },
       {
         id: 'nav-studio',
-        group: 'Navigation',
-        label: 'Deep Lab & Studio',
-        subtitle: 'Multi-Doc Conflict Detector, Financial Sensitivity Lab, 6-Lens Virtual IC, Memo Studio & ThesisRadar Handoff',
+        group: 'Research & Decisions',
+        label: 'Deep Lab & ThesisRadar Handoff',
+        subtitle: 'Multi-doc sensitivity charts, sector frameworks & ThesisRadar Handoff 1.0',
         icon: FlaskConical,
         action: () => onNavigate('studio'),
       },
       {
+        id: 'nav-portfolio',
+        group: 'Portfolio',
+        label: 'Portfolio & Reserve Ledger',
+        subtitle: 'Founder update NLP, follow-on reserve optimizer & LP reporting',
+        icon: Briefcase,
+        action: () => onNavigate('portfolio'),
+      },
+      {
+        id: 'nav-interventions',
+        group: 'Portfolio',
+        label: 'Interventions & Thesis Drift Timeline',
+        subtitle: 'Partner-gated proposed → approved → completed → outcome workflow',
+        icon: ClipboardCheck,
+        action: () => onNavigate('interventions'),
+      },
+      {
+        id: 'nav-fund-lab',
+        group: 'Portfolio',
+        label: 'Fund Construction Lab',
+        subtitle: 'Deterministic fee drag, fund-returner math, 4 power-law scenarios & PME',
+        icon: Calculator,
+        action: () => onNavigate('fund-lab'),
+      },
+      {
+        id: 'act-founder-email',
+        group: 'Portfolio',
+        label: 'Ingest Founder Update Email',
+        subtitle: 'Parse raw monthly founder email & diff against IC underwriting baseline',
+        icon: Mail,
+        action: () => onOpenFounderUpdate(),
+      },
+      {
+        id: 'nav-memory',
+        group: 'Knowledge & Administration',
+        label: 'Institutional Memory 2.0',
+        subtitle: '6-type Fund Knowledge Graph & anti-hindsight historical Q&A with sample guard',
+        icon: BookMarked,
+        action: () => onNavigate('memory'),
+      },
+      {
+        id: 'nav-providers',
+        group: 'Knowledge & Administration',
+        label: 'Provider & Integration Center',
+        subtitle: 'Honest readiness status & live Test Connection across Neon, OpenRouter, Tavily & CRM',
+        icon: Plug,
+        action: () => onNavigate('providers'),
+      },
+      {
         id: 'nav-integrations',
-        group: 'Navigation',
-        label: 'Integrations',
-        subtitle: 'SSRF-safe Slack, Affinity CRM, and Notion deal sync',
+        group: 'Knowledge & Administration',
+        label: 'Webhooks & Outbound Alerts',
+        subtitle: 'SSRF-safe Slack, Affinity & Notion deal sync',
         icon: Webhook,
         action: () => onNavigate('integrations'),
       },
       {
         id: 'nav-evals',
-        group: 'Navigation',
+        group: 'Knowledge & Administration',
         label: 'AI Trust & Evals',
-        subtitle: '3-Arm Ablation Study & 28-case institutional audit ledger',
+        subtitle: 'Ablation Study & unseen adversarial evaluation ledger',
         icon: BarChart3,
         action: () => onNavigate('evals'),
       },
       {
         id: 'nav-arch',
-        group: 'Navigation',
+        group: 'Knowledge & Administration',
         label: 'Architecture',
         subtitle: 'Closed-loop IC ↔ Portfolio multi-agent DAG schematic',
         icon: Cpu,
@@ -123,11 +200,19 @@ export function CommandPalette({
       },
       {
         id: 'nav-settings',
-        group: 'Navigation',
+        group: 'Knowledge & Administration',
         label: 'Settings & Team',
-        subtitle: 'Multi-Fund mandates, White-Label branding, IC Team Roster & BYOK LLMs',
+        subtitle: 'Multi-Fund mandates, firm branding, IC Team Roster & BYOK LLMs',
         icon: Settings,
         action: () => onNavigate('settings'),
+      },
+      {
+        id: 'nav-guide',
+        group: 'Knowledge & Administration',
+        label: 'Workspace Home & Onboarding',
+        subtitle: 'Clean empty-workspace launch checklist & operating cadence',
+        icon: BookOpen,
+        action: () => onNavigate('guide'),
       },
     ];
 
@@ -150,25 +235,6 @@ export function CommandPalette({
       },
     ];
 
-    const actionItems: PaletteItem[] = [
-      {
-        id: 'act-founder-email',
-        group: 'Quick Actions',
-        label: 'Ingest Founder Update Email',
-        subtitle: 'Parse raw monthly update & diff against IC underwriting',
-        icon: Mail,
-        action: () => onOpenFounderUpdate(),
-      },
-      {
-        id: 'act-deal-room',
-        group: 'Quick Actions',
-        label: 'Open V3 Deal Rooms & Document Ingestion',
-        subtitle: 'Upload PDF/XLSX/PPTX/DOCX, detect contradictions, export memos',
-        icon: Sparkles,
-        action: () => onNavigate('studio'),
-      },
-    ];
-
     const companyItems: PaletteItem[] = portfolio.map((c) => ({
       id: `comp-${c.id}`,
       group: 'Portfolio Companies',
@@ -178,7 +244,7 @@ export function CommandPalette({
       action: () => onInspectCompany(c.id),
     }));
 
-    return [...navItems, ...fundItems, ...actionItems, ...companyItems];
+    return [...navItems, ...fundItems, ...companyItems];
   }, [
     workspaces,
     activeWorkspaceId,
@@ -241,9 +307,11 @@ export function CommandPalette({
   if (!open) return null;
 
   const groups: Array<PaletteItem['group']> = [
-    'Navigation',
+    'Deals',
+    'Research & Decisions',
+    'Portfolio',
+    'Knowledge & Administration',
     'Fund Workspaces',
-    'Quick Actions',
     'Portfolio Companies',
   ];
 

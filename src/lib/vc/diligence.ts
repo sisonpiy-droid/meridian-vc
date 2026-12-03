@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { buildNativeMonetaryAmount, convertCurrencyWithPolicy, type FxPolicy } from './currencyPolicy';
 import { buildIcMemoHtml } from './exporter';
 import { generateLlmCompletion } from './llm';
 import { fetchLiveStartupSignals } from './scraper';
@@ -59,7 +60,11 @@ function makeId(prefix: string): string {
 /**
  * Node 2: Bottom-Up TAM & Emerging-Market Pricing-Wall Auditor.
  */
-export function auditBottomUpTam(deal: DealInput, fund: FundProfile): TamAuditResult {
+export function auditBottomUpTam(
+  deal: DealInput,
+  fund: FundProfile,
+  fxPolicy?: FxPolicy | null
+): TamAuditResult {
   const targetBuyers = Math.max(0, Number(deal.targetBuyersCount) || 0);
   const acv = Math.max(0, Number(deal.acvUsd) || 0);
   const claimedTamB = Math.max(0.01, Number(deal.claimedTamB) || 0.01);
@@ -104,8 +109,16 @@ export function auditBottomUpTam(deal: DealInput, fund: FundProfile): TamAuditRe
     const hitsWalletWall = walletShareRatio > threshold && acv >= 150;
     if (hitsHardwareWall || hitsWalletWall) {
       pricingWallFlag = true;
-      const inrApprox = Math.round(acv * 83.3).toLocaleString('en-US');
-      pricingWallNote = `Emerging-market Pricing Wall breach: $${acv} (~₹${inrApprox}) represents ${(
+      const inrConv = convertCurrencyWithPolicy(
+        buildNativeMonetaryAmount({ rawValue: acv, unitRaw: 'raw', currency: 'USD', defaultUnitWhenUnspecified: 'raw' }),
+        'INR',
+        fxPolicy
+      );
+      const localSuffix =
+        inrConv.status === 'converted_with_explicit_fx' && inrConv.convertedBaseAmount !== null
+          ? ` (₹${Math.round(inrConv.convertedBaseAmount).toLocaleString('en-IN')} @ explicit FX)`
+          : ' (native USD; INR equivalent requires explicit FX rate)';
+      pricingWallNote = `Emerging-market Pricing Wall breach: $${acv}${localSuffix} represents ${(
         walletShareRatio * 100
       ).toFixed(1)}% of mass-affluent discretionary wallet (fund cap: ${(threshold * 100).toFixed(
         1

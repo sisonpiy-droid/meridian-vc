@@ -1,10 +1,16 @@
+import {
+  buildNativeMonetaryAmount,
+  convertCurrencyWithPolicy,
+  type FxPolicy,
+  type NativeMonetaryAmount,
+  type SupportedCurrency,
+} from './currencyPolicy';
 import type { DealInput, FundProfile, FundStage } from './types';
 
 // Pure, zero-node-dep pitch-note parser usable on both Client (Quick Mode live preview)
 // and Server (POST /api/diligence auto-enrichment).
-
-const INR_CR_TO_USD_M = 1 / 8.3333;
-const INR_TO_USD = 1 / 83.33;
+// ZERO hardcoded FX defaults: non-USD monetary metrics preserve native currency & units and
+// require an explicit dated sourced FX rate or user-approved assumption for USD conversion.
 
 export interface ExtractedPitchField {
   key: string;
@@ -12,9 +18,19 @@ export interface ExtractedPitchField {
   value: string;
 }
 
+export interface PitchFxReconciliationItem {
+  field: string;
+  status: 'fx_reconciliation_required';
+  originalAmount: NativeMonetaryAmount;
+  missingPair: string;
+  note: string;
+}
+
 export interface PitchParseOutput {
   deal: DealInput;
   extractedFields: ExtractedPitchField[];
+  nativeExtractedMetrics: Array<{ key: string; label: string; amount: NativeMonetaryAmount }>;
+  fxReconciliationRequired: PitchFxReconciliationItem[];
   inferredFieldsCount: number;
 }
 
@@ -26,56 +42,112 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function toUsdM(rawNum: string, currencySym: string | undefined, unit: string | undefined): number {
-  const num = parseFloat(rawNum.replace(/,/g, ''));
-  if (!Number.isFinite(num) || num <= 0) return NaN;
-  const u = (unit || '').toLowerCase();
-  const isInr = Boolean(currencySym && /₹|rs\.?|inr/i.test(currencySym));
-
-  if (isInr) {
-    if (u.startsWith('cr')) return round2(num * INR_CR_TO_USD_M);
-    if (u.startsWith('l')) return round2((num / 100) * INR_CR_TO_USD_M);
-    return round2((num * INR_TO_USD) / 1_000_000);
-  }
-
-  if (u === 'b' || u === 'bn' || u === 'billion') return round2(num * 1000);
-  if (u === 'm' || u === 'mm' || u === 'mn' || u === 'million') return round2(num);
-  if (u === 'k' || u === 'thousand') return round2(num / 1000);
-  return num >= 10000 ? round2(num / 1_000_000) : round2(num);
+function resolveSymCurrency(currencySym: string | undefined): SupportedCurrency {
+  if (!currencySym) return 'USD';
+  if (/₹|rs\.?|inr/i.test(currencySym)) return 'INR';
+  if (/€|eur/i.test(currencySym)) return 'EUR';
+  if (/£|gbp/i.test(currencySym)) return 'GBP';
+  return 'USD';
 }
 
-function toUsdK(rawNum: string, currencySym: string | undefined, unit: string | undefined): number {
+function convertTokenToUsdM(
+  rawNum: string,
+  currencySym: string | undefined,
+  unit: string | undefined,
+  fxPolicy: FxPolicy | null | undefined,
+  defaultUnitWhenUnspecified: 'millions' | 'crores' | 'thousands' | 'raw' = 'millions'
+): {
+  usdM: number | null;
+  nativeAmount: NativeMonetaryAmount | null;
+  fxReconciliation?: { missingPair: string; note: string };
+} {
   const num = parseFloat(rawNum.replace(/,/g, ''));
-  if (!Number.isFinite(num) || num < 0) return NaN;
-  const u = (unit || '').toLowerCase();
-  const isInr = Boolean(currencySym && /₹|rs\.?|inr/i.test(currencySym));
-
-  if (isInr) {
-    if (u.startsWith('cr')) return round1(num * INR_CR_TO_USD_M * 1000);
-    if (u.startsWith('l')) return round1((num / 100) * INR_CR_TO_USD_M * 1000);
-    return round1((num * INR_TO_USD) / 1000);
+  if (!Number.isFinite(num) || num <= 0) return { usdM: null, nativeAmount: null };
+  const currency = resolveSymCurrency(currencySym);
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: num,
+    unitRaw: unit,
+    currency,
+    defaultUnitWhenUnspecified: currency === 'INR' && defaultUnitWhenUnspecified === 'millions' ? 'crores' : defaultUnitWhenUnspecified,
+  });
+  const conv = convertCurrencyWithPolicy(nativeAmount, 'USD', fxPolicy);
+  if (conv.status === 'fx_reconciliation_required' || conv.convertedMillions === null) {
+    return {
+      usdM: null,
+      nativeAmount,
+      fxReconciliation: {
+        missingPair: conv.missingPair || `${currency}/USD`,
+        note: conv.note,
+      },
+    };
   }
-
-  if (u === 'm' || u === 'mm' || u === 'million') return round1(num * 1000);
-  if (u === 'k' || u === 'thousand') return round1(num);
-  return num >= 1000 ? round1(num / 1000) : round1(num);
+  return { usdM: round2(conv.convertedMillions), nativeAmount };
 }
 
-function toUsdUnit(rawNum: string, currencySym: string | undefined, unit: string | undefined): number {
+function convertTokenToUsdK(
+  rawNum: string,
+  currencySym: string | undefined,
+  unit: string | undefined,
+  fxPolicy: FxPolicy | null | undefined
+): {
+  usdK: number | null;
+  nativeAmount: NativeMonetaryAmount | null;
+  fxReconciliation?: { missingPair: string; note: string };
+} {
   const num = parseFloat(rawNum.replace(/,/g, ''));
-  if (!Number.isFinite(num) || num <= 0) return NaN;
-  const u = (unit || '').toLowerCase();
-  const isInr = Boolean(currencySym && /₹|rs\.?|inr/i.test(currencySym));
-
-  if (isInr) {
-    if (u.startsWith('cr')) return Math.round(num * 10_000_000 * INR_TO_USD);
-    if (u.startsWith('l')) return Math.round(num * 100_000 * INR_TO_USD);
-    return Math.max(1, Math.round(num * INR_TO_USD));
+  if (!Number.isFinite(num) || num < 0) return { usdK: null, nativeAmount: null };
+  const currency = resolveSymCurrency(currencySym);
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: num,
+    unitRaw: unit,
+    currency,
+    defaultUnitWhenUnspecified: currency === 'INR' ? 'lakhs' : num >= 1000 ? 'raw' : 'thousands',
+  });
+  const conv = convertCurrencyWithPolicy(nativeAmount, 'USD', fxPolicy);
+  if (conv.status === 'fx_reconciliation_required' || conv.convertedBaseAmount === null) {
+    return {
+      usdK: null,
+      nativeAmount,
+      fxReconciliation: {
+        missingPair: conv.missingPair || `${currency}/USD`,
+        note: conv.note,
+      },
+    };
   }
+  return { usdK: round1(conv.convertedBaseAmount / 1000), nativeAmount };
+}
 
-  if (u === 'k' || u === 'thousand') return Math.round(num * 1000);
-  if (u === 'm' || u === 'million') return Math.round(num * 1_000_000);
-  return Math.round(num);
+function convertTokenToUsdUnit(
+  rawNum: string,
+  currencySym: string | undefined,
+  unit: string | undefined,
+  fxPolicy: FxPolicy | null | undefined
+): {
+  usdUnit: number | null;
+  nativeAmount: NativeMonetaryAmount | null;
+  fxReconciliation?: { missingPair: string; note: string };
+} {
+  const num = parseFloat(rawNum.replace(/,/g, ''));
+  if (!Number.isFinite(num) || num <= 0) return { usdUnit: null, nativeAmount: null };
+  const currency = resolveSymCurrency(currencySym);
+  const nativeAmount = buildNativeMonetaryAmount({
+    rawValue: num,
+    unitRaw: unit,
+    currency,
+    defaultUnitWhenUnspecified: 'raw',
+  });
+  const conv = convertCurrencyWithPolicy(nativeAmount, 'USD', fxPolicy);
+  if (conv.status === 'fx_reconciliation_required' || conv.convertedBaseAmount === null) {
+    return {
+      usdUnit: null,
+      nativeAmount,
+      fxReconciliation: {
+        missingPair: conv.missingPair || `${currency}/USD`,
+        note: conv.note,
+      },
+    };
+  }
+  return { usdUnit: Math.max(1, Math.round(conv.convertedBaseAmount)), nativeAmount };
 }
 
 function inferStage(text: string, fallback: FundStage): FundStage {
@@ -154,10 +226,38 @@ export function extractDealMetricsFromPitch(params: {
   rawPitchText: string;
   fundProfile?: FundProfile;
   baseDeal?: Partial<DealInput>;
+  fxPolicy?: FxPolicy | null;
 }): PitchParseOutput {
   const text = (params.rawPitchText || '').trim();
   const fund = params.fundProfile;
+  const fxPolicy = params.fxPolicy ?? null;
   const extractedFields: ExtractedPitchField[] = [];
+  const nativeExtractedMetrics: Array<{ key: string; label: string; amount: NativeMonetaryAmount }> = [];
+  const fxReconciliationRequired: PitchFxReconciliationItem[] = [];
+
+  const trackNativeAndFx = (
+    key: string,
+    label: string,
+    res: { nativeAmount: NativeMonetaryAmount | null; fxReconciliation?: { missingPair: string; note: string } }
+  ) => {
+    if (res.nativeAmount) {
+      nativeExtractedMetrics.push({ key, label, amount: res.nativeAmount });
+      if (res.fxReconciliation) {
+        fxReconciliationRequired.push({
+          field: key,
+          status: 'fx_reconciliation_required',
+          originalAmount: res.nativeAmount,
+          missingPair: res.fxReconciliation.missingPair,
+          note: res.fxReconciliation.note,
+        });
+        extractedFields.push({
+          key,
+          label: `${label} (Native)`,
+          value: `${res.nativeAmount.formattedNative} [FX Reconciliation Required]`,
+        });
+      }
+    }
+  };
 
   // Derive company name if omitted
   let companyName = (params.companyName || params.baseDeal?.companyName || '').trim();
@@ -197,35 +297,37 @@ export function extractDealMetricsFromPitch(params: {
   // 1. ARR ($M) or MRR ($K -> ARR $M)
   let arrM: number | undefined;
   const arrPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|k|cr|crore|lakh|l)?\s*(?:in\s+|net\s+|annualized\s+)?arr\b/i,
-    /\barr\b[^0-9$₹\n]{0,18}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|k|cr|crore|lakh|l)?/i,
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?\s*(?:net\s+)?(?:annual(?:ized)?\s+)?revenue\b/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|k|cr|crore|lakh|l)?\s*(?:in\s+|net\s+|annualized\s+)?arr\b/i,
+    /\barr\b[^0-9$₹€£\n]{0,18}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|k|cr|crore|lakh|l)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?\s*(?:net\s+)?(?:annual(?:ized)?\s+)?revenue\b/i,
   ];
   for (const re of arrPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdM(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val > 0 && val < 5000) {
-        arrM = val;
-        extractedFields.push({ key: 'arrM', label: 'ARR', value: `$${val}M` });
-        break;
+      const res = convertTokenToUsdM(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('arrM', 'ARR', res);
+      if (res.usdM !== null && res.usdM > 0 && res.usdM < 5000) {
+        arrM = res.usdM;
+        extractedFields.push({ key: 'arrM', label: 'ARR', value: `$${res.usdM}M` });
       }
+      if (res.nativeAmount) break;
     }
   }
-  if (arrM === undefined) {
+  if (arrM === undefined && !nativeExtractedMetrics.some((x) => x.key === 'arrM')) {
     const mrrPatterns = [
-      /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?\s*(?:in\s+)?mrr\b/i,
-      /\bmrr\b[^0-9$₹\n]{0,18}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?/i,
+      /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?\s*(?:in\s+)?mrr\b/i,
+      /\bmrr\b[^0-9$₹€£\n]{0,18}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?/i,
     ];
     for (const re of mrrPatterns) {
       const m = text.match(re);
       if (m?.[2]) {
-        const mrrK = toUsdK(m[2], m[1], m[3]);
-        if (!Number.isNaN(mrrK) && mrrK > 0) {
-          arrM = round2((mrrK * 12) / 1000);
+        const res = convertTokenToUsdK(m[2], m[1], m[3], fxPolicy);
+        trackNativeAndFx('arrM', 'ARR (from MRR)', res);
+        if (res.usdK !== null && res.usdK > 0) {
+          arrM = round2((res.usdK * 12) / 1000);
           extractedFields.push({ key: 'arrM', label: 'ARR (from MRR)', value: `$${arrM}M` });
-          break;
         }
+        if (res.nativeAmount) break;
       }
     }
   }
@@ -233,18 +335,19 @@ export function extractDealMetricsFromPitch(params: {
   // 2. GMV ($M optional)
   let gmvM: number | undefined;
   const gmvPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|k|cr|crore)?\s*(?:annual(?:ized)?\s+)?gmv\b/i,
-    /\bgmv\b[^0-9$₹\n]{0,20}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|k|cr|crore)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|k|cr|crore)?\s*(?:annual(?:ized)?\s+)?gmv\b/i,
+    /\bgmv\b[^0-9$₹€£\n]{0,20}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|k|cr|crore)?/i,
   ];
   for (const re of gmvPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdM(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val > 0) {
-        gmvM = val;
-        extractedFields.push({ key: 'gmvM', label: 'GMV', value: `$${val}M` });
-        break;
+      const res = convertTokenToUsdM(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('gmvM', 'GMV', res);
+      if (res.usdM !== null && res.usdM > 0) {
+        gmvM = res.usdM;
+        extractedFields.push({ key: 'gmvM', label: 'GMV', value: `$${res.usdM}M` });
       }
+      if (res.nativeAmount) break;
     }
   }
 
@@ -263,36 +366,38 @@ export function extractDealMetricsFromPitch(params: {
   // 3. Ask / Raising ($M)
   let askAmountM: number | undefined;
   const askPatterns = [
-    /\b(?:raising|seeking|ask(?:ing)?|round\s+size|check(?:\s+size)?)\b[^0-9$₹\n]{0,20}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|mn|k|cr|crore)?/i,
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|cr|crore)\s+(?:pre[\s-]?seed|seed|series\s*[ab]|round|ask)\b/i,
+    /\b(?:raising|seeking|ask(?:ing)?|round\s+size|check(?:\s+size)?)\b[^0-9$₹€£\n]{0,20}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|mn|k|cr|crore)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|cr|crore)\s+(?:pre[\s-]?seed|seed|series\s*[ab]|round|ask)\b/i,
   ];
   for (const re of askPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdM(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val > 0 && val <= 500) {
-        askAmountM = val;
-        extractedFields.push({ key: 'askAmountM', label: 'Ask', value: `$${val}M` });
-        break;
+      const res = convertTokenToUsdM(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('askAmountM', 'Ask', res);
+      if (res.usdM !== null && res.usdM > 0 && res.usdM <= 500) {
+        askAmountM = res.usdM;
+        extractedFields.push({ key: 'askAmountM', label: 'Ask', value: `$${res.usdM}M` });
       }
+      if (res.nativeAmount) break;
     }
   }
 
   // 4. Pre-Money Valuation ($M)
   let preMoneyValuationM: number | undefined;
   const valPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|cr|crore)?\s*(?:pre[\s-]?money|pre\b|val(?:uation)?|cap\b)/i,
-    /\b(?:pre[\s-]?money|valuation|val\s+cap|post[\s-]?money)\b[^0-9$₹\n]{0,20}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|cr|crore)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|cr|crore)?\s*(?:pre[\s-]?money|pre\b|val(?:uation)?|cap\b)/i,
+    /\b(?:pre[\s-]?money|valuation|val\s+cap|post[\s-]?money)\b[^0-9$₹€£\n]{0,20}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|m|mm|mn|cr|crore)?/i,
   ];
   for (const re of valPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdM(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val >= 0.5 && val <= 10000) {
-        preMoneyValuationM = val;
-        extractedFields.push({ key: 'preMoneyValuationM', label: 'Pre-Money', value: `$${val}M` });
-        break;
+      const res = convertTokenToUsdM(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('preMoneyValuationM', 'Pre-Money', res);
+      if (res.usdM !== null && res.usdM >= 0.5 && res.usdM <= 10000) {
+        preMoneyValuationM = res.usdM;
+        extractedFields.push({ key: 'preMoneyValuationM', label: 'Pre-Money', value: `$${res.usdM}M` });
       }
+      if (res.nativeAmount) break;
     }
   }
 
@@ -339,36 +444,38 @@ export function extractDealMetricsFromPitch(params: {
   // 7. Monthly Burn ($K)
   let monthlyBurnK: number | undefined;
   const burnPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?\s*(?:\/\s*mo(?:nth)?\s+)?(?:monthly\s+)?(?:net\s+)?burn\b/i,
-    /\b(?:monthly\s+)?(?:net\s+)?burn(?:ing|s|\s+rate)?\b[^0-9$₹,;.\n]{0,18}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?\s*(?:\/\s*mo(?:nth)?\s+)?(?:monthly\s+)?(?:net\s+)?burn\b/i,
+    /\b(?:monthly\s+)?(?:net\s+)?burn(?:ing|s|\s+rate)?\b[^0-9$₹€£,;.\n]{0,18}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|k|l|lakh|cr)?/i,
   ];
   for (const re of burnPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdK(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val >= 0 && val <= 10000) {
-        monthlyBurnK = val;
-        extractedFields.push({ key: 'monthlyBurnK', label: 'Burn', value: `$${val}K/mo` });
-        break;
+      const res = convertTokenToUsdK(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('monthlyBurnK', 'Burn', res);
+      if (res.usdK !== null && res.usdK >= 0 && res.usdK <= 10000) {
+        monthlyBurnK = res.usdK;
+        extractedFields.push({ key: 'monthlyBurnK', label: 'Burn', value: `$${res.usdK}K/mo` });
       }
+      if (res.nativeAmount) break;
     }
   }
 
   // 8. Cash on Hand ($M) or Runway (months)
   let cashOnHandM: number | undefined;
   const cashPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?\s*(?:in\s+)?cash(?:\s+(?:on\s+hand|in\s+the\s+bank|left|balance))?/i,
-    /\bcash(?:\s+(?:on\s+hand|in\s+the\s+bank|balance))?\b[^0-9$₹\n]{0,18}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?\s*(?:in\s+)?cash(?:\s+(?:on\s+hand|in\s+the\s+bank|left|balance))?/i,
+    /\bcash(?:\s+(?:on\s+hand|in\s+the\s+bank|balance))?\b[^0-9$₹€£\n]{0,18}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(m|mm|k|cr|crore)?/i,
   ];
   for (const re of cashPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdM(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val > 0) {
-        cashOnHandM = val;
-        extractedFields.push({ key: 'cashOnHandM', label: 'Cash', value: `$${val}M` });
-        break;
+      const res = convertTokenToUsdM(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('cashOnHandM', 'Cash', res);
+      if (res.usdM !== null && res.usdM > 0) {
+        cashOnHandM = res.usdM;
+        extractedFields.push({ key: 'cashOnHandM', label: 'Cash', value: `$${res.usdM}M` });
       }
+      if (res.nativeAmount) break;
     }
   }
   if (cashOnHandM === undefined && monthlyBurnK && monthlyBurnK > 0) {
@@ -385,8 +492,8 @@ export function extractDealMetricsFromPitch(params: {
   // 9. Claimed TAM ($B)
   let claimedTamB: number | undefined;
   const tamPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|billion|t|trillion|m|million|cr|crore)?\s*(?:global\s+|total\s+|addressable\s+)?(?:tam|market(?:\s+opportunity|\s+size)?)\b/i,
-    /\btam\b[^0-9$₹\n]{0,18}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|billion|m|million|cr|crore)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|billion|t|trillion|m|million|cr|crore)?\s*(?:global\s+|total\s+|addressable\s+)?(?:tam|market(?:\s+opportunity|\s+size)?)\b/i,
+    /\btam\b[^0-9$₹€£\n]{0,18}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(b|bn|billion|m|million|cr|crore)?/i,
   ];
   for (const re of tamPatterns) {
     const m = text.match(re);
@@ -394,13 +501,15 @@ export function extractDealMetricsFromPitch(params: {
       const u = (m[3] || '').toLowerCase();
       const raw = parseFloat(m[2].replace(/,/g, ''));
       if (Number.isFinite(raw) && raw > 0) {
-        let tamB = raw;
-        if (u === 't' || u === 'trillion') tamB = raw * 1000;
-        else if (u === 'm' || u === 'million') tamB = raw / 1000;
-        else if (u.startsWith('cr')) tamB = (raw * INR_CR_TO_USD_M) / 1000;
-        claimedTamB = round2(Math.max(0.1, tamB));
-        extractedFields.push({ key: 'claimedTamB', label: 'Claimed TAM', value: `$${claimedTamB}B` });
-        break;
+        const effUnit = u === 't' || u === 'trillion' ? 'billions' : m[3] || 'billions';
+        const effRaw = u === 't' || u === 'trillion' ? raw * 1000 : raw;
+        const res = convertTokenToUsdM(String(effRaw), m[1], effUnit, fxPolicy);
+        trackNativeAndFx('claimedTamB', 'Claimed TAM', res);
+        if (res.usdM !== null && res.usdM > 0) {
+          claimedTamB = round2(Math.max(0.1, res.usdM / 1000));
+          extractedFields.push({ key: 'claimedTamB', label: 'Claimed TAM', value: `$${claimedTamB}B` });
+        }
+        if (res.nativeAmount) break;
       }
     }
   }
@@ -408,37 +517,40 @@ export function extractDealMetricsFromPitch(params: {
   // 10. ACV / Retail Price ($), CAC ($), LTV ($), LTV:CAC ratio, Target Buyers (#)
   let acvUsd: number | undefined;
   const acvPatterns = [
-    /([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k|thousand|l|lakh)?\s*(?:annual\s+)?(?:acv|arpu|ticket|asp)\b/i,
-    /\b(?:acv|arpu|retailing\s+at|priced\s+at)\b[^0-9$₹\n]{0,14}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k|thousand|l|lakh)?/i,
+    /([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k|thousand|l|lakh)?\s*(?:annual\s+)?(?:acv|arpu|ticket|asp)\b/i,
+    /\b(?:acv|arpu|retailing\s+at|priced\s+at)\b[^0-9$₹€£\n]{0,14}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k|thousand|l|lakh)?/i,
   ];
   for (const re of acvPatterns) {
     const m = text.match(re);
     if (m?.[2]) {
-      const val = toUsdUnit(m[2], m[1], m[3]);
-      if (!Number.isNaN(val) && val > 0) {
-        acvUsd = val;
-        extractedFields.push({ key: 'acvUsd', label: 'ACV / Price', value: `$${val.toLocaleString('en-US')}` });
-        break;
+      const res = convertTokenToUsdUnit(m[2], m[1], m[3], fxPolicy);
+      trackNativeAndFx('acvUsd', 'ACV / Price', res);
+      if (res.usdUnit !== null && res.usdUnit > 0) {
+        acvUsd = res.usdUnit;
+        extractedFields.push({ key: 'acvUsd', label: 'ACV / Price', value: `$${res.usdUnit.toLocaleString('en-US')}` });
       }
+      if (res.nativeAmount) break;
     }
   }
 
   let cacUsd: number | undefined;
   const cacMatch =
-    text.match(/\bcac\b[^0-9$₹\n]{0,12}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?/i) ||
-    text.match(/([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?\s*cac\b/i);
+    text.match(/\bcac\b[^0-9$₹€£\n]{0,12}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?/i) ||
+    text.match(/([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?\s*cac\b/i);
   if (cacMatch?.[2]) {
-    const val = toUsdUnit(cacMatch[2], cacMatch[1], cacMatch[3]);
-    if (!Number.isNaN(val) && val > 0) cacUsd = val;
+    const res = convertTokenToUsdUnit(cacMatch[2], cacMatch[1], cacMatch[3], fxPolicy);
+    trackNativeAndFx('cacUsd', 'CAC', res);
+    if (res.usdUnit !== null && res.usdUnit > 0) cacUsd = res.usdUnit;
   }
 
   let ltvUsd: number | undefined;
   const ltvMatch =
-    text.match(/\bltv\b[^0-9$₹\n]{0,12}([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?/i) ||
-    text.match(/([$₹]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?\s*ltv\b/i);
+    text.match(/\bltv\b[^0-9$₹€£\n]{0,12}([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?/i) ||
+    text.match(/([$₹€£]|rs\.?\s*)([\d,]+(?:\.\d+)?)\s*(k)?\s*ltv\b/i);
   if (ltvMatch?.[2]) {
-    const val = toUsdUnit(ltvMatch[2], ltvMatch[1], ltvMatch[3]);
-    if (!Number.isNaN(val) && val > 0) ltvUsd = val;
+    const res = convertTokenToUsdUnit(ltvMatch[2], ltvMatch[1], ltvMatch[3], fxPolicy);
+    trackNativeAndFx('ltvUsd', 'LTV', res);
+    if (res.usdUnit !== null && res.usdUnit > 0) ltvUsd = res.usdUnit;
   }
 
   const ltvCacMatch =
@@ -591,6 +703,8 @@ export function extractDealMetricsFromPitch(params: {
   return {
     deal,
     extractedFields,
+    nativeExtractedMetrics,
+    fxReconciliationRequired,
     inferredFieldsCount: extractedFields.length,
   };
 }

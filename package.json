@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test test/meridian.test.mjs test/ascension-v3-core.test.mjs test/meridian-vc-v3.test.mjs",
+    "test": "node --import tsx --test test/meridian.test.mjs test/ascension-v3-core.test.mjs test/meridian-vc-v3.test.mjs test/meridian-vc-v4.test.mjs",
     "worker": "node --import tsx scripts/worker.mjs --once",
     "eval": "node --import tsx eval/run-eval.mjs",
     "db:migrate": "node scripts/migrate.mjs",
