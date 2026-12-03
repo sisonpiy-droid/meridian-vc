@@ -1,4 +1,10 @@
 import {
+  VERIFIED_GEMINI_DIRECT_MODELS,
+  callGeminiDirect,
+  getGeminiDirectApiKeys,
+  isGeminiDirectConfigured,
+} from '@/lib/platform/geminiDirect';
+import {
   VERIFIED_GOOGLE_MODELS,
   callGoogleViaOpenRouter,
   getOpenRouterApiKey,
@@ -40,11 +46,12 @@ export interface ModelConnectivityResult {
 
 function readEnvKey(provider: LlmProvider): string {
   if (provider === 'local') return '';
-  return getOpenRouterApiKey();
+  return getGeminiDirectApiKeys()[0] || getOpenRouterApiKey();
 }
 
 export function resolveEffectiveLlmConfig(config?: LlmConfig): ResolvedLlmConfig {
-  const requested: LlmProvider = config?.provider ?? (getOpenRouterApiKey() ? 'gemini' : 'local');
+  const requested: LlmProvider =
+    config?.provider ?? (isGeminiDirectConfigured() || getOpenRouterApiKey() ? 'gemini' : 'local');
   if (requested === 'local') {
     return {
       provider: 'local',
@@ -127,6 +134,40 @@ export async function generateLlmCompletion(params: {
           ? 'Using deterministic local institutional quant engine.'
           : 'OPENROUTER_API_KEY not configured; auto-fallback to local quant engine.',
     };
+  }
+
+  const useDirectGemini =
+    isGeminiDirectConfigured() ||
+    resolved.apiKey.startsWith('AIza') ||
+    resolved.apiKey.startsWith('AQ.');
+
+  if (useDirectGemini) {
+    const direct = await callGeminiDirect({
+      apiKey: resolved.apiKey.startsWith('sk-or-') ? undefined : resolved.apiKey,
+      model: VERIFIED_GEMINI_DIRECT_MODELS.default,
+      systemPrompt: params.systemPrompt,
+      userPrompt: params.userPrompt,
+      maxTokens: params.maxTokens ?? 900,
+      timeoutMs: params.timeoutMs ?? 15_000,
+    });
+    if (direct.ok && direct.text) {
+      return {
+        ok: true,
+        text: direct.text,
+        mode: 'live-llm',
+        providerUsed: `gemini-direct:${direct.modelUsed}`,
+        latencyMs: direct.latencyMs,
+      };
+    }
+    if (!getOpenRouterApiKey()) {
+      return {
+        ok: false,
+        mode: 'local-quant-engine',
+        providerUsed: DEFAULT_LLM_MODELS.local,
+        latencyMs: direct.latencyMs,
+        note: direct.error || mapProviderHttpError('gemini', direct.httpStatus ?? 503),
+      };
+    }
   }
 
   const res = await callGoogleViaOpenRouter({
