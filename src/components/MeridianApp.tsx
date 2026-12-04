@@ -11,24 +11,22 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
-  Command,
   Cpu,
   FileSearch,
   FlaskConical,
   FolderKanban,
-  GitCompareArrows,
+  Home,
   Info,
+  Kanban,
   KeyRound,
-  Layers,
   Menu,
   Network,
   Plug,
   Plus,
+  Scale,
   Settings,
   ShieldAlert,
   ShieldCheck,
-  Sliders,
-  Users,
   Webhook,
   X,
 } from 'lucide-react';
@@ -81,11 +79,13 @@ import { AscensionDiligenceStudio } from './AscensionDiligenceStudio';
 import { AscensionV3Workspace } from './AscensionV3Workspace';
 import { CommandPalette } from './CommandPalette';
 import { CreateFundModal } from './CreateFundModal';
+import { DealPipelineView } from './DealPipelineView';
 import { DecisionGraphV4View } from './DecisionGraphV4View';
 import { FinancialForensicsV4View } from './FinancialForensicsV4View';
 import { formatMoneyM } from './formatters';
 import { FounderPortalManagerView } from './FounderPortalManagerView';
 import { FundConstructionLabView } from './FundConstructionLabView';
+import { HomeShowcaseView } from './HomeShowcaseView';
 import { HowToUseView } from './HowToUseView';
 import { IcDiligenceView } from './IcDiligenceView';
 import { InstitutionalMemoryV4View } from './InstitutionalMemoryV4View';
@@ -97,18 +97,19 @@ import { PortfolioReserveView } from './PortfolioReserveView';
 import { ProviderCenterV4View } from './ProviderCenterV4View';
 import { ResearchEvalsView } from './ResearchEvalsView';
 import { type SettingsSubTab, SettingsView } from './SettingsView';
+import { TermSheetLabView } from './TermSheetLabView';
 import type { UxLayer } from '@/lib/platform/types';
 
 const MERIDIAN_PLATFORM_THEME: PlatformTheme = {
   mode: 'light',
-  accentBg: 'bg-[#0E1A36]',
-  accentText: 'text-[#FBFBFC]',
-  accentBorder: 'border-[#4A67E8]',
-  panelBg: 'bg-[#FBFBFC]/95',
+  accentBg: 'bg-[#0B3B2E]',
+  accentText: 'text-[#F7F7F3]',
+  accentBorder: 'border-[#0B3B2E]/25',
+  panelBg: 'bg-[#F7F7F3]/95',
   cardBg: 'bg-[#FFFFFF]',
-  borderColor: 'border-[#D9DCE5]',
-  primaryText: 'text-[#121A2E]',
-  mutedText: 'text-[#4D5670]',
+  borderColor: 'border-[#E2E4DD]',
+  primaryText: 'text-[#111715]',
+  mutedText: 'text-[#4E5A54]',
 };
 
 interface MeridianAppProps {
@@ -127,8 +128,8 @@ interface NavItemDef {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const SECTION_29_GROUPS: Array<{
-  id: NavGroupId;
+const PRIMARY_WORKBENCH_GROUPS: Array<{
+  id: 'deals' | 'models' | 'portfolio';
   label: string;
   defaultView: WorkspaceView;
   items: NavItemDef[];
@@ -136,21 +137,22 @@ const SECTION_29_GROUPS: Array<{
   {
     id: 'deals',
     label: 'Deals',
-    defaultView: 'deal-rooms',
+    defaultView: 'pipeline',
     items: [
-      { id: 'deal-rooms', label: 'Deal Rooms (10-Tab OS)', icon: FolderKanban },
+      { id: 'pipeline', label: 'Partner Pipeline', icon: Kanban },
+      { id: 'deal-rooms', label: 'Deal Rooms (10-Tab)', icon: FolderKanban },
       { id: 'ic', label: 'Quick IC Screen', icon: ShieldCheck },
       { id: 'founder-portal', label: 'Founder Portal', icon: KeyRound },
     ],
   },
   {
-    id: 'research',
-    label: 'Research & Decisions',
-    defaultView: 'forensics',
+    id: 'models',
+    label: 'Models',
+    defaultView: 'term-sheet',
     items: [
+      { id: 'term-sheet', label: 'Term Sheet & Waterfall', icon: Scale },
+      { id: 'fund-lab', label: 'Fund Construction Lab', icon: Calculator },
       { id: 'forensics', label: 'Financial Forensics', icon: FileSearch },
-      { id: 'decision-graph', label: 'Decision Graph', icon: Network },
-      { id: 'studio', label: 'Deep Lab & Handoff', icon: FlaskConical },
     ],
   },
   {
@@ -160,36 +162,53 @@ const SECTION_29_GROUPS: Array<{
     items: [
       { id: 'portfolio', label: 'Portfolio & Reserves', icon: Briefcase },
       { id: 'interventions', label: 'Interventions & Drift', icon: ClipboardCheck },
-      { id: 'fund-lab', label: 'Fund Construction Lab', icon: Calculator },
+    ],
+  },
+];
+
+const MORE_DROPDOWN_SECTIONS: Array<{
+  title: string;
+  items: NavItemDef[];
+}> = [
+  {
+    title: 'Graph & Institutional Memory',
+    items: [
+      { id: 'decision-graph', label: 'Decision Graph', icon: Network },
+      { id: 'studio', label: 'Deep Lab & Handoff', icon: FlaskConical },
+      { id: 'memory', label: 'Institutional Memory', icon: BookMarked },
     ],
   },
   {
-    id: 'admin',
-    label: 'Knowledge & Administration',
-    defaultView: 'memory',
+    title: 'Operations & Trust',
     items: [
-      { id: 'memory', label: 'Institutional Memory', icon: BookMarked },
       { id: 'providers', label: 'Providers & Readiness', icon: Plug },
       { id: 'integrations', label: 'Webhooks', icon: Webhook },
       { id: 'evals', label: 'AI Trust & Evals', icon: BarChart3 },
       { id: 'architecture', label: 'Architecture', icon: Cpu },
+    ],
+  },
+  {
+    title: 'Firm & Onboarding',
+    items: [
       { id: 'settings', label: 'Settings & Team', icon: Settings },
+      { id: 'guide', label: 'How to Use', icon: BookOpen },
     ],
   },
 ];
 
 function resolveGroupForView(view: WorkspaceView): NavGroupId {
-  for (const grp of SECTION_29_GROUPS) {
+  if (view === 'home') return 'home';
+  for (const grp of PRIMARY_WORKBENCH_GROUPS) {
     if (grp.items.some((i) => i.id === view)) return grp.id;
   }
-  return 'deals';
+  return 'more';
 }
 
 export function MeridianApp({ evalReport }: MeridianAppProps) {
   const initialDefaults = useMemo(() => buildDefaultFundWorkspaces(), []);
 
   const [hydrated, setHydrated] = useState(false);
-  const [activeView, setActiveView] = useState<WorkspaceView>('guide');
+  const [activeView, setActiveView] = useState<WorkspaceView>('home');
   const [hasWorked, setHasWorked] = useState(false);
   const [onboardingMeta, setOnboardingMeta] = useState<OnboardingProgressMeta>({
     brandedFund: false,
@@ -213,6 +232,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
   const [selectedPortfolioCompanyId, setSelectedPortfolioCompanyId] = useState<string | null>(null);
   const [openUpdateDrawerToken, setOpenUpdateDrawerToken] = useState(0);
+  const [openAddDealToken, setOpenAddDealToken] = useState(0);
 
   const [webhookConfig, setWebhookConfig] = useState<WebhookConfig>(DEFAULT_WEBHOOK_CONFIG);
   const [webhookLogs, setWebhookLogs] = useState<WebhookDeliveryLog[]>([]);
@@ -220,6 +240,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('fund');
   const [fundDropdownOpen, setFundDropdownOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [createFundOpen, setCreateFundOpen] = useState(false);
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -233,10 +254,11 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fundDropdownRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   const activeGroupId = useMemo(() => resolveGroupForView(activeView), [activeView]);
-  const activeGroup = useMemo(
-    () => SECTION_29_GROUPS.find((g) => g.id === activeGroupId) || SECTION_29_GROUPS[0],
+  const activeSecondaryGroup = useMemo(
+    () => PRIMARY_WORKBENCH_GROUPS.find((g) => g.id === activeGroupId) || null,
     [activeGroupId]
   );
 
@@ -283,6 +305,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   );
 
   // Hydrate persisted multi-fund workspace from localStorage / sessionStorage
+  // Always lands calmly on 'home' rather than dumping into a crowded workbench.
   useEffect(() => {
     const worked = loadHasWorked();
     const loadedWorkspaces = loadFundWorkspaces();
@@ -297,7 +320,6 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     const activeWs = loadedWorkspaces.find((w) => w.id === loadedActiveId) || loadedWorkspaces[0];
 
     setHasWorked(worked);
-    setActiveView(worked ? 'deal-rooms' : 'guide');
     setWorkspaces(loadedWorkspaces);
     setActiveWorkspaceId(activeWs.id);
     setFirmIdentity(loadedFirm);
@@ -311,16 +333,22 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     setHydrated(true);
   }, []);
 
-  // Close fund dropdown on click outside / Escape
+  // Close fund dropdown / More menu on click outside / Escape
   useEffect(() => {
-    if (!fundDropdownOpen) return;
+    if (!fundDropdownOpen && !moreMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (fundDropdownRef.current && !fundDropdownRef.current.contains(e.target as Node)) {
         setFundDropdownOpen(false);
       }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFundDropdownOpen(false);
+      if (e.key === 'Escape') {
+        setFundDropdownOpen(false);
+        setMoreMenuOpen(false);
+      }
     };
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKey);
@@ -328,7 +356,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKey);
     };
-  }, [fundDropdownOpen]);
+  }, [fundDropdownOpen, moreMenuOpen]);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -890,8 +918,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     saveHasWorked(false);
     setOnboardingMeta({ brandedFund: false, invitedTeamOrSlack: false });
     saveOnboardingMeta({ brandedFund: false, invitedTeamOrSlack: false });
-    setActiveView('guide');
-    notify('Onboarding reset — How to Use is now your default landing page.', 'info');
+    setActiveView('home');
+    notify('Onboarding reset — returned to MeridianVC Home.', 'info');
   }, [notify]);
 
   const handleResetDefaults = useCallback(() => {
@@ -908,7 +936,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     setWebhookConfig(DEFAULT_WEBHOOK_CONFIG);
     setWebhookLogs([]);
     setLlmConfig({ provider: 'local', apiKey: '', model: '' });
-    setActiveView('guide');
+    setActiveView('home');
     notify('Workspace reset to default Multi-Fund MeridianVC setup.', 'info');
   }, [notify]);
 
@@ -940,28 +968,37 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
   const navigate = useCallback((view: WorkspaceView) => {
     setActiveView(view);
+    setMoreMenuOpen(false);
     setMobileDrawerOpen(false);
   }, []);
 
   const openSettingsTab = useCallback((tab: SettingsSubTab) => {
     setSettingsSubTab(tab);
     setActiveView('settings');
+    setMoreMenuOpen(false);
     setMobileDrawerOpen(false);
   }, []);
 
+  const handleNewDealCta = useCallback(() => {
+    setActiveView('pipeline');
+    setMoreMenuOpen(false);
+    setMobileDrawerOpen(false);
+    setOpenAddDealToken((n) => n + 1);
+  }, []);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F2F4F8] text-[#121A2E] overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[#F7F7F3] text-[#111715] overflow-x-clip">
       {/* =================================================================== */}
-      {/* DEEP FOREST INSTITUTIONAL MASTHEAD + MULTI-FUND SWITCHER            */}
+      {/* AIRY 56px STICKY SOVEREIGN IVORY TOP BAR                            */}
       {/* =================================================================== */}
-      <header className="bg-[#0E1A36] text-[#FBFBFC] border-b border-[#1C233D] relative z-40">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left: White-Label Firm Crest + Multi-Fund Workspace Switcher */}
-          <div className="flex items-center gap-3 min-w-0">
+      <header className="sticky top-0 z-40 h-14 bg-[#F7F7F3]/92 backdrop-blur-md border-b border-[#E2E4DD]">
+        <div className="max-w-[1380px] h-full mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+          {/* Left: Sovereign Emerald Monogram + MeridianVC Wordmark + Compact Fund Switcher */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 -ml-1 rounded-lg text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white"
+              className="lg:hidden p-1.5 -ml-1 rounded-lg text-[#4E5A54] hover:bg-[#E2E4DD]/60 hover:text-[#111715]"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -969,65 +1006,53 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
             <button
               type="button"
-              onClick={() => navigate('guide')}
-              className="flex items-center gap-2.5 text-left group shrink-0 lg:hidden"
+              onClick={() => navigate('home')}
+              className="flex items-center gap-2.5 text-left group shrink-0"
+              aria-label="MeridianVC Home"
             >
-              {/* White-Label Brass Monogram Crest */}
-              <div className="w-9 h-9 rounded-lg bg-[#1C2A52] border border-[#4A67E8]/60 flex items-center justify-center shrink-0 shadow-inner">
-                <span className="font-serif text-sm font-bold tracking-wider text-[#8EA2F7]">
-                  {firmIdentity.monogram}
-                </span>
-              </div>
-              <div className="hidden sm:block">
-                <div className="flex items-center gap-2">
-                  <span className="font-serif text-base font-bold tracking-tight text-[#FBFBFC]">
-                    {firmIdentity.firmName}
-                  </span>
-                  <span className="hidden md:inline-flex rounded-full bg-[#1C2A52] border border-[#4A67E8]/45 px-2 py-0.5 text-[9px] font-mono font-semibold text-[#B8C4F5]">
-                    Ascension V4
-                  </span>
-                </div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8E94A6]">
-                  MeridianVC · Institutional Venture OS
-                </div>
-              </div>
+              <span className="h-8 w-8 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] flex items-center justify-center font-serif text-xs font-semibold tracking-wider shadow-sm group-hover:bg-[#082B21] transition-colors">
+                {firmIdentity.monogram || 'MV'}
+              </span>
+              <span className="font-serif text-[18px] font-medium tracking-[-0.015em] text-[#111715] group-hover:text-[#0B3B2E] transition-colors">
+                MeridianVC
+              </span>
             </button>
 
-            <span className="hidden sm:inline-block h-6 w-px bg-[#222B4B] mx-1" />
+            <span className="hidden sm:inline-block h-4 w-px bg-[#D7DBD2]" />
 
-            {/* Crisp Multi-Fund Switcher Dropdown */}
+            {/* Compact Active Fund Switcher Pill */}
             <div ref={fundDropdownRef} className="relative min-w-0">
               <button
                 type="button"
-                onClick={() => setFundDropdownOpen((v) => !v)}
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setFundDropdownOpen((v) => !v);
+                }}
                 aria-expanded={fundDropdownOpen}
                 aria-haspopup="listbox"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#263154] bg-[#0B0F1A] hover:border-[#4A67E8] px-3 py-1.5 text-left transition-colors max-w-[230px] sm:max-w-[270px]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E2E4DD] bg-[#FFFFFF] hover:border-[#0B3B2E]/50 px-3 py-1 text-left transition-colors max-w-[190px] sm:max-w-[240px]"
               >
-                <Layers className="w-3.5 h-3.5 text-[#8EA2F7] shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#FBFBFC] truncate leading-tight">
-                    {fundProfile.fundName}
-                  </div>
-                  <div className="text-[10px] font-mono text-[#A6ABBC] leading-tight">
-                    {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)} · {fundProfile.stageFocus} ·{' '}
-                    {portfolio.length} cos
-                  </div>
-                </div>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0B3B2E] shrink-0" />
+                <span className="text-xs font-medium text-[#111715] truncate">
+                  {fundProfile.fundName}
+                </span>
+                <span className="hidden md:inline font-mono text-[10px] text-[#7A857F] shrink-0">
+                  {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
+                </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#8EA2F7] shrink-0 transition-transform ${
+                  className={`w-3.5 h-3.5 text-[#7A857F] shrink-0 transition-transform ${
                     fundDropdownOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {fundDropdownOpen && (
-                <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#0A0D17] border border-[#263154] shadow-2xl overflow-hidden z-50">
-                  <div className="px-3.5 py-2.5 border-b border-[#1B223B] flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#B8C4F5] font-semibold">
-                      Switch Fund Workspace ({workspaces.length})
+                <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow overflow-hidden z-50">
+                  <div className="px-3.5 py-2.5 border-b border-[#F0F1EC] bg-[#F7F7F3] flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B3B2E] font-semibold">
+                      Fund Workspaces ({workspaces.length})
                     </span>
-                    <span className="text-[10px] font-mono text-[#8E94A6]">Isolated Ledgers</span>
+                    <span className="text-[10px] font-mono text-[#7A857F]">Isolated Ledgers</span>
                   </div>
                   <div className="max-h-64 overflow-y-auto p-1.5 space-y-1">
                     {workspaces.map((ws) => {
@@ -1039,33 +1064,33 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                           onClick={() => handleSwitchWorkspace(ws.id)}
                           className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
                             isActive
-                              ? 'bg-[#1C2A52] border border-[#4A67E8]/50 text-[#FBFBFC]'
-                              : 'hover:bg-[#121728] text-[#D3D6DE]'
+                              ? 'bg-[#ECF3F0] border border-[#0B3B2E]/20 text-[#111715]'
+                              : 'hover:bg-[#F7F7F3] text-[#111715]'
                           }`}
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold truncate">{ws.fundProfile.fundName}</div>
-                            <div className="text-[10px] font-mono text-[#9BA0B0] mt-0.5">
+                            <div className="text-[10px] font-mono text-[#4E5A54] mt-0.5">
                               {formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} ·{' '}
-                              {ws.fundProfile.stageFocus} · {ws.portfolio.length} cos · {ws.diligenceHistory.length} IC
+                              {ws.fundProfile.stageFocus} · {ws.portfolio.length} cos
                             </div>
                           </div>
-                          {isActive && <Check className="w-4 h-4 text-[#5EEAD4] shrink-0" />}
+                          {isActive && <Check className="w-4 h-4 text-[#0B3B2E] shrink-0" />}
                         </button>
                       );
                     })}
                   </div>
-                  <div className="p-2 border-t border-[#1B223B] bg-[#080B13]">
+                  <div className="p-2 border-t border-[#F0F1EC] bg-[#F7F7F3]">
                     <button
                       type="button"
                       onClick={() => {
                         setFundDropdownOpen(false);
                         setCreateFundOpen(true);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4A67E8] hover:bg-[#1A38C0] text-white px-3 py-2 text-xs font-bold transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-2 text-xs font-medium transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Create New Fund
+                      <span>Create New Fund</span>
                     </button>
                   </div>
                 </div>
@@ -1073,126 +1098,134 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             </div>
           </div>
 
-          {/* Center Institutional Fund Ledger Strip (Desktop) */}
-          <div className="hidden xl:flex items-center gap-3 text-xs font-mono tabular-nums">
-            <div className="flex items-center gap-2 rounded-lg bg-[#0B0F1A] border border-[#1C233D] px-3 py-1.5">
-              <span className="text-[#8E94A6] text-[10px] uppercase">Reserves</span>
-              <span className="font-semibold text-[#5EEAD4]">
-                {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
-              </span>
-              <span className="text-[#263156]">|</span>
-              <span className="text-[#8E94A6] text-[10px] uppercase">IC Roster</span>
-              <span className="font-semibold text-[#FBFBFC]">{teamRoster.length}</span>
-            </div>
-
+          {/* Center: ONLY 5 Calm Top-Level Navigation Items */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-1"
+          >
             <button
               type="button"
-              onClick={() => navigate('portfolio')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1C2A52] hover:bg-[#1F2846] border border-[#4A67E8]/45 px-3 py-1.5 text-[11px] text-[#B8C4F5] transition-colors"
-              title="Active portfolio drift lessons fed into IC screening"
+              onClick={() => navigate('home')}
+              aria-current={activeView === 'home' ? 'page' : undefined}
+              className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                activeView === 'home'
+                  ? 'bg-[#ECF3F0] text-[#0B3B2E]'
+                  : 'text-[#4E5A54] hover:text-[#111715] hover:bg-[#F0F1EC]'
+              }`}
             >
-              <GitCompareArrows className="w-3.5 h-3.5 text-[#8EA2F7]" />
-              <span>{activePortfolioLessons.length} Live Lessons</span>
+              Home
             </button>
-          </div>
 
-          {/* Right Controls: Team/Settings + Cmd+K */}
+            {PRIMARY_WORKBENCH_GROUPS.map((grp) => {
+              const isGroupOn = activeGroupId === grp.id;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => navigate(grp.defaultView)}
+                  aria-current={isGroupOn ? 'page' : undefined}
+                  className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    isGroupOn
+                      ? 'bg-[#ECF3F0] text-[#0B3B2E]'
+                      : 'text-[#4E5A54] hover:text-[#111715] hover:bg-[#F0F1EC]'
+                  }`}
+                >
+                  {grp.label}
+                </button>
+              );
+            })}
+
+            {/* Structured More ▾ Dropdown */}
+            <div ref={moreMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setFundDropdownOpen(false);
+                  setMoreMenuOpen((v) => !v);
+                }}
+                aria-expanded={moreMenuOpen}
+                aria-haspopup="menu"
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                  activeGroupId === 'more' || moreMenuOpen
+                    ? 'bg-[#ECF3F0] text-[#0B3B2E]'
+                    : 'text-[#4E5A54] hover:text-[#111715] hover:bg-[#F0F1EC]'
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow p-2 space-y-2.5 z-50">
+                  {MORE_DROPDOWN_SECTIONS.map((sec) => (
+                    <div key={sec.title} className="space-y-0.5">
+                      <div className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
+                        {sec.title}
+                      </div>
+                      {sec.items.map((item) => {
+                        const Icon = item.icon;
+                        const isOn = activeView === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => navigate(item.id)}
+                            className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                              isOn
+                                ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                                : 'text-[#111715] hover:bg-[#F7F7F3]'
+                            }`}
+                          >
+                            <Icon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isOn ? 'text-[#D6C39A]' : 'text-[#4E5A54]'
+                              }`}
+                            />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Right: Tactile ⌘K Pill + Sovereign Emerald + New Deal */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => openSettingsTab('team')}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#242F51] bg-[#0B0F1A] hover:border-[#4A67E8] text-[#D3D6DE] hover:text-white px-2.5 py-1.5 text-xs font-semibold transition-colors"
-              title="Manage Firm Branding & IC Partner Roster"
-            >
-              <Users className="w-3.5 h-3.5 text-[#8EA2F7]" />
-              <span>Team ({teamRoster.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openSettingsTab('fund')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#4A67E8]/60 bg-[#1C2A52] hover:bg-[#1E2744] text-[#B8C4F5] px-3 py-1.5 text-xs font-semibold transition-colors"
-            >
-              <Sliders className="w-3.5 h-3.5 text-[#8EA2F7]" />
-              <span className="hidden sm:inline">Fund Rules</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setCmdKOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#242F51] bg-[#0B0F1A] hover:border-[#4A67E8] text-[#D3D6DE] hover:text-white px-2.5 py-1.5 text-xs font-mono transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] hover:border-[#0B3B2E]/50 px-2.5 py-1.5 text-xs text-[#4E5A54] hover:text-[#111715] transition-colors"
               title="Open Command Palette (Cmd+K)"
             >
-              <Command className="w-3.5 h-3.5 text-[#8EA2F7]" />
-              <span>K</span>
+              <span className="hidden sm:inline text-[11px]">Search</span>
+              <kbd className="kbd-cap">⌘K</kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNewDealCta}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-1.5 text-xs font-medium transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Deal</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* =================================================================== */}
-      {/* SECTION 29 — 4-GROUP INSTITUTIONAL NAVIGATION RIBBON                */}
+      {/* SLIM SECONDARY HAIRLINE PILL STRIP (Deals / Models / Portfolio)     */}
       {/* =================================================================== */}
-      <nav
-        aria-label="Primary workspace navigation"
-        className="md:sticky md:top-0 lg:hidden z-30 bg-[#FBFBFC]/95 backdrop-blur border-b border-[#D9DCE5]"
-      >
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3 border-b border-[#EEF0F5] py-2 overflow-x-auto">
+      {activeSecondaryGroup && (
+        <div className="bg-[#FFFFFF]/80 border-b border-[#E2E4DD]">
+          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate('guide')}
-                aria-current={activeView === 'guide' ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  activeView === 'guide'
-                    ? 'bg-[#0E1A36] text-[#FBFBFC]'
-                    : 'text-[#4D5670] hover:bg-[#EEF0F5] hover:text-[#0E1A36]'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 text-[#4A67E8]" />
-                <span>Home</span>
-              </button>
-
-              <span className="h-4 w-px bg-[#D9DCE5] mx-1" />
-
-              {SECTION_29_GROUPS.map((grp) => {
-                const isGroupActive = activeView !== 'guide' && activeGroupId === grp.id;
-                return (
-                  <button
-                    key={grp.id}
-                    type="button"
-                    aria-current={isGroupActive ? 'page' : undefined}
-                    onClick={() => navigate(grp.defaultView)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                      isGroupActive
-                        ? 'bg-[#0E1A36] text-[#FBFBFC] shadow-sm'
-                        : 'text-[#4D5670] hover:bg-[#EEF0F5] hover:text-[#0E1A36]'
-                    }`}
-                  >
-                    {grp.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="hidden md:flex items-center gap-2.5 text-[11px] font-mono text-[#5E6680] shrink-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#D9DCE5] px-2.5 py-0.5 text-[#121A2E]">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    llmConfig.provider === 'local' ? 'bg-[#0E7A55]' : 'bg-[#4A67E8]'
-                  }`}
-                />
-                {llmConfig.provider === 'local'
-                  ? 'Local Deterministic Engine'
-                  : `BYOK · ${llmConfig.provider.toUpperCase()}`}
-              </span>
-            </div>
-          </div>
-
-          {activeView !== 'guide' && (
-            <div className="flex items-center gap-1 overflow-x-auto py-0.5">
-              {activeGroup.items.map((item) => {
+              {activeSecondaryGroup.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeView === item.id;
                 return (
@@ -1201,16 +1234,24 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => navigate(item.id)}
-                    className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors border-b-2 ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'border-[#4A67E8] text-[#0E1A36] bg-white/70'
-                        : 'border-transparent text-[#4D5670] hover:text-[#0E1A36] hover:bg-[#EEF0F5]/60'
+                        ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                        : 'text-[#4E5A54] hover:text-[#111715] hover:bg-[#F0F1EC]'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#4A67E8]' : 'text-[#7C808B]'}`} />
+                    <Icon
+                      className={`w-3.5 h-3.5 ${isActive ? 'text-[#D6C39A]' : 'text-[#7A857F]'}`}
+                    />
                     <span>{item.label}</span>
                     {item.id === 'portfolio' && (
-                      <span className="rounded-full bg-[#EEF0F5] border border-[#D9DCE5] px-1.5 text-[10px] font-mono text-[#3F4863]">
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                          isActive
+                            ? 'bg-white/15 text-[#F7F7F3]'
+                            : 'bg-[#F0F1EC] text-[#4E5A54]'
+                        }`}
+                      >
                         {portfolio.length}
                       </span>
                     )}
@@ -1218,32 +1259,46 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 );
               })}
             </div>
-          )}
+
+            <div className="hidden md:flex items-center gap-2 font-mono text-[11px] text-[#7A857F] shrink-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+              <span>
+                {llmConfig.provider === 'local'
+                  ? 'Deterministic Engine'
+                  : `BYOK · ${llmConfig.provider.toUpperCase()}`}
+              </span>
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
 
       {/* =================================================================== */}
-      {/* SMOOTH MOBILE SLIDE-OVER DRAWER                                     */}
+      {/* SOVEREIGN IVORY MOBILE SLIDE-OVER DRAWER                            */}
       {/* =================================================================== */}
       {mobileDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden flex bg-[#0E1A36]/60 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 lg:hidden flex bg-[#111715]/40 backdrop-blur-[2px]"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div
-            className="w-80 max-w-[85vw] h-full bg-[#0E1A36] text-[#FBFBFC] p-5 flex flex-col justify-between shadow-2xl border-r border-[#1E2743]"
+            className="w-80 max-w-[85vw] h-full bg-[#F7F7F3] text-[#111715] p-5 flex flex-col justify-between shadow-2xl border-r border-[#E2E4DD]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-4 overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-[#1C233D] pb-4">
-                <div>
-                  <div className="font-serif text-xl font-bold text-[#FBFBFC]">{firmIdentity.firmName}</div>
-                  <div className="text-[11px] font-mono text-[#B8C4F5]">{firmIdentity.planBadge}</div>
+              <div className="flex items-center justify-between border-b border-[#E2E4DD] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-8 w-8 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] flex items-center justify-center font-serif text-xs font-semibold">
+                    {firmIdentity.monogram || 'MV'}
+                  </span>
+                  <div>
+                    <div className="font-serif text-lg font-medium text-[#111715]">MeridianVC</div>
+                    <div className="text-[11px] font-mono text-[#4E5A54]">{firmIdentity.firmName}</div>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="p-1.5 rounded-lg text-[#9BA0B0] hover:bg-[#1C2A52] hover:text-white"
+                  className="p-1.5 rounded-lg text-[#4E5A54] hover:bg-[#E2E4DD]/60 hover:text-[#111715]"
                   aria-label="Close navigation menu"
                 >
                   <X className="w-5 h-5" />
@@ -1251,8 +1306,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
 
               {/* Mobile Fund Switcher */}
-              <div className="rounded-xl bg-[#0B0E17] border border-[#1D253F] p-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#8E94A6]">
+              <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-3 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#7A857F]">
                   <span>Active Fund ({workspaces.length})</span>
                   <button
                     type="button"
@@ -1260,7 +1315,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                       setMobileDrawerOpen(false);
                       setCreateFundOpen(true);
                     }}
-                    className="text-[#8EA2F7] font-semibold"
+                    className="text-[#0B3B2E] font-semibold"
                   >
                     + New Fund
                   </button>
@@ -1268,45 +1323,34 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 <select
                   value={activeWorkspaceId}
                   onChange={(e) => handleSwitchWorkspace(e.target.value)}
-                  className="w-full rounded-lg bg-[#111626] border border-[#263154] px-2.5 py-2 text-xs font-semibold text-[#FBFBFC]"
+                  className="w-full rounded-lg bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-2 text-xs font-medium text-[#111715]"
                 >
                   {workspaces.map((ws) => (
                     <option key={ws.id} value={ws.id}>
-                      {ws.fundProfile.fundName} ({formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)})
+                      {ws.fundProfile.fundName} (
+                      {formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)})
                     </option>
                   ))}
                 </select>
-                <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
-                  <div>
-                    <span className="text-[10px] text-[#8E94A6] block uppercase">Reserves</span>
-                    <span className="font-semibold text-[#5EEAD4]">
-                      {formatMoneyM(remainingReserveM, fundProfile.currency, 1)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#8E94A6] block uppercase">IC Team</span>
-                    <span className="text-[#B8C4F5]">{teamRoster.length} partners</span>
-                  </div>
-                </div>
               </div>
 
               <div className="space-y-1">
                 <button
                   type="button"
-                  onClick={() => navigate('guide')}
-                  className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
-                    activeView === 'guide'
-                      ? 'bg-[#4A67E8] text-white font-semibold'
-                      : 'text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white'
+                  onClick={() => navigate('home')}
+                  className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                    activeView === 'home'
+                      ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                      : 'text-[#111715] hover:bg-[#E2E4DD]/50'
                   }`}
                 >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Workspace Home</span>
+                  <Home className="w-4 h-4" />
+                  <span>Home</span>
                 </button>
 
-                {SECTION_29_GROUPS.map((grp) => (
+                {PRIMARY_WORKBENCH_GROUPS.map((grp) => (
                   <div key={grp.id} className="space-y-1 pt-2">
-                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#B8C4F5]">
+                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#7A857F]">
                       {grp.label}
                     </div>
                     {grp.items.map((item) => {
@@ -1317,10 +1361,37 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                           key={item.id}
                           type="button"
                           onClick={() => navigate(item.id)}
-                          className={`w-full flex items-center gap-3 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                          className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                             active
-                              ? 'bg-[#4A67E8] text-white font-semibold'
-                              : 'text-[#D3D6DE] hover:bg-[#1C2A52] hover:text-white'
+                              ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                              : 'text-[#111715] hover:bg-[#E2E4DD]/50'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+
+                {MORE_DROPDOWN_SECTIONS.map((sec) => (
+                  <div key={sec.title} className="space-y-1 pt-2">
+                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#7A857F]">
+                      {sec.title}
+                    </div>
+                    {sec.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => navigate(item.id)}
+                          className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                            active
+                              ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                              : 'text-[#111715] hover:bg-[#E2E4DD]/50'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
@@ -1333,7 +1404,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#1C233D] text-[11px] font-mono text-[#8E94A6]">
+            <div className="pt-4 border-t border-[#E2E4DD] text-[11px] font-mono text-[#7A857F]">
               Press ⌘K anytime for Command Palette
             </div>
           </div>
@@ -1343,238 +1414,216 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       {/* MAIN INSTITUTIONAL WORKSPACE CANVAS                                 */}
       {/* =================================================================== */}
-      <div className="flex-1 w-full lg:flex lg:items-start">
-        <aside
-          aria-label="Workspace navigation"
-          className="hidden lg:flex flex-col sticky top-0 self-start h-screen w-[244px] shrink-0 overflow-y-auto bg-[#0E1A36] text-[#E6E9F2]"
-        >
-          <button
-            type="button"
-            onClick={() => navigate('guide')}
-            className="flex items-center gap-3 px-5 py-5 text-left"
-          >
-            <span className="h-7 w-7 bg-[#F2F4F8] flex items-center justify-center"><span className="block h-2.5 w-2.5 bg-[#8EA2F7]" /></span>
-            <span className="min-w-0">
-              <span className="block text-[15px] font-semibold tracking-tight text-white">MeridianVC</span>
-              <span className="block truncate text-[12px] text-[#8E9BC4]">{firmIdentity.firmName}</span>
-            </span>
-          </button>
-          <nav className="flex-1 px-3 pb-4">
-            {SECTION_29_GROUPS.map((grp) => {
-              const groupOn = activeView !== 'guide' && activeGroupId === grp.id;
-              return (
-                <div key={grp.id} className="mt-5 first:mt-1">
-                  <p className={`px-2 pb-1.5 text-[13px] font-semibold ${groupOn ? 'text-white' : 'text-[#8E9BC4]'}`}>{grp.label}</p>
-                  <ul>
-                    {grp.items.map((item) => {
-                      const on = activeView === item.id && activeView !== 'guide';
-                      const Icon = item.icon;
-                      return (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            aria-current={on ? 'page' : undefined}
-                            onClick={() => navigate(item.id)}
-                            className={`group flex w-full items-center gap-2.5 px-2 py-1.5 text-left text-[13px] transition-colors ${on ? 'bg-white/12 text-white' : 'text-[#C3CAE0] hover:bg-white/6 hover:text-white'}`}
-                          >
-                            <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-white' : 'text-[#8E9BC4]'}`} />
-                            <span className="truncate">{item.label}</span>
-                            {item.id === 'portfolio' && (<span className="ml-auto font-mono text-[12px] text-[#8E9BC4] tabular-nums">{portfolio.length}</span>)}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-          </nav>
-          <div className="px-3 pb-5">
-            <button
-              type="button"
-              aria-current={activeView === 'guide' ? 'page' : undefined}
-              onClick={() => navigate('guide')}
-              className={`w-full px-2 py-2 text-left text-[13px] border-t border-white/15 transition-colors ${activeView === 'guide' ? 'text-white' : 'text-[#C3CAE0] hover:text-white'}`}
-            >
-              How to use
-            </button>
-          </div>
-        </aside>
-      <main className="flex-1 min-w-0 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-24">
-        {activeView === 'guide' && (
-          <HowToUseView
-            firmIdentity={firmIdentity}
-            fundProfile={fundProfile}
-            workspacesCount={workspaces.length}
-            teamCount={teamRoster.length}
-            llmConfig={llmConfig}
-            hasWorked={hasWorked}
-            portfolioCount={portfolio.length}
-            activeLessonsCount={activePortfolioLessons.length}
-            diligenceCount={diligenceHistory.length}
-            checklistStatus={checklistStatus}
-            onNavigate={navigate}
-            onOpenSettingsTab={openSettingsTab}
-            onOpenCreateFund={() => setCreateFundOpen(true)}
-            onQuickLaunchCustomDeal={handleQuickLaunchCustomDeal}
-            onQuickLaunchStarterDeal={handleQuickLaunchStarterDeal}
-            onQuickLaunchFounderUpdate={handleQuickLaunchFounderUpdate}
-            onOpenCmdK={() => setCmdKOpen(true)}
-          />
-        )}
+      <main className="flex-1 min-w-0 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24">
+        <div key={activeView} className="view-enter">
+          {activeView === 'home' && (
+            <HomeShowcaseView
+              firmIdentity={firmIdentity}
+              fundProfile={fundProfile}
+              workspacesCount={workspaces.length}
+              teamCount={teamRoster.length}
+              portfolioCount={portfolio.length}
+              diligenceCount={diligenceHistory.length}
+              remainingReserveM={remainingReserveM}
+              onNavigate={navigate}
+              onOpenCreateFund={() => setCreateFundOpen(true)}
+              onOpenSettingsTab={openSettingsTab}
+              onOpenCmdK={() => setCmdKOpen(true)}
+            />
+          )}
 
-        {/* Group 1: Deals */}
-        {activeView === 'deal-rooms' && (
-          <AscensionV3Workspace
-            onNotify={notify}
-            onOpenFounderPortal={() => navigate('founder-portal')}
-          />
-        )}
+          {activeView === 'guide' && (
+            <HowToUseView
+              firmIdentity={firmIdentity}
+              fundProfile={fundProfile}
+              workspacesCount={workspaces.length}
+              teamCount={teamRoster.length}
+              llmConfig={llmConfig}
+              hasWorked={hasWorked}
+              portfolioCount={portfolio.length}
+              activeLessonsCount={activePortfolioLessons.length}
+              diligenceCount={diligenceHistory.length}
+              checklistStatus={checklistStatus}
+              onNavigate={navigate}
+              onOpenSettingsTab={openSettingsTab}
+              onOpenCreateFund={() => setCreateFundOpen(true)}
+              onQuickLaunchCustomDeal={handleQuickLaunchCustomDeal}
+              onQuickLaunchStarterDeal={handleQuickLaunchStarterDeal}
+              onQuickLaunchFounderUpdate={handleQuickLaunchFounderUpdate}
+              onOpenCmdK={() => setCmdKOpen(true)}
+            />
+          )}
 
-        {activeView === 'ic' && (
-          <IcDiligenceView
-            firmIdentity={firmIdentity}
-            teamRoster={teamRoster}
-            fundProfile={fundProfile}
-            portfolio={portfolio}
-            activePortfolioLessons={activePortfolioLessons}
-            diligenceHistory={diligenceHistory}
-            icVotesByDeal={icVotes}
-            activeResult={activeDiligence}
-            pendingDealInput={pendingDealInput}
-            running={diligenceRunning}
-            errorMsg={diligenceError}
-            onClearPendingDeal={() => setPendingDealInput(null)}
-            onRunDiligence={handleRunDiligence}
-            onSelectResult={(res) => setActiveDiligence(res)}
-            onCommitToPortfolio={handleCommitToPortfolio}
-            onCastIcVote={handleCastIcVote}
-            onClearIcVote={handleClearIcVote}
-            onOpenIntegrations={() => navigate('providers')}
-            onNotify={notify}
-          />
-        )}
+          {/* Group 1: Deals */}
+          {activeView === 'pipeline' && (
+            <DealPipelineView
+              activeFundName={fundProfile.fundName}
+              activeCurrency={fundProfile.currency}
+              teamRoster={teamRoster}
+              openAddDealToken={openAddDealToken}
+              onScreenInQuickIc={handleQuickLaunchCustomDeal}
+              onOpenDealRooms={() => navigate('deal-rooms')}
+              onNotify={notify}
+            />
+          )}
 
-        {activeView === 'founder-portal' && <FounderPortalManagerView onNotify={notify} />}
+          {activeView === 'deal-rooms' && (
+            <AscensionV3Workspace
+              onNotify={notify}
+              onOpenFounderPortal={() => navigate('founder-portal')}
+            />
+          )}
 
-        {/* Group 2: Research & Decisions */}
-        {activeView === 'forensics' && (
-          <FinancialForensicsV4View
-            defaultCurrency={fundProfile.currency}
-            onNotify={notify}
-          />
-        )}
+          {activeView === 'ic' && (
+            <IcDiligenceView
+              firmIdentity={firmIdentity}
+              teamRoster={teamRoster}
+              fundProfile={fundProfile}
+              portfolio={portfolio}
+              activePortfolioLessons={activePortfolioLessons}
+              diligenceHistory={diligenceHistory}
+              icVotesByDeal={icVotes}
+              activeResult={activeDiligence}
+              pendingDealInput={pendingDealInput}
+              running={diligenceRunning}
+              errorMsg={diligenceError}
+              onClearPendingDeal={() => setPendingDealInput(null)}
+              onRunDiligence={handleRunDiligence}
+              onSelectResult={(res) => setActiveDiligence(res)}
+              onCommitToPortfolio={handleCommitToPortfolio}
+              onCastIcVote={handleCastIcVote}
+              onClearIcVote={handleClearIcVote}
+              onOpenIntegrations={() => navigate('providers')}
+              onNotify={notify}
+            />
+          )}
 
-        {activeView === 'decision-graph' && <DecisionGraphV4View onNotify={notify} />}
+          {activeView === 'founder-portal' && <FounderPortalManagerView onNotify={notify} />}
 
-        {activeView === 'studio' && (
-          <AscensionDiligenceStudio
-            fundProfile={fundProfile}
-            uxLayer={uxLayer}
-            defaultCompanyName={activeDiligence?.deal.companyName || ''}
-            defaultSector={activeDiligence?.deal.sector || 'Consumer / D2C'}
-            onActiveCompanyChange={setStudioFocus}
-            onNotify={notify}
-          />
-        )}
+          {/* Group 2: Models & Forensics */}
+          {activeView === 'term-sheet' && (
+            <TermSheetLabView
+              defaultCurrency={fundProfile.currency}
+              onNotify={notify}
+            />
+          )}
 
-        {/* Group 3: Portfolio */}
-        {activeView === 'portfolio' && (
-          <PortfolioReserveView
-            fundProfile={fundProfile}
-            teamRoster={teamRoster}
-            portfolio={portfolio}
-            analysis={portfolioAnalysis}
-            loading={portfolioLoading}
-            errorMsg={portfolioError}
-            winnerWeightPct={winnerWeightPct}
-            selectedCompanyId={selectedPortfolioCompanyId}
-            openUpdateDrawerToken={openUpdateDrawerToken}
-            onChangeWinnerWeight={handleChangeWinnerWeight}
-            onSelectCompany={setSelectedPortfolioCompanyId}
-            onAddPortfolioCompany={handleAddPortfolioCompany}
-            onAssignPartnerLead={handleAssignPartnerLead}
-            onIngestFounderUpdate={handleIngestFounderUpdate}
-            onImportPortfolioCompanies={handleImportPortfolioCompanies}
-            onRemoveCompany={handleRemoveCompany}
-            onNavigateToIc={() => navigate('deal-rooms')}
-            onNotify={notify}
-          />
-        )}
+          {activeView === 'fund-lab' && (
+            <FundConstructionLabView
+              defaultFundName={fundProfile.fundName}
+              defaultCurrency={fundProfile.currency}
+              defaultFundSize={fundProfile.fundSizeM}
+              defaultReserveRatioPct={fundProfile.reserveRatioPct}
+              defaultEntryOwnershipPct={fundProfile.targetOwnershipPct}
+              onNotify={notify}
+            />
+          )}
 
-        {activeView === 'interventions' && <PortfolioInterventionsV4View onNotify={notify} />}
+          {activeView === 'forensics' && (
+            <FinancialForensicsV4View
+              defaultCurrency={fundProfile.currency}
+              onNotify={notify}
+            />
+          )}
 
-        {activeView === 'fund-lab' && (
-          <FundConstructionLabView
-            defaultFundName={fundProfile.fundName}
-            defaultCurrency={fundProfile.currency}
-            defaultFundSize={fundProfile.fundSizeM}
-            defaultReserveRatioPct={fundProfile.reserveRatioPct}
-            defaultEntryOwnershipPct={fundProfile.targetOwnershipPct}
-            onNotify={notify}
-          />
-        )}
+          {/* Group 3: Portfolio */}
+          {activeView === 'portfolio' && (
+            <PortfolioReserveView
+              fundProfile={fundProfile}
+              teamRoster={teamRoster}
+              portfolio={portfolio}
+              analysis={portfolioAnalysis}
+              loading={portfolioLoading}
+              errorMsg={portfolioError}
+              winnerWeightPct={winnerWeightPct}
+              selectedCompanyId={selectedPortfolioCompanyId}
+              openUpdateDrawerToken={openUpdateDrawerToken}
+              onChangeWinnerWeight={handleChangeWinnerWeight}
+              onSelectCompany={setSelectedPortfolioCompanyId}
+              onAddPortfolioCompany={handleAddPortfolioCompany}
+              onAssignPartnerLead={handleAssignPartnerLead}
+              onIngestFounderUpdate={handleIngestFounderUpdate}
+              onImportPortfolioCompanies={handleImportPortfolioCompanies}
+              onRemoveCompany={handleRemoveCompany}
+              onNavigateToIc={() => navigate('deal-rooms')}
+              onNotify={notify}
+            />
+          )}
 
-        {/* Group 4: Knowledge & Administration */}
-        {activeView === 'memory' && <InstitutionalMemoryV4View onNotify={notify} />}
+          {activeView === 'interventions' && <PortfolioInterventionsV4View onNotify={notify} />}
 
-        {activeView === 'providers' && <ProviderCenterV4View onNotify={notify} />}
+          {/* Group 4: More */}
+          {activeView === 'decision-graph' && <DecisionGraphV4View onNotify={notify} />}
 
-        {activeView === 'integrations' && (
-          <IntegrationsView
-            fundProfile={fundProfile}
-            webhookConfig={webhookConfig}
-            webhookLogs={webhookLogs}
-            activeDiligence={activeDiligence}
-            portfolioAnalysis={portfolioAnalysis}
-            onUpdateWebhookConfig={handleUpdateWebhookConfig}
-            onAppendWebhookLog={handleAppendWebhookLog}
-            onClearWebhookLogs={handleClearWebhookLogs}
-            onNotify={notify}
-          />
-        )}
+          {activeView === 'studio' && (
+            <AscensionDiligenceStudio
+              fundProfile={fundProfile}
+              uxLayer={uxLayer}
+              defaultCompanyName={activeDiligence?.deal.companyName || ''}
+              defaultSector={activeDiligence?.deal.sector || 'Consumer / D2C'}
+              onActiveCompanyChange={setStudioFocus}
+              onNotify={notify}
+            />
+          )}
 
-        {activeView === 'evals' && <ResearchEvalsView evalReport={evalReport} />}
+          {activeView === 'memory' && <InstitutionalMemoryV4View onNotify={notify} />}
 
-        {activeView === 'architecture' && <ArchitectureView />}
+          {activeView === 'providers' && <ProviderCenterV4View onNotify={notify} />}
 
-        {activeView === 'settings' && (
-          <SettingsView
-            initialSubTab={settingsSubTab}
-            firmIdentity={firmIdentity}
-            teamRoster={teamRoster}
-            workspaces={workspaces}
-            activeWorkspaceId={activeWorkspaceId}
-            fundProfile={fundProfile}
-            portfolio={portfolio}
-            webhookConfig={webhookConfig}
-            llmConfig={llmConfig}
-            onUpdateFirmIdentity={handleUpdateFirmIdentity}
-            onUpdateTeamRoster={handleUpdateTeamRoster}
-            onSwitchWorkspace={handleSwitchWorkspace}
-            onOpenCreateFund={() => setCreateFundOpen(true)}
-            onDeleteWorkspace={handleDeleteWorkspace}
-            onUpdateFundProfile={handleUpdateFundProfile}
-            onUpdateLlmConfig={handleUpdateLlmConfig}
-            onImportWorkspace={handleImportWorkspace}
-            onResetDefaults={handleResetDefaults}
-            onResetOnboarding={handleResetOnboarding}
-            onNotify={notify}
-          />
-        )}
+          {activeView === 'integrations' && (
+            <IntegrationsView
+              fundProfile={fundProfile}
+              webhookConfig={webhookConfig}
+              webhookLogs={webhookLogs}
+              activeDiligence={activeDiligence}
+              portfolioAnalysis={portfolioAnalysis}
+              onUpdateWebhookConfig={handleUpdateWebhookConfig}
+              onAppendWebhookLog={handleAppendWebhookLog}
+              onClearWebhookLogs={handleClearWebhookLogs}
+              onNotify={notify}
+            />
+          )}
+
+          {activeView === 'evals' && <ResearchEvalsView evalReport={evalReport} />}
+
+          {activeView === 'architecture' && <ArchitectureView />}
+
+          {activeView === 'settings' && (
+            <SettingsView
+              initialSubTab={settingsSubTab}
+              firmIdentity={firmIdentity}
+              teamRoster={teamRoster}
+              workspaces={workspaces}
+              activeWorkspaceId={activeWorkspaceId}
+              fundProfile={fundProfile}
+              portfolio={portfolio}
+              webhookConfig={webhookConfig}
+              llmConfig={llmConfig}
+              onUpdateFirmIdentity={handleUpdateFirmIdentity}
+              onUpdateTeamRoster={handleUpdateTeamRoster}
+              onSwitchWorkspace={handleSwitchWorkspace}
+              onOpenCreateFund={() => setCreateFundOpen(true)}
+              onDeleteWorkspace={handleDeleteWorkspace}
+              onUpdateFundProfile={handleUpdateFundProfile}
+              onUpdateLlmConfig={handleUpdateLlmConfig}
+              onImportWorkspace={handleImportWorkspace}
+              onResetDefaults={handleResetDefaults}
+              onResetOnboarding={handleResetOnboarding}
+              onNotify={notify}
+            />
+          )}
+        </div>
       </main>
-      </div>
 
-      {/* Institutional Editorial Footer */}
-      <footer className="border-t border-[#D9DCE5] bg-[#FBFBFC] mt-auto">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5E6680] font-mono">
+      {/* Sovereign Ivory Editorial Footer */}
+      <footer className="border-t border-[#E2E4DD] bg-[#F7F7F3] mt-auto">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A857F] font-mono">
           <span>
-            {firmIdentity.firmName} · Powered by MeridianVC ({firmIdentity.planBadge}) · {workspaces.length} Fund
-            Workspaces
+            {firmIdentity.firmName} · MeridianVC · {workspaces.length} Fund Workspace(s)
           </span>
           <span>
-            Active Fund: <strong className="text-[#121A2E]">{fundProfile.fundName}</strong> ({fundProfile.currency}) ·{' '}
-            {teamRoster.length} IC Members
+            Active Fund: <strong className="text-[#111715]">{fundProfile.fundName}</strong> (
+            {fundProfile.currency}) · {teamRoster.length} IC Members
           </span>
         </div>
       </footer>
@@ -1605,10 +1654,11 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         }}
       />
 
-      {/* Project Ascension — Autonomous Platform Dock (AI Workspace, Evidence, Control Plane, Org/RBAC) */}
+      {/* Autonomous Platform Dock (Collapsed by Default to Quiet Sovereign Ivory Pill) */}
       <AscensionPlatformDock
         appName="MeridianVC"
         theme={MERIDIAN_PLATFORM_THEME}
+        defaultCollapsed={true}
         activeEntityId={
           activeView === 'studio'
             ? studioFocus?.entityId
@@ -1638,20 +1688,20 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         <div
           key={toast.id}
           role="status"
-          className={`fixed bottom-20 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs ${
+          className={`fixed bottom-16 right-5 z-50 max-w-md rounded-xl border px-4 py-3 shadow-xl flex items-start gap-2.5 text-xs ${
             toast.tone === 'success'
-              ? 'bg-[#0E1A36] border-[#4A67E8] text-[#FBFBFC]'
+              ? 'bg-[#0B3B2E] border-[#164E3E] text-[#F7F7F3]'
               : toast.tone === 'warn'
-              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-              : 'bg-white border-[#D9DCE5] text-[#121A2E]'
+                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                : 'bg-[#FFFFFF] border-[#E2E4DD] text-[#111715]'
           }`}
         >
           {toast.tone === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#8EA2F7] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#D6C39A] shrink-0 mt-0.5" />
           ) : toast.tone === 'warn' ? (
             <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
           ) : (
-            <Info className="w-4 h-4 text-[#0E7A55] shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#0B3B2E] shrink-0 mt-0.5" />
           )}
           <span className="leading-snug flex-1">{toast.message}</span>
           <button

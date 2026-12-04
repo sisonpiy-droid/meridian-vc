@@ -1243,7 +1243,8 @@ test('28. ThesisRadar Handoff Import, Idempotent Dedup, Feedback Sync & SSRF Pro
 
   // Health endpoint Ascension metadata
   const health = await (await healthGet()).json();
-  assert.equal(health.schemaVersion, '0002_ascension_v3_normalized');
+  assert.equal(health.schemaVersion, '0003_ascension_v4_intelligence');
+  assert.equal(health.databaseStatus.schemaVersion, '0003_ascension_v4_intelligence');
   assert.ok(['sqlite-local-dev', 'postgresql', 'unconfigured-ephemeral-preview', 'local-sqlite'].includes(health.storageMode));
   assert.equal(typeof health.authSecretConfigured, 'boolean');
   assert.ok(Array.isArray(health.ascensionFeatures) && health.ascensionFeatures.length >= 10);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAuthSecretConfigured } from '@/lib/platform/auth';
-import { SCHEMA_VERSION } from '@/lib/platform/db';
+import { SCHEMA_VERSION, V4_SCHEMA_VERSION } from '@/lib/platform/db';
 import { getDbStatusSummary, getStorageMode } from '@/lib/platform/store';
 import { ENGINE_VERSION } from '@/lib/vc/diligence';
 import { registerMeridianV3Handlers } from '@/lib/vc/v3Handlers';
@@ -18,7 +18,8 @@ export async function GET() {
       version: ENGINE_VERSION,
       timestamp: new Date().toISOString(),
       storageMode: getStorageMode(),
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: databaseStatus.schemaVersion || V4_SCHEMA_VERSION,
+      appliedSchemaVersions: [SCHEMA_VERSION, V4_SCHEMA_VERSION],
       databaseStatus,
       authSecretConfigured: isAuthSecretConfigured(),
       capabilities: [
@@ -32,6 +33,9 @@ export async function GET() {
         'autonomous-diligence-and-portfolio-drift-control-plane-handlers',
         'real-binary-exports-docx-pptx-pdf-xlsx',
         'ssrf-hardened-live-scraper-and-webhooks',
+        'term-sheet-safe-ccps-liquidation-waterfall-simulator',
+        'monday-partner-meeting-deal-pipeline-and-sla-aging',
+        'global-and-india-inr-founder-update-nlp',
       ],
       ascensionFeatures: [
         'multi-tenant-auth-rbac-restricted-deal-rooms',

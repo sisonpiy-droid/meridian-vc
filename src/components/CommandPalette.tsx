@@ -14,12 +14,15 @@ import {
   FileSearch,
   FlaskConical,
   FolderKanban,
+  Home,
+  Kanban,
   KeyRound,
   Layers,
   Mail,
   Network,
   Plug,
   Plus,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -48,9 +51,9 @@ interface PaletteItem {
   id: string;
   group:
     | 'Deals'
-    | 'Research & Decisions'
+    | 'Models & Forensics'
     | 'Portfolio'
-    | 'Knowledge & Administration'
+    | 'More & Administration'
     | 'Fund Workspaces'
     | 'Portfolio Companies';
   label: string;
@@ -79,10 +82,26 @@ export function CommandPalette({
   const items: PaletteItem[] = useMemo(() => {
     const navItems: PaletteItem[] = [
       {
+        id: 'nav-home',
+        group: 'Deals',
+        label: 'Home — Venture Intelligence Studio',
+        subtitle: 'Live Term Sheet simulator, Deck vs. P&L audit & Plan vs. Actual drift stage',
+        icon: Home,
+        action: () => onNavigate('home'),
+      },
+      {
+        id: 'nav-pipeline',
+        group: 'Deals',
+        label: 'Partner Pipeline (Monday IC Board)',
+        subtitle: '7-stage deal funnel, native-currency capital buckets, 14-day SLA alerts & pass logs',
+        icon: Kanban,
+        action: () => onNavigate('pipeline'),
+      },
+      {
         id: 'nav-deal-rooms',
         group: 'Deals',
-        label: 'Unified 10-Tab Deal Rooms',
-        subtitle: 'Documents, 20-Check Forensics, 17-Cap Diligence, Memo Studio, Human IC Quorum & AI Assistant',
+        label: 'Deal Rooms (10-Tab OS)',
+        subtitle: 'Documents, 20-Check Forensics, 17-Cap Diligence, Memo Studio & Human IC Quorum',
         icon: FolderKanban,
         action: () => onNavigate('deal-rooms'),
       },
@@ -97,40 +116,40 @@ export function CommandPalette({
       {
         id: 'nav-founder-portal',
         group: 'Deals',
-        label: 'Founder Data Portal Manager',
+        label: 'Founder Data Portal',
         subtitle: 'Create scoped diligence requests & issue expiring HMAC /founder-portal/[token] links',
         icon: KeyRound,
         action: () => onNavigate('founder-portal'),
       },
       {
+        id: 'nav-term-sheet',
+        group: 'Models & Forensics',
+        label: 'Term Sheet & Waterfall Lab',
+        subtitle: 'Delaware SAFEs, India CCPS, ESOP pool shuffle, 8-point exit curve & down-round ratchets',
+        icon: Scale,
+        action: () => onNavigate('term-sheet'),
+      },
+      {
+        id: 'nav-fund-lab',
+        group: 'Models & Forensics',
+        label: 'Fund Construction Lab',
+        subtitle: 'Deterministic fee drag, fund-returner math, 4 power-law scenarios & PME',
+        icon: Calculator,
+        action: () => onNavigate('fund-lab'),
+      },
+      {
         id: 'nav-forensics',
-        group: 'Research & Decisions',
+        group: 'Models & Forensics',
         label: '20-Check Financial Forensics',
         subtitle: '8-Dimension Financial Quality Assessment & explicit FX reconciliation policy',
         icon: FileSearch,
         action: () => onNavigate('forensics'),
       },
       {
-        id: 'nav-decision-graph',
-        group: 'Research & Decisions',
-        label: 'Investment Decision Graph',
-        subtitle: '11-role interactive node-edge graph with version-preserving impact propagation',
-        icon: Network,
-        action: () => onNavigate('decision-graph'),
-      },
-      {
-        id: 'nav-studio',
-        group: 'Research & Decisions',
-        label: 'Deep Lab & ThesisRadar Handoff',
-        subtitle: 'Multi-doc sensitivity charts, sector frameworks & ThesisRadar Handoff 1.0',
-        icon: FlaskConical,
-        action: () => onNavigate('studio'),
-      },
-      {
         id: 'nav-portfolio',
         group: 'Portfolio',
         label: 'Portfolio & Reserve Ledger',
-        subtitle: 'Founder update NLP, follow-on reserve optimizer & LP reporting',
+        subtitle: 'Founder update NLP (USD/INR/EUR/GBP), follow-on reserve optimizer & LP reporting',
         icon: Briefcase,
         action: () => onNavigate('portfolio'),
       },
@@ -138,17 +157,9 @@ export function CommandPalette({
         id: 'nav-interventions',
         group: 'Portfolio',
         label: 'Interventions & Thesis Drift Timeline',
-        subtitle: 'Partner-gated proposed → approved → completed → outcome workflow',
+        subtitle: 'Partner-gated proposed -> approved -> completed -> outcome workflow',
         icon: ClipboardCheck,
         action: () => onNavigate('interventions'),
-      },
-      {
-        id: 'nav-fund-lab',
-        group: 'Portfolio',
-        label: 'Fund Construction Lab',
-        subtitle: 'Deterministic fee drag, fund-returner math, 4 power-law scenarios & PME',
-        icon: Calculator,
-        action: () => onNavigate('fund-lab'),
       },
       {
         id: 'act-founder-email',
@@ -159,8 +170,24 @@ export function CommandPalette({
         action: () => onOpenFounderUpdate(),
       },
       {
+        id: 'nav-decision-graph',
+        group: 'More & Administration',
+        label: 'Investment Decision Graph',
+        subtitle: '11-role interactive node-edge graph with version-preserving impact propagation',
+        icon: Network,
+        action: () => onNavigate('decision-graph'),
+      },
+      {
+        id: 'nav-studio',
+        group: 'More & Administration',
+        label: 'Deep Lab & ThesisRadar Handoff',
+        subtitle: 'Multi-doc sensitivity charts, sector frameworks & ThesisRadar Handoff 1.0',
+        icon: FlaskConical,
+        action: () => onNavigate('studio'),
+      },
+      {
         id: 'nav-memory',
-        group: 'Knowledge & Administration',
+        group: 'More & Administration',
         label: 'Institutional Memory 2.0',
         subtitle: '6-type Fund Knowledge Graph & anti-hindsight historical Q&A with sample guard',
         icon: BookMarked,
@@ -168,15 +195,15 @@ export function CommandPalette({
       },
       {
         id: 'nav-providers',
-        group: 'Knowledge & Administration',
-        label: 'Provider & Integration Center',
+        group: 'More & Administration',
+        label: 'Providers & Readiness',
         subtitle: 'Honest readiness status & live Test Connection across Neon, OpenRouter, Tavily & CRM',
         icon: Plug,
         action: () => onNavigate('providers'),
       },
       {
         id: 'nav-integrations',
-        group: 'Knowledge & Administration',
+        group: 'More & Administration',
         label: 'Webhooks & Outbound Alerts',
         subtitle: 'SSRF-safe Slack, Affinity & Notion deal sync',
         icon: Webhook,
@@ -184,7 +211,7 @@ export function CommandPalette({
       },
       {
         id: 'nav-evals',
-        group: 'Knowledge & Administration',
+        group: 'More & Administration',
         label: 'AI Trust & Evals',
         subtitle: 'Ablation Study & unseen adversarial evaluation ledger',
         icon: BarChart3,
@@ -192,15 +219,15 @@ export function CommandPalette({
       },
       {
         id: 'nav-arch',
-        group: 'Knowledge & Administration',
+        group: 'More & Administration',
         label: 'Architecture',
-        subtitle: 'Closed-loop IC ↔ Portfolio multi-agent DAG schematic',
+        subtitle: 'Closed-loop IC <-> Portfolio multi-agent DAG schematic',
         icon: Cpu,
         action: () => onNavigate('architecture'),
       },
       {
         id: 'nav-settings',
-        group: 'Knowledge & Administration',
+        group: 'More & Administration',
         label: 'Settings & Team',
         subtitle: 'Multi-Fund mandates, firm branding, IC Team Roster & BYOK LLMs',
         icon: Settings,
@@ -208,9 +235,9 @@ export function CommandPalette({
       },
       {
         id: 'nav-guide',
-        group: 'Knowledge & Administration',
-        label: 'Workspace Home & Onboarding',
-        subtitle: 'Clean empty-workspace launch checklist & operating cadence',
+        group: 'More & Administration',
+        label: 'How to Use & Onboarding Checklist',
+        subtitle: 'Operating cadence, fund setup checklist & quick-launch tools',
         icon: BookOpen,
         action: () => onNavigate('guide'),
       },
@@ -308,39 +335,39 @@ export function CommandPalette({
 
   const groups: Array<PaletteItem['group']> = [
     'Deals',
-    'Research & Decisions',
+    'Models & Forensics',
     'Portfolio',
-    'Knowledge & Administration',
+    'More & Administration',
     'Fund Workspaces',
     'Portfolio Companies',
   ];
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-[#0E1A36]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-[#111715]/45 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
     >
       <div
-        className="w-full max-w-xl rounded-2xl bg-[#FFFFFF] border border-[#D9DCE5] shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#EEF0F5] bg-[#FBFBFC]">
-          <Search className="w-4 h-4 text-[#1E3FBF] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E2E4DD] bg-[#F7F7F3]">
+          <Search className="w-4 h-4 text-[#0B3B2E] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to workspace view, screen a deal, or inspect a portfolio company..."
-            className="flex-1 bg-transparent text-sm text-[#121A2E] placeholder:text-[#8A8D98] focus:outline-none"
+            placeholder="Jump to pipeline, term sheet lab, deal rooms, or fund workspace..."
+            className="flex-1 bg-transparent text-sm text-[#111715] placeholder:text-[#7A857F] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#5E6680] hover:text-[#121A2E] hover:bg-[#E3E6EE]"
+            className="p-1 rounded-md text-[#4E5A54] hover:text-[#111715] hover:bg-[#E2E4DD]/60"
             aria-label="Close command palette"
           >
             <X className="w-4 h-4" />
@@ -349,7 +376,7 @@ export function CommandPalette({
 
         <div className="max-h-[58vh] overflow-y-auto p-2 space-y-3">
           {filtered.length === 0 ? (
-            <div className="py-10 text-center text-sm text-[#5E6680]">
+            <div className="py-10 text-center text-sm text-[#4E5A54]">
               No matching views, deals, or portfolio companies for &ldquo;{query}&rdquo;.
             </div>
           ) : (
@@ -358,7 +385,7 @@ export function CommandPalette({
               if (!groupItems.length) return null;
               return (
                 <div key={grp}>
-                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
+                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B3B2E] font-semibold">
                     {grp}
                   </div>
                   <div className="space-y-0.5">
@@ -377,21 +404,21 @@ export function CommandPalette({
                           }}
                           className={`w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
                             isActive
-                              ? 'bg-[#0E1A36] text-[#FBFBFC]'
-                              : 'text-[#121A2E] hover:bg-[#FBFBFC]'
+                              ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                              : 'text-[#111715] hover:bg-[#F7F7F3]'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#8EA2F7]' : 'text-[#5E6680]'
+                                isActive ? 'text-[#D6C39A]' : 'text-[#4E5A54]'
                               }`}
                             />
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">{item.label}</div>
                               <div
                                 className={`text-xs truncate ${
-                                  isActive ? 'text-[#C2C6D3]' : 'text-[#5E6680]'
+                                  isActive ? 'text-[#C8DBD3]' : 'text-[#4E5A54]'
                                 }`}
                               >
                                 {item.subtitle}
@@ -400,7 +427,7 @@ export function CommandPalette({
                           </div>
                           <ArrowRight
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              isActive ? 'text-[#8EA2F7]' : 'text-[#C4BBA8]'
+                              isActive ? 'text-[#D6C39A]' : 'text-[#9A7B3E]'
                             }`}
                           />
                         </button>
@@ -413,7 +440,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-[#EEF0F5] bg-[#FBFBFC] flex items-center justify-between text-[11px] text-[#5E6680] font-mono">
+        <div className="px-4 py-2.5 border-t border-[#E2E4DD] bg-[#F7F7F3] flex items-center justify-between text-[11px] text-[#4E5A54] font-mono">
           <span>↑↓ navigate · ↵ select</span>
           <span>ESC to dismiss</span>
         </div>

@@ -41,20 +41,137 @@ function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-function parseScaledAmount(numStr: string, unitStr?: string): number {
+type UpdateCurrencyCode = 'USD' | 'INR' | 'EUR' | 'GBP';
+
+interface ParsedMoneyValue {
+  currency: UpdateCurrencyCode;
+  rawValue: number;
+  unit: string;
+  amountInThousands: number; // Native-currency thousands (K); zero FX conversion
+  amountInMillions: number; // Native-currency millions (M); zero FX conversion
+  inCrores?: number; // Populated for INR (1 Cr = 10,000,000 INR)
+  inLakhs?: number; // Populated for INR (1 Lakh = 100,000 INR)
+  formatted: string;
+}
+
+const CURRENCY_TOKEN_SRC = '(₹|INR\\b|Rs\\.?|\\$|USD\\b|€|EUR\\b|£|GBP\\b)';
+const NUMBER_TOKEN_SRC = '(\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)';
+const UNIT_TOKEN_SRC = '(crores?|cr\\.?|lakhs?|lacs?|millions?|mn|mm|thousands?|[kml])(?![a-z])';
+const MONEY_EXPR_SRC = `${CURRENCY_TOKEN_SRC}\\s*${NUMBER_TOKEN_SRC}(?:\\s*${UNIT_TOKEN_SRC})?`;
+
+function normalizeUpdateCurrency(token: string): UpdateCurrencyCode {
+  const t = token.trim().toUpperCase();
+  if (t === '₹' || t === 'INR' || t.startsWith('RS')) return 'INR';
+  if (t === '€' || t === 'EUR') return 'EUR';
+  if (t === '£' || t === 'GBP') return 'GBP';
+  return 'USD';
+}
+
+function currencyPrefix(cur: UpdateCurrencyCode): string {
+  if (cur === 'INR') return '₹';
+  if (cur === 'EUR') return '€';
+  if (cur === 'GBP') return '£';
+  return '$';
+}
+
+function parseMultiCurrencyAmount(
+  currencyToken: string,
+  numStr: string,
+  unitStr?: string
+): ParsedMoneyValue | null {
   const num = parseFloat(numStr.replace(/,/g, ''));
-  if (Number.isNaN(num)) return NaN;
-  const u = (unitStr || '').toLowerCase();
-  if (u === 'm' || u === 'million') return num * 1000; // returned in K
-  if (u === 'k' || u === 'thousand') return num; // returned in K
-  // Raw dollars -> convert to K if >= 1000
-  return num >= 1000 ? num / 1000 : num;
+  if (!Number.isFinite(num) || Number.isNaN(num)) return null;
+
+  const currency = normalizeUpdateCurrency(currencyToken);
+  const rawUnit = (unitStr || '').trim();
+  const u = rawUnit.toLowerCase().replace(/\.$/, '');
+
+  let amountInThousands: number;
+  let normalizedUnitLabel = rawUnit || 'raw';
+
+  if (u === 'cr' || u === 'crore' || u === 'crores') {
+    // 1 Crore = 10,000,000 INR = 10,000 K = 10 M
+    amountInThousands = num * 10_000;
+    normalizedUnitLabel = 'Cr';
+  } else if (u === 'l' || u === 'lac' || u === 'lacs' || u === 'lakh' || u === 'lakhs') {
+    // 1 Lakh = 100,000 INR = 100 K = 0.1 M
+    amountInThousands = num * 100;
+    normalizedUnitLabel = 'Lakhs';
+  } else if (u === 'm' || u === 'mn' || u === 'mm' || u === 'million' || u === 'millions') {
+    amountInThousands = num * 1_000;
+    normalizedUnitLabel = 'M';
+  } else if (u === 'k' || u === 'thousand' || u === 'thousands') {
+    amountInThousands = num;
+    normalizedUnitLabel = 'K';
+  } else {
+    // Raw currency amount (e.g. $45,000 -> 45K; $920,000 -> 920K = 0.92M; ₹18,00,000 -> 1800K)
+    amountInThousands = num >= 1000 ? num / 1000 : num;
+    normalizedUnitLabel = num >= 1000 ? 'raw' : 'K';
+  }
+
+  const amountInMillions = amountInThousands / 1000;
+  const sym = currencyPrefix(currency);
+  const formatted =
+    normalizedUnitLabel === 'raw'
+      ? `${sym}${num.toLocaleString('en-US')}`
+      : `${sym}${num}${normalizedUnitLabel === 'Cr' || normalizedUnitLabel === 'Lakhs' ? ` ${normalizedUnitLabel}` : normalizedUnitLabel}`;
+
+  const result: ParsedMoneyValue = {
+    currency,
+    rawValue: num,
+    unit: normalizedUnitLabel,
+    amountInThousands,
+    amountInMillions,
+    formatted,
+  };
+
+  if (currency === 'INR') {
+    result.inCrores = round2(amountInThousands / 10_000);
+    result.inLakhs = round2(amountInThousands / 100);
+  }
+
+  return result;
+}
+
+function matchFirstMoney(
+  text: string,
+  patterns: RegExp[],
+  minExclusive = false
+): ParsedMoneyValue | null {
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m?.[1] && m?.[2]) {
+      const parsed = parseMultiCurrencyAmount(m[1], m[2], m[3]);
+      if (
+        parsed &&
+        (minExclusive ? parsed.amountInThousands > 0 : parsed.amountInThousands >= 0)
+      ) {
+        return parsed;
+      }
+    }
+  }
+  return null;
+}
+
+function detectUpdateCurrencyFromText(
+  text: string,
+  matchedValues: Array<ParsedMoneyValue | null>
+): UpdateCurrencyCode {
+  for (const mv of matchedValues) {
+    if (mv) return mv.currency;
+  }
+  if (/₹|\bINR\b|\bRs\.?\b|\bcrores?\b|\bCr\b|\blakhs?\b|\blacs?\b/i.test(text)) return 'INR';
+  if (/€|\bEUR\b/i.test(text)) return 'EUR';
+  if (/£|\bGBP\b/i.test(text)) return 'GBP';
+  return 'USD';
 }
 
 /**
- * NLP parser for unstructured monthly founder investor update emails.
- * Extracts MRR, MoM Growth, Net Burn, Cash on Hand, NRR, Gross Margin,
- * subtle hidden risk cues, and missing liquidity disclosures!
+ * Global + Indian Multi-Currency NLP parser for unstructured monthly founder investor update emails.
+ * Supports USD ($120K, $1.4M, $45,000), INR (₹1.8 Cr, ₹24 Lakhs, ₹85L, INR 12.5 Cr, Rs. 18L),
+ * EUR (€250K, €2.1M) and GBP (£180K, £1.9M) without any hardcoded FX conversion.
+ * Extracts MRR/Monthly Revenue, MoM Growth, Net Burn, Cash on Hand, NRR, Gross Margin,
+ * subtle hidden risk cues, and missing liquidity disclosures.
  */
 export function parseFounderUpdateEmail(
   rawText: string,
@@ -70,22 +187,25 @@ export function parseFounderUpdateEmail(
     companyName = subjMatch[1].trim();
   }
 
-  // 1. MRR ($K)
-  let parsedMrrK: number | undefined;
+  // 1. MRR / Monthly Revenue (in native currency K)
   const mrrPatterns = [
-    /mrr\b[^$\n]{0,28}\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?/i,
-    /\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?\s*(?:in\s+)?mrr\b/i,
+    new RegExp(`${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?mrr\\b`, 'i'),
+    new RegExp(`\\bmrr\\b(?:(?!\\.\\s)[^,\\n;]){0,34}?${MONEY_EXPR_SRC}`, 'i'),
+    new RegExp(
+      `${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?(?:monthly\\s+(?:net\\s+)?revenue|monthly\\s+sales)\\b`,
+      'i'
+    ),
+    new RegExp(
+      `\\b(?:monthly\\s+(?:net\\s+)?revenue|net\\s+monthly\\s+revenue|revenue\\s+for\\s+the\\s+month|monthly\\s+sales)\\b(?:(?!\\.\\s)[^,\\n;]){0,34}?${MONEY_EXPR_SRC}`,
+      'i'
+    ),
+    new RegExp(
+      `(?<!annual\\s)(?<!fy\\d\\d\\s)\\brevenue\\b(?!\\s*(?:arr|annual|run[-\\s]?rate|fy\\d\\d))(?:(?!\\.\\s)[^,\\n;]){0,28}?${MONEY_EXPR_SRC}`,
+      'i'
+    ),
   ];
-  for (const re of mrrPatterns) {
-    const m = text.match(re);
-    if (m?.[1]) {
-      const valK = parseScaledAmount(m[1], m[2]);
-      if (!Number.isNaN(valK) && valK > 0) {
-        parsedMrrK = round1(valK);
-        break;
-      }
-    }
-  }
+  const mrrMatch = matchFirstMoney(text, mrrPatterns, true);
+  const parsedMrrK = mrrMatch ? round1(mrrMatch.amountInThousands) : undefined;
 
   // 2. MoM Growth (%)
   let parsedMomGrowthPct: number | undefined;
@@ -104,40 +224,45 @@ export function parseFounderUpdateEmail(
     }
   }
 
-  // 3. Monthly Net Burn ($K)
-  let parsedBurnK: number | undefined;
+  // 3. Monthly Net Burn (in native currency K) — BEFORE-keyword checked first so "$38,500 monthly burn, and $1.4M cash" binds cleanly
   const burnPatterns = [
-    /(?:monthly\s+)?(?:net\s+)?burn(?:ing|ed|\s+rate)?\b[^$\n]{0,28}\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?/i,
-    /\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?\s*(?:monthly\s+)?(?:net\s+)?burn\b/i,
+    new RegExp(
+      `${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?(?:monthly\\s+)?(?:net\\s+)?(?:cash\\s+)?burn\\b`,
+      'i'
+    ),
+    new RegExp(
+      `(?:monthly\\s+)?(?:net\\s+)?(?:cash\\s+)?burn(?:ing|ed|\\s+rate)?\\b(?:(?!\\.\\s)[^,\\n;]){0,34}?${MONEY_EXPR_SRC}`,
+      'i'
+    ),
   ];
-  for (const re of burnPatterns) {
-    const m = text.match(re);
-    if (m?.[1]) {
-      const valK = parseScaledAmount(m[1], m[2]);
-      if (!Number.isNaN(valK) && valK >= 0) {
-        parsedBurnK = round1(valK);
-        break;
-      }
-    }
-  }
+  const burnMatch = matchFirstMoney(text, burnPatterns, false);
+  const parsedBurnK = burnMatch ? round1(burnMatch.amountInThousands) : undefined;
 
-  // 4. Cash on Hand ($M)
-  let parsedCashM: number | undefined;
+  // 4. Cash on Hand (in native currency M)
   const cashPatterns = [
-    /\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?\s*(?:in\s+)?cash(?:\s+(?:on\s+hand|in\s+the\s+bank|left|remaining|balance))?/i,
-    /cash(?:\s+(?:on\s+hand|in\s+the\s+bank|balance|reserves?|down\s+to|left|is|at))?[^$\n]{0,22}\$([\d,]+(?:\.\d+)?)\s*([km]|million|thousand)?/i,
+    new RegExp(
+      `${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?cash\\b(?!\\s*(?:burn|outflow|flow|out\\b))(?:\\s+(?:on\\s+hand|in\\s+the\\s+bank|left|remaining|balance|reserves?))?`,
+      'i'
+    ),
+    new RegExp(
+      `\\bcash\\b(?!\\s*(?:burn|outflow|flow|out\\b))(?:\\s+(?:on\\s+hand|in\\s+the\\s+bank|balance|reserves?|down\\s+to|left|is|at|of))?(?:(?!\\.\\s)[^,\\n;]){0,28}?${MONEY_EXPR_SRC}`,
+      'i'
+    ),
   ];
-  for (const re of cashPatterns) {
-    const m = text.match(re);
-    if (m?.[1]) {
-      const valK = parseScaledAmount(m[1], m[2]);
-      if (!Number.isNaN(valK) && valK >= 0) {
-        // Convert K -> M
-        parsedCashM = round2(valK / 1000);
-        break;
-      }
-    }
-  }
+  const cashMatch = matchFirstMoney(text, cashPatterns, false);
+  const parsedCashM = cashMatch ? round2(cashMatch.amountInMillions) : undefined;
+
+  const detectedCurrency = detectUpdateCurrencyFromText(text, [mrrMatch, burnMatch, cashMatch]);
+  const toNativeMetric = (mv: ParsedMoneyValue | null) =>
+    mv
+      ? {
+          rawValue: mv.rawValue,
+          unit: mv.unit,
+          formatted: mv.formatted,
+          ...(mv.inCrores !== undefined ? { inCrores: mv.inCrores } : {}),
+          ...(mv.inLakhs !== undefined ? { inLakhs: mv.inLakhs } : {}),
+        }
+      : undefined;
 
   // 5. NRR (%)
   let parsedNrrPct: number | undefined;
@@ -212,6 +337,13 @@ export function parseFounderUpdateEmail(
 
   return {
     companyName,
+    detectedCurrency,
+    nativeUnitSummary: {
+      currency: detectedCurrency,
+      mrr: toNativeMetric(mrrMatch),
+      burn: toNativeMetric(burnMatch),
+      cash: toNativeMetric(cashMatch),
+    },
     parsedMrrK,
     parsedMomGrowthPct,
     parsedBurnK,

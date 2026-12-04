@@ -235,8 +235,23 @@ export interface PortfolioCompany {
   partnerLeadName?: string;
 }
 
+export interface ExtractedUpdateNativeMetric {
+  rawValue: number;
+  unit: string;
+  formatted: string;
+  inCrores?: number;
+  inLakhs?: number;
+}
+
 export interface ExtractedUpdateMetrics {
   companyName: string;
+  detectedCurrency?: 'USD' | 'INR' | 'EUR' | 'GBP';
+  nativeUnitSummary?: {
+    currency: 'USD' | 'INR' | 'EUR' | 'GBP';
+    mrr?: ExtractedUpdateNativeMetric;
+    burn?: ExtractedUpdateNativeMetric;
+    cash?: ExtractedUpdateNativeMetric;
+  };
   parsedMrrK?: number;
   parsedMomGrowthPct?: number;
   parsedBurnK?: number;

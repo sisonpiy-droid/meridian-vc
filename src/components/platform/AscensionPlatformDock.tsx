@@ -75,6 +75,7 @@ interface AscensionPlatformDockProps {
   uxLayer: UxLayer;
   onUxLayerChange: (layer: UxLayer) => void;
   onPrincipalChange?: (principal: RequestPrincipal) => void;
+  defaultCollapsed?: boolean;
 }
 
 type DrawerMode = null | 'assistant' | 'evidence' | 'ops' | 'org';
@@ -113,9 +114,10 @@ export function AscensionPlatformDock({
   uxLayer,
   onUxLayerChange,
   onPrincipalChange,
+  defaultCollapsed = true,
 }: AscensionPlatformDockProps) {
   const [drawer, setDrawer] = useState<DrawerMode>(null);
-  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [dockCollapsed, setDockCollapsed] = useState(defaultCollapsed);
   useEffect(() => {
     if (window.matchMedia('(max-width: 767px)').matches) setDockCollapsed(true);
   }, []);
@@ -607,18 +609,18 @@ export function AscensionPlatformDock({
 
   return (
     <>
-      {/* Sleek Bottom-Right Floating Autonomous Platform Dock (Collapsible, Zero Above-The-Fold Clutter) */}
+      {/* Quiet Bottom-Right Sovereign Ivory Assistant Pill (Collapsed by Default) */}
       {dockCollapsed ? (
         <button
           type="button"
           onClick={() => setDockCollapsed(false)}
-          className={`fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-2xl backdrop-blur-md transition hover:scale-[1.02] ${theme.accentBg} ${theme.accentText} ${theme.accentBorder}`}
-          title="Expand Ascension AI Platform Dock"
+          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#E2E4DD] bg-[#FFFFFF]/95 backdrop-blur-md px-3.5 py-2 text-xs font-medium text-[#111715] shadow-md hover:border-[#0B3B2E]/50 hover:shadow-lg transition"
+          title="Open MeridianVC Assistant, Evidence & Organisation Controls"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>AI Dock</span>
+          <span className="h-2 w-2 rounded-full bg-[#0B3B2E]" />
+          <span>Assistant</span>
           {pendingApprovals > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 font-mono text-[9px] font-bold text-black">
+            <span className="rounded-full bg-[#B45309] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
               {pendingApprovals}
             </span>
           )}

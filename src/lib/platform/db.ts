@@ -342,14 +342,20 @@ let activeDbPath = '';
 let activePgPool: Pool | null = null;
 let lastPgError: string | null = null;
 
+export function getActiveSchemaVersion(): string {
+  const v4SqlPath = path.join(process.cwd(), 'db', 'migrations', '0003_ascension_v4_intelligence.sql');
+  return fs.existsSync(v4SqlPath) ? V4_SCHEMA_VERSION : SCHEMA_VERSION;
+}
+
 export function getDatabaseStatus(): DatabaseStatus {
+  const activeSchemaVersion = getActiveSchemaVersion();
   const hasPg = Boolean(process.env.DATABASE_URL?.trim());
   if (hasPg && !lastPgError) {
     return {
       engine: 'postgresql',
       databaseConfigured: true,
       durableProduction: true,
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: activeSchemaVersion,
     };
   }
   if (hasPg && lastPgError) {
@@ -357,7 +363,7 @@ export function getDatabaseStatus(): DatabaseStatus {
       engine: 'unconfigured-ephemeral-preview',
       databaseConfigured: false,
       durableProduction: false,
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: activeSchemaVersion,
       warning: `PostgreSQL connection error: ${lastPgError}`,
     };
   }
@@ -367,7 +373,7 @@ export function getDatabaseStatus(): DatabaseStatus {
       engine: 'unconfigured-ephemeral-preview',
       databaseConfigured: false,
       durableProduction: false,
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: activeSchemaVersion,
       warning:
         'DATABASE_URL is not configured. Running in non-durable ephemeral SQLite preview mode. Provision PostgreSQL and set DATABASE_URL for durable multi-tenant production persistence.',
     };
@@ -376,7 +382,7 @@ export function getDatabaseStatus(): DatabaseStatus {
     engine: 'sqlite-local-dev',
     databaseConfigured: false,
     durableProduction: false,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: activeSchemaVersion,
     warning: 'Using local normalized SQLite database for development/testing (set DATABASE_URL for PostgreSQL).',
   };
 }
