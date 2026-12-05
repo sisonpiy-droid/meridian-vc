@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import { createControlPlaneRun } from '@/lib/platform/controlPlane';
 import { resolveContradictionItem, type ContradictionResolutionStatus } from '@/lib/vc/contradictionEngine';
 import {
@@ -42,14 +43,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
   }
 
   let body: {
@@ -118,14 +125,20 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
   }
 
   let body: {

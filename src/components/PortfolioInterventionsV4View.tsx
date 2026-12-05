@@ -158,6 +158,11 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
 
   useEffect(() => {
     void loadData();
+    const onAuthChanged = () => {
+      void loadData();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [loadData]);
 
   const postAction = async (

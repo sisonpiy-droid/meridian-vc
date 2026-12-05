@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import {
   createDiligenceRequest,
   issueFounderPortalInvite,
@@ -13,27 +14,17 @@ import {
 
 export const runtime = 'nodejs';
 
-function isSameOriginMutation(req: Request): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-  const host = req.headers.get('host');
-  if (!host) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Analyst role required.' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Analyst role required.' },
+        { status: 403 }
+      );
+    }
   }
 
   const dealRoomId = req.nextUrl.searchParams.get('dealRoomId')?.trim() || undefined;
@@ -42,17 +33,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSameOriginMutation(req)) {
-    return NextResponse.json({ error: 'Cross-origin mutation rejected.' }, { status: 403 });
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Analyst role required.' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Analyst role required.' },
+        { status: 403 }
+      );
+    }
   }
 
   try {

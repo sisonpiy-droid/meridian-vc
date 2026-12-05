@@ -63,11 +63,17 @@ function parseJson<T>(val: unknown, fallback: T): T {
   return val as T;
 }
 
+let guestOrgEnsuredForDb: RelationalDb | null = null;
+
 async function ensureGuestOrgExists(db: RelationalDb): Promise<void> {
+  if (guestOrgEnsuredForDb === db) return;
   const cfg = APP_PLATFORM_CONFIG;
   const guestOrgId = `org_guest_${cfg.appSlug}`;
   const res = await db.query<{ id: string }>('SELECT id FROM organisations WHERE id = $1', [guestOrgId]);
-  if (res.rows.length > 0) return;
+  if (res.rows.length > 0) {
+    guestOrgEnsuredForDb = db;
+    return;
+  }
 
   const now = new Date().toISOString();
   await db.query(
@@ -85,6 +91,138 @@ async function ensureGuestOrgExists(db: RelationalDb): Promise<void> {
       now,
     ]
   );
+  guestOrgEnsuredForDb = db;
+}
+
+function mapStepRow(row: Record<string, unknown>): WorkflowStepRecord {
+  return {
+    stepId: String(row.step_id),
+    handlerKey: String(row.handler_key),
+    agentId: String(row.agent_id),
+    name: String(row.name),
+    status: String(row.status) as WorkflowStepRecord['status'],
+    iteration: Number(row.iteration),
+    dependsOn: parseJson<string[]>(row.depends_on_json, []),
+    input: parseJson<Record<string, unknown>>(row.input_json, {}),
+    output: row.output_json ? parseJson<Record<string, unknown>>(row.output_json, {}) : undefined,
+    startedAt: row.started_at ? String(row.started_at) : undefined,
+    completedAt: row.completed_at ? String(row.completed_at) : undefined,
+    durationMs: Number(row.duration_ms ?? 0),
+    summary: String(row.summary ?? ''),
+    evidenceIds: parseJson<string[]>(row.evidence_ids_json, []),
+    telemetry: parseJson(row.telemetry_json, {
+      source: 'deterministic_local' as const,
+      tokensInput: null,
+      tokensOutput: null,
+      costUsd: null,
+      claimsProduced: 0,
+      claimsSupported: 0,
+      toolCallsExecuted: 0,
+    }),
+    error: row.error ? String(row.error) : undefined,
+  };
+}
+
+function mapAgentRunRow(
+  r: Record<string, unknown>,
+  steps: WorkflowStepRecord[]
+): AgentRunRecord {
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    workflowType: String(r.workflow_type),
+    loopType: String(r.loop_type) as AgentRunRecord['loopType'],
+    trigger: String(r.trigger_type) as AgentRunRecord['trigger'],
+    objective: String(r.objective),
+    entityId: r.entity_id ? String(r.entity_id) : undefined,
+    restrictedRoomId: r.restricted_room_id ? String(r.restricted_room_id) : undefined,
+    state: String(r.state) as AgentRunRecord['state'],
+    idempotencyKey: r.idempotency_key ? String(r.idempotency_key) : undefined,
+    workflowVersion: String(r.workflow_version),
+    modelVersion: String(r.model_version),
+    promptVersion: String(r.prompt_version),
+    inputRefs: parseJson(r.input_refs_json, {}),
+    steps,
+    evidenceIds: parseJson(r.evidence_ids_json, []),
+    outputs: parseJson(r.outputs_json, {}),
+    validation: parseJson(r.validation_json, {
+      passed: false,
+      materialClaimsCount: 0,
+      supportedClaimsCount: 0,
+      unsupportedClaimsCount: 0,
+      evidenceCoveragePct: 0,
+      notes: [],
+    }),
+    budget: parseJson(r.budget_json, { maxIterations: 6, maxElapsedMs: 60_000, maxToolCalls: 20 }),
+    resourceUsage: parseJson(r.resource_usage_json, {
+      iterationsUsed: 0,
+      toolCallsUsed: 0,
+      elapsedMs: 0,
+      telemetrySource: 'deterministic_local',
+      tokensInput: null,
+      tokensOutput: null,
+      costUsd: null,
+      tokensEstimated: null,
+      costEstimatedUsd: null,
+    }),
+    approvalRequired: Boolean(r.approval_required),
+    approvalReason: r.approval_reason ? String(r.approval_reason) : undefined,
+    approvedBy: r.approved_by ? String(r.approved_by) : undefined,
+    approvedAt: r.approved_at ? String(r.approved_at) : undefined,
+    retryCount: Number(r.retry_count ?? 0),
+    maxRetries: Number(r.max_retries ?? 2),
+    errorHistory: parseJson(r.error_history_json, []),
+    followUpConditions: parseJson(r.follow_up_conditions_json, []),
+    leaseOwner: r.lease_owner ? String(r.lease_owner) : null,
+    leaseExpiresAt: r.lease_expires_at ? String(r.lease_expires_at) : null,
+    checkpointStepIndex: Number(r.checkpoint_step_index ?? 0),
+    createdBy: String(r.created_by),
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
+}
+
+function mapMemoryRow(r: Record<string, unknown>): MemoryRecord {
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    layer: String(r.layer) as MemoryRecord['layer'],
+    entityId: r.entity_id ? String(r.entity_id) : undefined,
+    restrictedRoomId: r.restricted_room_id ? String(r.restricted_room_id) : undefined,
+    title: String(r.title),
+    content: String(r.content),
+    tags: parseJson(r.tags_json, []),
+    sourceRef: String(r.source_ref),
+    immutableOriginal: Boolean(r.immutable_original),
+    supersededBy: r.superseded_by ? String(r.superseded_by) : undefined,
+    createdBy: String(r.created_by),
+    createdAt: String(r.created_at),
+  };
+}
+
+function mapEvidenceRow(r: Record<string, unknown>): EvidenceRecord {
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    entityId: r.entity_id ? String(r.entity_id) : undefined,
+    restrictedRoomId: r.restricted_room_id ? String(r.restricted_room_id) : undefined,
+    claim: String(r.claim),
+    classification: String(r.classification) as EvidenceRecord['classification'],
+    sourceUrl: r.source_url ? String(r.source_url) : undefined,
+    documentRef: String(r.document_ref),
+    excerpt: String(r.excerpt),
+    sourceType: String(r.source_type) as EvidenceRecord['sourceType'],
+    sourceReliability: Number(r.source_reliability ?? 50),
+    sectionRef: r.section_ref ? String(r.section_ref) : undefined,
+    extractionMethod: String(r.extraction_method),
+    evidenceVersion: Number(r.evidence_version ?? 1),
+    publishedAt: r.published_at ? String(r.published_at) : undefined,
+    retrievedAt: String(r.retrieved_at),
+    citedEvidenceIds: parseJson(r.cited_evidence_ids_json, []),
+    contradictsEvidenceIds: parseJson(r.contradicts_evidence_ids_json, []),
+    reviewStatus: (r.review_status ? String(r.review_status) : 'unreviewed') as EvidenceRecord['reviewStatus'],
+    contentHash: String(r.content_hash),
+  };
 }
 
 async function readNormalizedPlatformState(db: RelationalDb): Promise<PlatformState> {
@@ -886,6 +1024,11 @@ export async function getDomainRecord<T = Record<string, unknown>>(
   return canPrincipalAccessRecord(principal, row) ? row : null;
 }
 
+export async function ensureGuestOrg(dbArg?: RelationalDb): Promise<void> {
+  const db = dbArg ?? (await getDb());
+  await ensureGuestOrgExists(db);
+}
+
 export async function upsertDomainRecord<T = Record<string, unknown>>(
   principal: Pick<RequestPrincipal, 'orgId' | 'userId' | 'role' | 'restrictedRoomIds'>,
   recordType: string,
@@ -894,6 +1037,9 @@ export async function upsertDomainRecord<T = Record<string, unknown>>(
   restrictedRoomId?: string
 ): Promise<DomainRecordRow<T>> {
   const db = await getDb();
+  if (principal.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+    await ensureGuestOrgExists(db);
+  }
   const now = new Date().toISOString();
   const id = `rec_${crypto.randomBytes(6).toString('hex')}`;
   await db.query(
@@ -975,7 +1121,329 @@ export async function listMonitorSnapshots(
   }));
 }
 
+export async function loadSingleAgentRun(
+  runId: string,
+  tx?: RelationalDb
+): Promise<AgentRunRecord | null> {
+  const db = tx ?? (await getDb());
+  const [runRes, stepsRes] = await Promise.all([
+    db.query('SELECT * FROM agent_runs WHERE id = $1 LIMIT 1', [runId]),
+    db.query('SELECT * FROM agent_run_steps WHERE run_id = $1 ORDER BY step_index ASC', [runId]),
+  ]);
+  const row = runRes.rows[0];
+  if (!row) return null;
+  const steps = stepsRes.rows.map(mapStepRow);
+  return mapAgentRunRow(row, steps);
+}
+
+export async function findRunByIdempotencyKey(
+  orgId: string,
+  idempotencyKey: string,
+  tx?: RelationalDb
+): Promise<AgentRunRecord | null> {
+  const db = tx ?? (await getDb());
+  const runRes = await db.query(
+    'SELECT * FROM agent_runs WHERE org_id = $1 AND idempotency_key = $2 LIMIT 1',
+    [orgId, idempotencyKey]
+  );
+  const row = runRes.rows[0];
+  if (!row) return null;
+  const runId = String(row.id);
+  const stepsRes = await db.query(
+    'SELECT * FROM agent_run_steps WHERE run_id = $1 ORDER BY step_index ASC',
+    [runId]
+  );
+  return mapAgentRunRow(row, stepsRes.rows.map(mapStepRow));
+}
+
+export async function countActiveRunsForOrg(
+  orgId: string,
+  tx?: RelationalDb
+): Promise<number> {
+  const db = tx ?? (await getDb());
+  const res = await db.query<{ cnt: number | string }>(
+    "SELECT COUNT(*) AS cnt FROM agent_runs WHERE org_id = $1 AND state = 'running'",
+    [orgId]
+  );
+  return Number(res.rows[0]?.cnt ?? 0);
+}
+
+export async function listOrgAgentRuns(
+  orgId: string,
+  limit = 200
+): Promise<AgentRunRecord[]> {
+  const db = await getDb();
+  const [runsRes, stepsRes] = await Promise.all([
+    db.query(
+      'SELECT * FROM agent_runs WHERE org_id = $1 ORDER BY created_at DESC LIMIT $2',
+      [orgId, limit]
+    ),
+    db.query(
+      'SELECT * FROM agent_run_steps WHERE org_id = $1 ORDER BY step_index ASC',
+      [orgId]
+    ),
+  ]);
+  const stepsByRun = new Map<string, WorkflowStepRecord[]>();
+  for (const row of stepsRes.rows) {
+    const rid = String(row.run_id);
+    const arr = stepsByRun.get(rid) ?? [];
+    arr.push(mapStepRow(row));
+    stepsByRun.set(rid, arr);
+  }
+  return runsRes.rows.map((r) => mapAgentRunRow(r, stepsByRun.get(String(r.id)) ?? []));
+}
+
+export async function loadOrgMemoriesAndEvidence(
+  orgId: string,
+  scope?: { role: OrgRole; restrictedRoomIds: string[] }
+): Promise<{ memories: MemoryRecord[]; evidence: EvidenceRecord[] }> {
+  const db = await getDb();
+  const [memoryRes, evRes] = await Promise.all([
+    db.query(
+      'SELECT * FROM memory_items WHERE org_id = $1 ORDER BY created_at DESC LIMIT 500',
+      [orgId]
+    ),
+    db.query(
+      'SELECT * FROM evidence_ledger WHERE org_id = $1 ORDER BY retrieved_at DESC LIMIT 500',
+      [orgId]
+    ),
+  ]);
+  let memories = memoryRes.rows.map(mapMemoryRow);
+  let evidence = evRes.rows.map(mapEvidenceRow);
+  if (scope) {
+    const principalScope = { orgId, role: scope.role, restrictedRoomIds: scope.restrictedRoomIds };
+    memories = memories.filter((m) => canPrincipalAccessRecord(principalScope, m));
+    evidence = evidence.filter((e) => canPrincipalAccessRecord(principalScope, e));
+  }
+  return { memories, evidence };
+}
+
+async function writeSingleAgentRunRows(tx: RelationalDb, r: AgentRunRecord): Promise<void> {
+  const now = new Date().toISOString();
+  await tx.query(
+    `INSERT INTO agent_runs (
+      id, org_id, workflow_type, loop_type, trigger_type, objective, entity_id, restricted_room_id,
+      state, idempotency_key, workflow_version, model_version, prompt_version, input_refs_json,
+      evidence_ids_json, outputs_json, validation_json, budget_json, resource_usage_json,
+      approval_required, approval_reason, approved_by, approved_at, retry_count, max_retries,
+      error_history_json, follow_up_conditions_json, lease_owner, lease_expires_at, checkpoint_step_index,
+      created_by, created_at, updated_at
+    ) VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16::jsonb,$17::jsonb,
+      $18::jsonb,$19::jsonb,$20,$21,$22,$23,$24,$25,$26::jsonb,$27::jsonb,$28,$29,$30,$31,$32,$33
+    )
+    ON CONFLICT (id) DO UPDATE SET
+      state=EXCLUDED.state, evidence_ids_json=EXCLUDED.evidence_ids_json, outputs_json=EXCLUDED.outputs_json,
+      validation_json=EXCLUDED.validation_json, resource_usage_json=EXCLUDED.resource_usage_json,
+      approved_by=EXCLUDED.approved_by, approved_at=EXCLUDED.approved_at, retry_count=EXCLUDED.retry_count,
+      error_history_json=EXCLUDED.error_history_json, lease_owner=EXCLUDED.lease_owner,
+      lease_expires_at=EXCLUDED.lease_expires_at, checkpoint_step_index=EXCLUDED.checkpoint_step_index,
+      updated_at=EXCLUDED.updated_at`,
+    [
+      r.id,
+      r.orgId,
+      r.workflowType,
+      r.loopType,
+      r.trigger,
+      r.objective,
+      r.entityId ?? null,
+      r.restrictedRoomId ?? null,
+      r.state,
+      r.idempotencyKey ?? null,
+      r.workflowVersion,
+      r.modelVersion,
+      r.promptVersion,
+      JSON.stringify(r.inputRefs ?? {}),
+      JSON.stringify(r.evidenceIds ?? []),
+      JSON.stringify(r.outputs ?? {}),
+      JSON.stringify(r.validation),
+      JSON.stringify(r.budget),
+      JSON.stringify(r.resourceUsage),
+      r.approvalRequired,
+      r.approvalReason ?? null,
+      r.approvedBy ?? null,
+      r.approvedAt ?? null,
+      r.retryCount,
+      r.maxRetries,
+      JSON.stringify(r.errorHistory ?? []),
+      JSON.stringify(r.followUpConditions ?? []),
+      r.leaseOwner ?? null,
+      r.leaseExpiresAt ?? null,
+      r.checkpointStepIndex ?? 0,
+      r.createdBy,
+      r.createdAt,
+      r.updatedAt || now,
+    ]
+  );
+
+  for (let idx = 0; idx < r.steps.length; idx++) {
+    const s = r.steps[idx];
+    await tx.query(
+      `INSERT INTO agent_run_steps (
+        id, run_id, org_id, step_index, step_id, handler_key, agent_id, name, status, iteration,
+        depends_on_json, input_json, output_json, started_at, completed_at, duration_ms,
+        summary, evidence_ids_json, telemetry_json, error, updated_at
+      ) VALUES (
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13::jsonb,$14,$15,$16,$17,$18::jsonb,$19::jsonb,$20,$21
+      )
+      ON CONFLICT (run_id, step_id) DO UPDATE SET
+        status=EXCLUDED.status, output_json=EXCLUDED.output_json, started_at=EXCLUDED.started_at,
+        completed_at=EXCLUDED.completed_at, duration_ms=EXCLUDED.duration_ms, summary=EXCLUDED.summary,
+        evidence_ids_json=EXCLUDED.evidence_ids_json, telemetry_json=EXCLUDED.telemetry_json,
+        error=EXCLUDED.error, updated_at=EXCLUDED.updated_at`,
+      [
+        `${r.id}_${s.stepId}`,
+        r.id,
+        r.orgId,
+        idx,
+        s.stepId,
+        s.handlerKey || 'core.retrieve_context',
+        s.agentId,
+        s.name,
+        s.status,
+        s.iteration,
+        JSON.stringify(s.dependsOn ?? []),
+        JSON.stringify(s.input ?? {}),
+        s.output !== undefined ? JSON.stringify(s.output) : null,
+        s.startedAt ?? null,
+        s.completedAt ?? null,
+        s.durationMs ?? 0,
+        s.summary ?? '',
+        JSON.stringify(s.evidenceIds ?? []),
+        JSON.stringify(s.telemetry ?? {}),
+        s.error ?? null,
+        now,
+      ]
+    );
+  }
+}
+
+export async function upsertSingleAgentRun(
+  run: AgentRunRecord,
+  tx?: RelationalDb
+): Promise<void> {
+  if (tx) {
+    if (run.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+      await ensureGuestOrgExists(tx);
+    }
+    await writeSingleAgentRunRows(tx, run);
+    return;
+  }
+  const db = await getDb();
+  if (run.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+    await ensureGuestOrgExists(db);
+  }
+  await db.transaction(async (innerTx) => {
+    await writeSingleAgentRunRows(innerTx, run);
+  });
+}
+
+export async function insertSingleEvidenceRow(
+  ev: EvidenceRecord,
+  tx?: RelationalDb
+): Promise<void> {
+  const db = tx ?? (await getDb());
+  if (ev.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+    await ensureGuestOrgExists(db);
+  }
+  await db.query(
+    `INSERT INTO evidence_ledger (
+      id, org_id, entity_id, restricted_room_id, claim, classification, source_url, document_ref,
+      excerpt, source_type, source_reliability, section_ref, extraction_method, evidence_version,
+      published_at, retrieved_at, cited_evidence_ids_json, contradicts_evidence_ids_json, review_status, content_hash
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18::jsonb,$19,$20)
+    ON CONFLICT (id) DO UPDATE SET
+      classification=EXCLUDED.classification, contradicts_evidence_ids_json=EXCLUDED.contradicts_evidence_ids_json,
+      review_status=EXCLUDED.review_status`,
+    [
+      ev.id,
+      ev.orgId,
+      ev.entityId ?? null,
+      ev.restrictedRoomId ?? null,
+      ev.claim,
+      ev.classification,
+      ev.sourceUrl ?? null,
+      ev.documentRef,
+      ev.excerpt,
+      ev.sourceType,
+      ev.sourceReliability,
+      ev.sectionRef ?? null,
+      ev.extractionMethod,
+      ev.evidenceVersion,
+      ev.publishedAt ?? null,
+      ev.retrievedAt,
+      JSON.stringify(ev.citedEvidenceIds ?? []),
+      JSON.stringify(ev.contradictsEvidenceIds ?? []),
+      ev.reviewStatus ?? 'unreviewed',
+      ev.contentHash,
+    ]
+  );
+}
+
+export async function insertSingleMemoryRow(
+  m: MemoryRecord,
+  tx?: RelationalDb
+): Promise<void> {
+  const db = tx ?? (await getDb());
+  if (m.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+    await ensureGuestOrgExists(db);
+  }
+  await db.query(
+    `INSERT INTO memory_items (id, org_id, layer, entity_id, restricted_room_id, title, content, tags_json, source_ref, immutable_original, superseded_by, created_by, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13)
+     ON CONFLICT (id) DO UPDATE SET superseded_by=EXCLUDED.superseded_by`,
+    [
+      m.id,
+      m.orgId,
+      m.layer,
+      m.entityId ?? null,
+      m.restrictedRoomId ?? null,
+      m.title,
+      m.content,
+      JSON.stringify(m.tags ?? []),
+      m.sourceRef,
+      m.immutableOriginal,
+      m.supersededBy ?? null,
+      m.createdBy,
+      m.createdAt,
+    ]
+  );
+}
+
+export async function insertSingleAuditLogRow(
+  entry: Omit<AuditLogEntry, 'id' | 'createdAt'> & { id?: string; createdAt?: string },
+  tx?: RelationalDb
+): Promise<AuditLogEntry> {
+  const db = tx ?? (await getDb());
+  if (entry.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
+    await ensureGuestOrgExists(db);
+  }
+  const record: AuditLogEntry = {
+    ...entry,
+    id: entry.id || `aud_${crypto.randomBytes(6).toString('hex')}`,
+    createdAt: entry.createdAt || new Date().toISOString(),
+  };
+  await db.query(
+    `INSERT INTO audit_logs (id, org_id, actor_id, actor_role, action, resource_type, resource_id, details_json, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      record.id,
+      record.orgId,
+      record.actorId,
+      record.actorRole,
+      record.action,
+      record.resourceType,
+      record.resourceId ?? null,
+      JSON.stringify(record.details ?? {}),
+      record.createdAt,
+    ]
+  );
+  return record;
+}
+
 export async function resetPlatformStoreCacheForTests(): Promise<void> {
+  guestOrgEnsuredForDb = null;
   await resetDbConnectionForTest();
 }
 

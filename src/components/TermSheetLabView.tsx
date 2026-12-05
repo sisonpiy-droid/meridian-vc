@@ -29,6 +29,30 @@ import {
   type TermSheetInstrumentType,
   type TermSheetJurisdiction,
 } from '@/lib/vc/termSheetEngine';
+import { openOrgAuthDrawer } from './platform/AscensionPlatformDock';
+
+const GUEST_TERM_SHEETS_STORAGE_KEY = 'meridian_vc_guest_term_sheets_v1';
+
+function loadGuestTermSheets(): SavedTermSheetScenario[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(GUEST_TERM_SHEETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SavedTermSheetScenario[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestTermSheets(list: SavedTermSheetScenario[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(GUEST_TERM_SHEETS_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Non-blocking
+  }
+}
 
 interface SavedTermSheetScenario {
   id: string;
@@ -209,8 +233,9 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           authenticated: boolean;
           scenarios: SavedTermSheetScenario[];
         };
-        setSavedScenarios(data.scenarios || []);
-        setAuthState({ authenticated: Boolean(data.authenticated), orgId: data.orgId || '' });
+        const isAuth = Boolean(data.authenticated);
+        setAuthState({ authenticated: isAuth, orgId: data.orgId || '' });
+        setSavedScenarios(isAuth ? data.scenarios || [] : loadGuestTermSheets());
       }
     } catch {
       // Non-blocking
@@ -221,6 +246,11 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
 
   useEffect(() => {
     void loadSavedScenarios();
+    const onAuthChanged = () => {
+      void loadSavedScenarios();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [loadSavedScenarios]);
 
   const updateField = <K extends keyof TermSheetInputs>(key: K, value: TermSheetInputs[K]) => {
@@ -279,6 +309,30 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
   const handleSaveScenario = async () => {
     setSavingScenario(true);
     try {
+      if (!authState.authenticated) {
+        const now = new Date().toISOString();
+        const localScenario: SavedTermSheetScenario = {
+          id: `ts_local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          orgId: authState.orgId || 'org_guest_meridian-vc',
+          scenarioName: inputs.scenarioName?.trim() || result.scenarioName,
+          companyName: result.companyName,
+          dealRoomId: null,
+          inputs: structuredClone(inputs),
+          result,
+          createdBy: 'guest-sandbox',
+          createdAt: now,
+          updatedAt: now,
+        };
+        const next = [localScenario, ...savedScenarios];
+        saveGuestTermSheets(next);
+        setSavedScenarios(next);
+        onNotify(
+          `Saved "${localScenario.scenarioName}" to browser sandbox. Sign in to sync across your org in Neon.`,
+          'success'
+        );
+        return;
+      }
+
       const res = await fetch('/api/term-sheet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -293,14 +347,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
         scenario?: SavedTermSheetScenario;
       };
       if (!res.ok) {
-        if (res.status === 401) {
-          onNotify(
-            'Sign in via the bottom-right Assistant -> Org drawer to save scenarios to Neon PostgreSQL. Live modeling works without login.',
-            'warn'
-          );
-        } else {
-          onNotify(data.error || `Failed to save scenario (HTTP ${res.status}).`, 'warn');
-        }
+        onNotify(data.error || `Failed to save scenario (HTTP ${res.status}).`, 'warn');
         return;
       }
       onNotify(`Saved term sheet scenario "${data.scenario?.scenarioName || result.scenarioName}".`, 'success');
@@ -313,6 +360,14 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
   };
 
   const handleDeleteScenario = async (id: string, name: string) => {
+    if (!authState.authenticated) {
+      const next = savedScenarios.filter((s) => s.id !== id);
+      saveGuestTermSheets(next);
+      setSavedScenarios(next);
+      onNotify(`Deleted sandbox scenario "${name}".`, 'info');
+      return;
+    }
+
     try {
       const res = await fetch(`/api/term-sheet?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
@@ -957,9 +1012,20 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                   Saved Scenarios ({savedScenarios.length})
                 </h2>
                 <p className="text-[11px] text-[#7A857F]">
-                  {authState.authenticated
-                    ? 'Synced with your isolated org in Neon PostgreSQL'
-                    : 'Guest simulation active · Sign in via Assistant -> Org to persist'}
+                  {authState.authenticated ? (
+                    'Synced with your isolated org in Neon PostgreSQL'
+                  ) : (
+                    <>
+                      Browser sandbox active ·{' '}
+                      <button
+                        type="button"
+                        onClick={() => openOrgAuthDrawer('register')}
+                        className="underline text-[#0B3B2E] hover:text-[#082B21] font-medium"
+                      >
+                        Sign in to sync to Neon
+                      </button>
+                    </>
+                  )}
                 </p>
               </div>
               <button

@@ -340,6 +340,7 @@ INSERT OR IGNORE INTO ascension_schema_migrations (version) VALUES ('0002_ascens
 let activeDb: RelationalDb | null = null;
 let activeDbPath = '';
 let activePgPool: Pool | null = null;
+let pgInitPromise: Promise<RelationalDb> | null = null;
 let lastPgError: string | null = null;
 
 export function getActiveSchemaVersion(): string {
@@ -491,9 +492,26 @@ async function createPostgresAdapter(connectionString: string): Promise<Relation
     ssl: isLocal ? undefined : { rejectUnauthorized: isNeon ? true : false },
   });
 
-  // Apply normalized V3 + V4 schemas in deterministic order
-  for (const migFile of ['0002_ascension_v3_normalized.sql', '0003_ascension_v4_intelligence.sql']) {
-    const migrationPath = path.join(process.cwd(), 'db', 'migrations', migFile);
+  // Fast single-query schema migration check — skip already-applied SQL files on cold starts
+  let appliedVersions = new Set<string>();
+  try {
+    const migRes = await pool.query<{ version: string }>(
+      'SELECT version FROM ascension_schema_migrations'
+    );
+    appliedVersions = new Set(migRes.rows.map((r) => String(r.version)));
+  } catch {
+    // ascension_schema_migrations does not exist yet on a fresh database; apply all migrations below
+  }
+
+  const migrations = [
+    { version: SCHEMA_VERSION, file: '0002_ascension_v3_normalized.sql' },
+    { version: V4_SCHEMA_VERSION, file: '0003_ascension_v4_intelligence.sql' },
+  ];
+
+  // Apply only unapplied normalized V3 + V4 schemas in deterministic order
+  for (const mig of migrations) {
+    if (appliedVersions.has(mig.version)) continue;
+    const migrationPath = path.join(process.cwd(), 'db', 'migrations', mig.file);
     if (fs.existsSync(migrationPath)) {
       const ddl = fs.readFileSync(migrationPath, 'utf-8');
       await pool.query(ddl);
@@ -546,14 +564,21 @@ export async function getDb(): Promise<RelationalDb> {
   const pgUrl = process.env.DATABASE_URL?.trim();
   if (pgUrl) {
     if (activeDb && activeDb.kind === 'postgresql') return activeDb;
-    try {
-      lastPgError = null;
-      activeDb = await createPostgresAdapter(pgUrl);
-      return activeDb;
-    } catch (err) {
-      lastPgError = err instanceof Error ? err.message : 'PostgreSQL connection failed';
-      throw new Error(`DATABASE_CONNECTION_FAILED: ${lastPgError}`);
-    }
+    if (pgInitPromise) return pgInitPromise;
+    pgInitPromise = (async () => {
+      try {
+        lastPgError = null;
+        const db = await createPostgresAdapter(pgUrl);
+        activeDb = db;
+        return db;
+      } catch (err) {
+        lastPgError = err instanceof Error ? err.message : 'PostgreSQL connection failed';
+        throw new Error(`DATABASE_CONNECTION_FAILED: ${lastPgError}`);
+      } finally {
+        pgInitPromise = null;
+      }
+    })();
+    return pgInitPromise;
   }
 
   // Fail closed when strict production DB mode is explicitly requested
@@ -575,6 +600,7 @@ export async function getDb(): Promise<RelationalDb> {
 export const getRelationalDb = getDb;
 
 export async function resetDbConnectionForTest(): Promise<void> {
+  pgInitPromise = null;
   if (activePgPool) {
     await activePgPool.end().catch(() => undefined);
     activePgPool = null;

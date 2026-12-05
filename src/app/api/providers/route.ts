@@ -1,6 +1,7 @@
 // Project Ascension V4 — Provider Readiness & Connection Testing API (Section 32)
 import { NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import { SHARED_V4_AGENT_CONTRACTS } from '@/lib/platform/agentContracts';
 import { getProviderReadinessMatrix, testProviderConnection } from '@/lib/platform/providerConfig';
 
@@ -16,14 +17,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const csrf = verifySameOriginRequest(request);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(request);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Analyst role required.' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Analyst role required.' },
+        { status: 403 }
+      );
+    }
   }
   try {
     const body = (await request.json()) as { providerKey?: string };

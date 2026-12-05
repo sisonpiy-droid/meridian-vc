@@ -377,11 +377,8 @@ export function FinancialForensicsV4View({
   };
 
   const handleRunFullForensics = async (persistToEvidenceGraph = true) => {
-    const targetRoomId = selectedRoomId.trim();
-    if (!targetRoomId) {
-      setErrorMsg('Select or create a Deal Room first to run 20-check institutional forensics.');
-      return;
-    }
+    const hasDealRoom = Boolean(selectedRoomId.trim());
+    const targetRoomId = selectedRoomId.trim() || 'adhoc_forensics_workspace';
     setLoading(true);
     setErrorMsg(null);
 
@@ -419,7 +416,7 @@ export function FinancialForensicsV4View({
         periodLabel,
         documentOrigin,
         fxPolicy: fxRates.length > 0 ? createFxPolicy(fxRates) : null,
-        persistToEvidenceGraph,
+        persistToEvidenceGraph: hasDealRoom && persistToEvidenceGraph,
         gmv: makeFig(sched.gmv, sched.gmvCur, 'Management Schedule', 'GMV Line'),
         netRevenue: makeFig(sched.netRevenue, sched.netRevenueCur, 'Management P&L', 'Net Revenue'),
         deckHeadlineRevenue: makeFig(
@@ -654,7 +651,7 @@ export function FinancialForensicsV4View({
             )}
             <button
               type="button"
-              disabled={loading || !selectedRoomId}
+              disabled={loading}
               onClick={() => void handleRunFullForensics(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold transition-colors disabled:opacity-50"
             >
@@ -663,7 +660,7 @@ export function FinancialForensicsV4View({
               ) : (
                 <FileSearch className="w-3.5 h-3.5" />
               )}
-              Run &amp; Persist 20-Check Audit
+              {selectedRoomId ? 'Run & Persist 20-Check Audit' : 'Run 20-Check Audit'}
             </button>
           </div>
         </div>

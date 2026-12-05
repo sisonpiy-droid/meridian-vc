@@ -25,6 +25,172 @@ import type {
 } from '@/lib/vc/dealPipeline';
 import type { SupportedCurrency } from '@/lib/vc/currencyPolicy';
 import type { DealInput, TeamMember } from '@/lib/vc/types';
+import { openOrgAuthDrawer } from './platform/AscensionPlatformDock';
+
+const GUEST_PIPELINE_STORAGE_KEY = 'meridian_vc_guest_pipeline_v1';
+
+function loadGuestPipelineDeals(): PipelineDealRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(GUEST_PIPELINE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as PipelineDealRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestPipelineDeals(deals: PipelineDealRecord[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(GUEST_PIPELINE_STORAGE_KEY, JSON.stringify(deals));
+  } catch {
+    // Non-blocking
+  }
+}
+
+function computeLocalPipelineAnalytics(deals: PipelineDealRecord[]): PipelineAnalyticsSummary {
+  const activeStages: PipelineStage[] = ['sourced', 'first_meeting', 'deep_diligence', 'ic_prep', 'term_sheet'];
+  const stageCounts: Record<PipelineStage, number> = {
+    sourced: 0,
+    first_meeting: 0,
+    deep_diligence: 0,
+    ic_prep: 0,
+    term_sheet: 0,
+    closed: 0,
+    passed: 0,
+  };
+  const stageDaySums: Record<PipelineStage, number> = {
+    sourced: 0,
+    first_meeting: 0,
+    deep_diligence: 0,
+    ic_prep: 0,
+    term_sheet: 0,
+    closed: 0,
+    passed: 0,
+  };
+  const activeCapitalRequestedByCurrency: PipelineAnalyticsSummary['activeCapitalRequestedByCurrency'] = {};
+  const byCategory: PipelineAnalyticsSummary['antiPortfolioBreakdown']['byCategory'] = {
+    valuation: { count: 0, pctOfPassed: 0, companies: [] },
+    market_size: { count: 0, pctOfPassed: 0, companies: [] },
+    unit_economics: { count: 0, pctOfPassed: 0, companies: [] },
+    moat: { count: 0, pctOfPassed: 0, companies: [] },
+    team_fit: { count: 0, pctOfPassed: 0, companies: [] },
+    timing: { count: 0, pctOfPassed: 0, companies: [] },
+    regulatory: { count: 0, pctOfPassed: 0, companies: [] },
+    negative_thesis: { count: 0, pctOfPassed: 0, companies: [] },
+    unspecified: { count: 0, pctOfPassed: 0, companies: [] },
+  };
+  const sourceChannelBreakdown: PipelineAnalyticsSummary['sourceChannelBreakdown'] = {
+    inbound: { total: 0, active: 0, closed: 0, passed: 0 },
+    founder_referral: { total: 0, active: 0, closed: 0, passed: 0 },
+    co_investor: { total: 0, active: 0, closed: 0, passed: 0 },
+    thesis_radar: { total: 0, active: 0, closed: 0, passed: 0 },
+    outbound: { total: 0, active: 0, closed: 0, passed: 0 },
+  };
+  const slaAgingAlerts: PipelineAnalyticsSummary['slaAgingAlerts'] = [];
+
+  let activeDealsCount = 0;
+  let closedDealsCount = 0;
+  let passedDealsCount = 0;
+  let totalConv = 0;
+  let activeConv = 0;
+  const nowMs = Date.now();
+
+  for (const d of deals) {
+    stageCounts[d.stage] = (stageCounts[d.stage] || 0) + 1;
+    const days = Math.max(0, Math.floor((nowMs - new Date(d.stageEnteredAt).getTime()) / (1000 * 60 * 60 * 24)));
+    stageDaySums[d.stage] = (stageDaySums[d.stage] || 0) + days;
+    totalConv += d.convictionScore;
+
+    const src = sourceChannelBreakdown[d.sourceChannel];
+    if (src) src.total += 1;
+
+    if (activeStages.includes(d.stage)) {
+      activeDealsCount += 1;
+      activeConv += d.convictionScore;
+      if (src) src.active += 1;
+      const cur = d.currency;
+      if (!activeCapitalRequestedByCurrency[cur]) {
+        activeCapitalRequestedByCurrency[cur] = {
+          currency: cur,
+          dealCount: 0,
+          totalAskingCheck: 0,
+          totalProposedValuation: 0,
+        };
+      }
+      activeCapitalRequestedByCurrency[cur].dealCount += 1;
+      activeCapitalRequestedByCurrency[cur].totalAskingCheck =
+        Math.round((activeCapitalRequestedByCurrency[cur].totalAskingCheck + d.askingCheck) * 100) / 100;
+      activeCapitalRequestedByCurrency[cur].totalProposedValuation =
+        Math.round((activeCapitalRequestedByCurrency[cur].totalProposedValuation + d.proposedValuation) * 100) / 100;
+
+      if ((d.stage === 'first_meeting' || d.stage === 'deep_diligence') && days > 14) {
+        slaAgingAlerts.push({
+          dealId: d.id,
+          companyName: d.companyName,
+          fundName: d.fundName,
+          stage: d.stage,
+          partnerOwner: d.partnerOwner,
+          daysInStage: days,
+          slaThresholdDays: 14,
+          severity: days > 28 ? 'critical' : 'warning',
+          message: `${d.companyName} has been in ${d.stage.replace(/_/g, ' ')} for ${days} days (SLA: 14d).`,
+        });
+      }
+    } else if (d.stage === 'closed') {
+      closedDealsCount += 1;
+      if (src) src.closed += 1;
+    } else if (d.stage === 'passed') {
+      passedDealsCount += 1;
+      if (src) src.passed += 1;
+      const cat = d.passReasonCategory ?? 'unspecified';
+      byCategory[cat].count += 1;
+      byCategory[cat].companies.push(d.companyName);
+    }
+  }
+
+  let topPassReason: PassReasonCategory | null = null;
+  let topPassCount = 0;
+  for (const key of Object.keys(byCategory) as Array<PassReasonCategory | 'unspecified'>) {
+    byCategory[key].pctOfPassed =
+      passedDealsCount > 0 ? Math.round((byCategory[key].count / passedDealsCount) * 1000) / 10 : 0;
+    if (key !== 'unspecified' && byCategory[key].count > topPassCount) {
+      topPassCount = byCategory[key].count;
+      topPassReason = key;
+    }
+  }
+
+  const averageDaysInStage: Record<PipelineStage, number | null> = {
+    sourced: stageCounts.sourced > 0 ? Math.round((stageDaySums.sourced / stageCounts.sourced) * 10) / 10 : null,
+    first_meeting: stageCounts.first_meeting > 0 ? Math.round((stageDaySums.first_meeting / stageCounts.first_meeting) * 10) / 10 : null,
+    deep_diligence: stageCounts.deep_diligence > 0 ? Math.round((stageDaySums.deep_diligence / stageCounts.deep_diligence) * 10) / 10 : null,
+    ic_prep: stageCounts.ic_prep > 0 ? Math.round((stageDaySums.ic_prep / stageCounts.ic_prep) * 10) / 10 : null,
+    term_sheet: stageCounts.term_sheet > 0 ? Math.round((stageDaySums.term_sheet / stageCounts.term_sheet) * 10) / 10 : null,
+    closed: stageCounts.closed > 0 ? Math.round((stageDaySums.closed / stageCounts.closed) * 10) / 10 : null,
+    passed: stageCounts.passed > 0 ? Math.round((stageDaySums.passed / stageCounts.passed) * 10) / 10 : null,
+  };
+
+  return {
+    totalDeals: deals.length,
+    activeDealsCount,
+    closedDealsCount,
+    passedDealsCount,
+    stageCounts,
+    activeCapitalRequestedByCurrency,
+    averageConvictionScore: deals.length > 0 ? Math.round((totalConv / deals.length) * 10) / 10 : null,
+    activeAverageConvictionScore: activeDealsCount > 0 ? Math.round((activeConv / activeDealsCount) * 10) / 10 : null,
+    slaAgingAlerts,
+    antiPortfolioBreakdown: {
+      totalPassed: passedDealsCount,
+      byCategory,
+      topPassReason,
+    },
+    sourceChannelBreakdown,
+    averageDaysInStage,
+  };
+}
 
 interface DealPipelineViewProps {
   activeFundName: string;
@@ -180,9 +346,16 @@ export function DealPipelineView({
           deals: PipelineDealRecord[];
           analytics: PipelineAnalyticsSummary;
         };
-        setAuthenticated(Boolean(data.authenticated));
-        setDeals(data.deals || []);
-        setAnalytics(data.analytics || null);
+        const isAuth = Boolean(data.authenticated);
+        setAuthenticated(isAuth);
+        if (isAuth) {
+          setDeals(data.deals || []);
+          setAnalytics(data.analytics || null);
+        } else {
+          const guestDeals = loadGuestPipelineDeals();
+          setDeals(guestDeals);
+          setAnalytics(computeLocalPipelineAnalytics(guestDeals));
+        }
       }
     } catch {
       onNotify('Could not fetch partner pipeline.', 'warn');
@@ -193,6 +366,11 @@ export function DealPipelineView({
 
   useEffect(() => {
     void fetchPipeline();
+    const onAuthChanged = () => {
+      void fetchPipeline();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [fetchPipeline]);
 
   useEffect(() => {
@@ -251,6 +429,47 @@ export function DealPipelineView({
           : {}),
       };
 
+      if (!authenticated) {
+        const now = new Date().toISOString();
+        const localDeal: PipelineDealRecord = {
+          id: `pipe_local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          orgId: 'org_guest_meridian-vc',
+          fundName: payload.fundName || activeFundName,
+          companyName: payload.companyName,
+          sector: payload.sector || 'General',
+          stage: payload.stage || 'sourced',
+          currency: payload.currency || activeCurrency,
+          askingCheck: payload.askingCheck ?? 0,
+          proposedValuation: payload.proposedValuation ?? 0,
+          partnerOwner: payload.partnerOwner || 'Partner',
+          sourceChannel: payload.sourceChannel || 'founder_referral',
+          convictionScore: payload.convictionScore ?? 4,
+          keyThesis: payload.keyThesis || '',
+          openRisks: payload.openRisks || [],
+          passReasonCategory: payload.passReasonCategory ?? null,
+          passRationale: payload.passRationale ?? null,
+          dealRoomId: null,
+          stageEnteredAt: now,
+          updatedAt: now,
+          createdAt: now,
+          createdBy: 'guest-sandbox',
+        };
+        const nextDeals = [localDeal, ...deals];
+        saveGuestPipelineDeals(nextDeals);
+        setDeals(nextDeals);
+        setAnalytics(computeLocalPipelineAnalytics(nextDeals));
+        setDrawerOpen(false);
+        setFormCompany('');
+        setFormThesis('');
+        setFormOpenRisks('');
+        setFormPassRationale('');
+        onNotify(
+          `Logged ${payload.companyName} in browser sandbox (${STAGES.find((s) => s.id === formStage)?.label}). Sign in to sync to Neon.`,
+          'success'
+        );
+        return;
+      }
+
       const res = await fetch('/api/pipeline', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -297,6 +516,25 @@ export function DealPipelineView({
     patch: Record<string, unknown>,
     successMsg?: string
   ) => {
+    if (!authenticated) {
+      const now = new Date().toISOString();
+      const nextDeals = deals.map((d) => {
+        if (d.id !== id) return d;
+        const stageChanged = typeof patch.stage === 'string' && patch.stage !== d.stage;
+        return {
+          ...d,
+          ...(patch as Partial<PipelineDealRecord>),
+          stageEnteredAt: stageChanged ? now : d.stageEnteredAt,
+          updatedAt: now,
+        };
+      });
+      saveGuestPipelineDeals(nextDeals);
+      setDeals(nextDeals);
+      setAnalytics(computeLocalPipelineAnalytics(nextDeals));
+      if (successMsg) onNotify(successMsg, 'success');
+      return;
+    }
+
     try {
       const res = await fetch('/api/pipeline', {
         method: 'PATCH',
@@ -357,6 +595,15 @@ export function DealPipelineView({
   };
 
   const handleDeleteDeal = async (deal: PipelineDealRecord) => {
+    if (!authenticated) {
+      const nextDeals = deals.filter((d) => d.id !== deal.id);
+      saveGuestPipelineDeals(nextDeals);
+      setDeals(nextDeals);
+      setAnalytics(computeLocalPipelineAnalytics(nextDeals));
+      onNotify(`Removed ${deal.companyName} from browser sandbox.`, 'info');
+      return;
+    }
+
     try {
       const res = await fetch(`/api/pipeline?id=${encodeURIComponent(deal.id)}`, {
         method: 'DELETE',
@@ -457,10 +704,16 @@ export function DealPipelineView({
       {!authenticated && !loading && (
         <div className="rounded-xl border border-[#E2E4DD] bg-[#FFFFFF] px-4 py-3 text-xs text-[#4E5A54] flex flex-wrap items-center justify-between gap-2">
           <span>
-            Viewing an empty guest pipeline. Sign in or create an isolated fund organisation via the
-            bottom-right <strong className="text-[#111715]">Assistant → Org</strong> panel to log
-            and persist deals in Neon PostgreSQL.
+            Interactive browser sandbox active — add, advance, and pass deals immediately. Sign in
+            or create a private fund organisation to sync across your team in Neon PostgreSQL.
           </span>
+          <button
+            type="button"
+            onClick={() => openOrgAuthDrawer('register')}
+            className="shrink-0 rounded-lg border border-[#0B3B2E] bg-[#0B3B2E]/5 hover:bg-[#0B3B2E] hover:text-[#F7F7F3] px-3 py-1.5 text-[11px] font-medium text-[#0B3B2E] transition-colors"
+          >
+            Sign In / Create Org
+          </button>
         </div>
       )}
 

@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
   const sectorAudit = evaluateSectorFramework(sector, sectorMetrics, body.contextText || '');
 
   let savedId: string | undefined;
-  if (body.saveToOrg && principal.role !== 'viewer') {
+  if (body.saveToOrg && (!principal.authenticated || principal.role !== 'viewer')) {
     savedId = await mutatePlatformState((state) => {
       if (!state.domainData[principal.orgId]) {
         state.domainData[principal.orgId] = {};

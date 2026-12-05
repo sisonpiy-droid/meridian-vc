@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
-  if (principal.role === 'viewer') {
+  if (principal.authenticated && principal.role === 'viewer') {
     return NextResponse.json(
       { error: 'FORBIDDEN: Viewer role cannot dispatch ThesisRadar feedback.' },
       { status: 403 }

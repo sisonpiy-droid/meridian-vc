@@ -358,6 +358,13 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     };
   }, [fundDropdownOpen, moreMenuOpen]);
 
+  // Reset scroll position to top cleanly on tab/view change
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [activeView]);
+
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

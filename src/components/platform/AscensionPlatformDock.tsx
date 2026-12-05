@@ -104,6 +104,14 @@ export function openEvidenceInspector(query: string) {
   }
 }
 
+export function openOrgAuthDrawer(tab: 'login' | 'register' = 'register') {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('ascension:open-org-auth', { detail: { tab } })
+    );
+  }
+}
+
 export function AscensionPlatformDock({
   appName,
   theme,
@@ -205,7 +213,9 @@ export function AscensionPlatformDock({
         const data = (await res.json()) as { principal: RequestPrincipal; storageMode: string };
         setPrincipal(data.principal);
         setStorageMode(data.storageMode);
-        setLoginEmail((prev) => prev || data.principal.email);
+        if (data.principal.authenticated) {
+          setLoginEmail((prev) => prev || data.principal.email);
+        }
         onPrincipalChange?.(data.principal);
       }
     } catch {
@@ -515,6 +525,7 @@ export function AscensionPlatformDock({
     await loadAuthMe();
     await loadOrg();
     await loadRuns();
+    window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
     flash(`Signed in as ${data.principal.email} (${data.principal.role})`);
   };
 
@@ -540,12 +551,14 @@ export function AscensionPlatformDock({
     await loadRuns();
     await loadEvidence();
     await loadMemory();
+    window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
     flash(`Created isolated organisation "${data.principal.orgName}"`);
   };
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     await loadAuthMe();
+    window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
     flash('Signed out to default workspace preview.');
   };
 
@@ -584,6 +597,7 @@ export function AscensionPlatformDock({
       await loadRuns();
       await loadEvidence();
       await loadMemory();
+      window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
       flash('Switched active tenant organisation.');
     }
   };
@@ -597,9 +611,20 @@ export function AscensionPlatformDock({
       setDrawer('evidence');
       void loadEvidence(q);
     };
+    const orgHandler = (ev: Event) => {
+      const custom = ev as CustomEvent<{ tab?: 'login' | 'register' }>;
+      setAuthTab(custom.detail?.tab ?? 'register');
+      setDockCollapsed(false);
+      setDrawer('org');
+      void loadOrg();
+    };
     window.addEventListener('ascension:inspect-evidence', handler);
-    return () => window.removeEventListener('ascension:inspect-evidence', handler);
-  }, [loadEvidence]);
+    window.addEventListener('ascension:open-org-auth', orgHandler);
+    return () => {
+      window.removeEventListener('ascension:inspect-evidence', handler);
+      window.removeEventListener('ascension:open-org-auth', orgHandler);
+    };
+  }, [loadEvidence, loadOrg]);
 
   const pendingApprovals = runs.filter((r) => r.state === 'awaiting_approval').length;
   const inputCls =

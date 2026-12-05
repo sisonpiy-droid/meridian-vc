@@ -561,6 +561,12 @@ export function DealRoomV4Workspace({
   useEffect(() => {
     void loadRooms();
     void loadIcPolicy();
+    const onAuthChanged = () => {
+      void loadRooms();
+      void loadIcPolicy();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [loadRooms, loadIcPolicy]);
 
   useEffect(() => {
@@ -775,7 +781,7 @@ export function DealRoomV4Workspace({
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
-        run?: { id: string; status: string };
+        run?: { id: string; state?: string; status?: string };
         error?: string;
       };
       if (!res.ok) {
@@ -783,7 +789,7 @@ export function DealRoomV4Workspace({
       } else {
         await loadRooms();
         notify(
-          `Control-plane diligence run ${data.run?.id} finished (${data.run?.status}).`,
+          `Control-plane diligence run ${data.run?.id} finished (${data.run?.state || data.run?.status || 'completed'}).`,
           'success'
         );
       }
@@ -810,18 +816,20 @@ export function DealRoomV4Workspace({
       });
       const data = (await res.json().catch(() => ({}))) as {
         plan?: AutonomousDiligencePlanView;
+        newlyExecuted?: string[];
         executedCapabilities?: string[];
         error?: string;
       };
       if (!res.ok || !data.plan) {
         notify(
-          data.error || 'Sign in as Analyst/Partner to execute the 17-capability diligence plan.',
+          data.error || 'Unable to execute the 17-capability diligence plan.',
           'error'
         );
       } else {
         setDiligencePlan(data.plan);
+        const ranCount = (data.newlyExecuted ?? data.executedCapabilities ?? []).length;
         notify(
-          `${action === 'resume' ? 'Incremental Resume' : '17-Capability Plan'}: ${data.plan.completedCount}/17 completed, ${data.plan.pausedCount} paused awaiting docs (ran ${data.executedCapabilities?.length ?? 0} capability steps).`,
+          `${action === 'resume' ? 'Incremental Resume' : '17-Capability Plan'}: ${data.plan.completedCount}/17 completed, ${data.plan.pausedCount} paused awaiting docs (ran ${ranCount} capability step${ranCount === 1 ? '' : 's'}).`,
           'success'
         );
       }

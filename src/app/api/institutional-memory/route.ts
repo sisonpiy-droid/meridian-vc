@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import { ingestDocumentBuffer } from '@/lib/vc/documentIngestor';
 import {
   appendMemoryAnnotation,
@@ -46,14 +47,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
   }
 
   const contentType = req.headers.get('content-type') || '';
@@ -121,6 +128,7 @@ export async function POST(req: NextRequest) {
       title?: string;
       fullText?: string;
       keyAssumptionsAtEntry?: string[];
+      assumptionsAtEntry?: string[];
       diligenceBlindSpots?: string[];
       underestimatedRisks?: string[];
       sectorLearnings?: string[];
@@ -149,7 +157,7 @@ export async function POST(req: NextRequest) {
       outcomeTag: body.outcomeTag,
       title: body.title || `${body.companyName || 'Deal'} — Historical Memo`,
       fullText: body.fullText || '',
-      keyAssumptionsAtEntry: body.keyAssumptionsAtEntry,
+      keyAssumptionsAtEntry: body.keyAssumptionsAtEntry ?? body.assumptionsAtEntry,
       diligenceBlindSpots: body.diligenceBlindSpots,
       underestimatedRisks: body.underestimatedRisks,
       sectorLearnings: body.sectorLearnings,

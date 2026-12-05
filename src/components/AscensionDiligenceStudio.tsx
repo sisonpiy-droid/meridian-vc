@@ -626,19 +626,26 @@ export function AscensionDiligenceStudio({
   };
 
   const handleUpdateHypothesisStatus = async (id: string, status: HypothesisStatus) => {
-    const res = await fetch('/api/hypotheses', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind: 'hypothesis',
-        id,
-        status,
-        rationale: `Partner studio review updated status to ${status.toUpperCase()}.`,
-      }),
-    });
-    if (res.ok) {
-      await loadHypothesesAndOps();
-      onNotify(`Hypothesis status updated to ${status.toUpperCase()}.`, status === 'falsified' ? 'warn' : 'info');
+    try {
+      const res = await fetch('/api/hypotheses', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'hypothesis',
+          id,
+          status,
+          rationale: `Partner studio review updated status to ${status.toUpperCase()}.`,
+        }),
+      });
+      if (res.ok) {
+        await loadHypothesesAndOps();
+        onNotify(`Hypothesis status updated to ${status.toUpperCase()}.`, status === 'falsified' ? 'warn' : 'info');
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        onNotify(data.error || 'Could not update hypothesis status.', 'warn');
+      }
+    } catch {
+      onNotify('Network error updating hypothesis.', 'warn');
     }
   };
 
@@ -745,28 +752,35 @@ export function AscensionDiligenceStudio({
   const handleSelectExportFormat = async (format: ExportFormatId) => {
     setSelectedExportFormat(format);
     if (!virtualIc || memoSections.length === 0) return;
-    const res = await fetch('/api/ic-studio', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'export',
-        companyName,
-        sector,
-        stage,
-        geography,
-        fundName: fundProfile.fundName,
-        entityId: activeEntityId,
-        financialLab: finModel,
-        sectorAudit: finSectorAudit ?? intakeSectorAudit,
-        conflicts: reconciliation?.conflicts ?? [],
-        existingSections: memoSections,
-        existingVirtualIc: virtualIc,
-        exportFormat: format,
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setExportPreview(data.artifact);
+    try {
+      const res = await fetch('/api/ic-studio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'export',
+          companyName,
+          sector,
+          stage,
+          geography,
+          fundName: fundProfile.fundName,
+          entityId: activeEntityId,
+          financialLab: finModel,
+          sectorAudit: finSectorAudit ?? intakeSectorAudit,
+          conflicts: reconciliation?.conflicts ?? [],
+          existingSections: memoSections,
+          existingVirtualIc: virtualIc,
+          exportFormat: format,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setExportPreview(data.artifact);
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        onNotify(data.error || 'Could not generate export preview.', 'warn');
+      }
+    } catch {
+      onNotify('Network error generating export preview.', 'warn');
     }
   };
 
@@ -784,76 +798,96 @@ export function AscensionDiligenceStudio({
   const handleCreateIntervention = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ivTitle.trim() || !ivExpected.trim()) return;
-    const res = await fetch('/api/hypotheses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind: 'intervention',
-        companyName: ivCompany,
-        title: ivTitle,
-        owner: ivOwner,
-        driftVsVariance: ivType,
-        expectedImpact: ivExpected,
-      }),
-    });
-    if (res.ok) {
-      setIvTitle('');
-      setIvExpected('');
-      await loadHypothesesAndOps();
-      onNotify('Portfolio intervention persisted & mirrored to working memory.', 'success');
+    try {
+      const res = await fetch('/api/hypotheses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'intervention',
+          companyName: ivCompany,
+          title: ivTitle,
+          owner: ivOwner,
+          driftVsVariance: ivType,
+          expectedImpact: ivExpected,
+        }),
+      });
+      if (res.ok) {
+        setIvTitle('');
+        setIvExpected('');
+        await loadHypothesesAndOps();
+        onNotify('Portfolio intervention persisted & mirrored to working memory.', 'success');
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        onNotify(data.error || 'Could not create portfolio intervention.', 'warn');
+      }
+    } catch {
+      onNotify('Network error creating portfolio intervention.', 'warn');
     }
   };
 
   const handleAdvanceIntervention = async (id: string, status: InterventionStatus) => {
-    const res = await fetch('/api/hypotheses', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind: 'intervention',
-        id,
-        status,
-        observedOutcome:
-          status === 'verified_outcome'
-            ? 'Verified operating improvement recorded at monthly board review.'
-            : undefined,
-      }),
-    });
-    if (res.ok) {
-      await loadHypothesesAndOps();
-      onNotify(`Intervention moved to ${status.replace(/_/g, ' ')}.`, 'info');
+    try {
+      const res = await fetch('/api/hypotheses', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'intervention',
+          id,
+          status,
+          observedOutcome:
+            status === 'verified_outcome'
+              ? 'Verified operating improvement recorded at monthly board review.'
+              : undefined,
+        }),
+      });
+      if (res.ok) {
+        await loadHypothesesAndOps();
+        onNotify(`Intervention moved to ${status.replace(/_/g, ' ')}.`, 'info');
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        onNotify(data.error || 'Could not advance intervention.', 'warn');
+      }
+    } catch {
+      onNotify('Network error updating intervention.', 'warn');
     }
   };
 
   const handleCreateRetrospective = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!retThesis.trim()) return;
-    const res = await fetch('/api/hypotheses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind: 'retrospective',
-        companyName: retCompany,
-        decisionMade: retDecision,
-        underwritingThesisSnapshot: retThesis,
-        knownFactsAtUnderwriting: retKnownFacts.split('\n').map((s) => s.trim()).filter(Boolean),
-        knownUnknownsAtUnderwriting: retKnownUnknowns.split('\n').map((s) => s.trim()).filter(Boolean),
-        processQualityScore: Number(retProcessScore) || 65,
-        outcomeStatus: retOutcome,
-        realizedOrCurrentMoic: parseOptionalNumber(retMoic),
-        proceduralLessons: retLesson.trim() ? [retLesson.trim()] : [],
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setRetThesis('');
-      setRetKnownFacts('');
-      setRetKnownUnknowns('');
-      setRetLesson('');
-      await loadHypothesesAndOps();
-      onNotify(
-        `Decision Retrospective classified as "${data.retrospective.quadrantLabel}".`,
-        'success'
-      );
+    try {
+      const res = await fetch('/api/hypotheses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'retrospective',
+          companyName: retCompany,
+          decisionMade: retDecision,
+          underwritingThesisSnapshot: retThesis,
+          knownFactsAtUnderwriting: retKnownFacts.split('\n').map((s) => s.trim()).filter(Boolean),
+          knownUnknownsAtUnderwriting: retKnownUnknowns.split('\n').map((s) => s.trim()).filter(Boolean),
+          processQualityScore: Number(retProcessScore) || 65,
+          outcomeStatus: retOutcome,
+          realizedOrCurrentMoic: parseOptionalNumber(retMoic),
+          proceduralLessons: retLesson.trim() ? [retLesson.trim()] : [],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setRetThesis('');
+        setRetKnownFacts('');
+        setRetKnownUnknowns('');
+        setRetLesson('');
+        await loadHypothesesAndOps();
+        onNotify(
+          `Decision Retrospective classified as "${data.retrospective?.quadrantLabel || 'Recorded'}".`,
+          'success'
+        );
+      } else {
+        onNotify(data.error || 'Could not record decision retrospective.', 'warn');
+      }
+    } catch {
+      onNotify('Network error recording retrospective.', 'warn');
     }
   };
 

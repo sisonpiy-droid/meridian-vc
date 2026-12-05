@@ -298,6 +298,11 @@ export function DecisionGraphV4View({
 
   useEffect(() => {
     void loadGraph();
+    const onAuthChanged = () => {
+      void loadGraph();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [loadGraph]);
 
   const handleAddNode = async (e: React.FormEvent) => {

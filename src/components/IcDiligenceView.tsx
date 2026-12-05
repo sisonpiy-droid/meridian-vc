@@ -141,10 +141,11 @@ export function IcDiligenceView({
   const containerRef = useRef<HTMLDivElement>(null);
   const csvFileRef = useRef<HTMLInputElement>(null);
 
+  const initialDeal = pendingDealInput || STARTER_DEALS[0] || EMPTY_DEAL;
   const [intakeMode, setIntakeMode] = useState<'quick' | 'full'>('quick');
-  const [form, setForm] = useState<DealInput>(pendingDealInput || STARTER_DEALS[0]);
+  const [form, setForm] = useState<DealInput>(initialDeal);
   const [quickPitchNotes, setQuickPitchNotes] = useState<string>(
-    (pendingDealInput || STARTER_DEALS[0]).pitchSummary
+    initialDeal.pitchSummary || ''
   );
   const [showCustomizeAssumptions, setShowCustomizeAssumptions] = useState(false);
   const [showBatchCsv, setShowBatchCsv] = useState(false);

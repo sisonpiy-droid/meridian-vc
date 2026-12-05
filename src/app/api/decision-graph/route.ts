@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import type { EpistemicClassV4, EvidenceGraphEdgeType, ExtractionAccuracy, VerificationStatus } from '@/lib/platform/evidenceGraph';
 import {
   addDecisionGraphNode,
@@ -15,23 +16,27 @@ import {
 
 export const runtime = 'nodejs';
 
-function isSameOriginMutation(req: Request): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-  const host = req.headers.get('host');
-  if (!host) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
   const dealRoomId = req.nextUrl.searchParams.get('dealRoomId')?.trim() || req.nextUrl.searchParams.get('entityScopeId')?.trim();
   if (!dealRoomId) {
-    return NextResponse.json({ error: 'dealRoomId query parameter is required.' }, { status: 400 });
+    return NextResponse.json({
+      orgId: principal.orgId,
+      dealRoomId: null,
+      nodes: [],
+      edges: [],
+      revisions: [],
+      proposals: [],
+      historicalVersionChains: [],
+      stats: {
+        totalActiveNodes: 0,
+        supersededNodes: 0,
+        totalEdges: 0,
+        pendingProposals: 0,
+        byRole: {},
+      },
+      note: 'Select a deal room to inspect its decision graph.',
+    });
   }
   const includeSuperseded = req.nextUrl.searchParams.get('includeSuperseded') === 'true';
   const view = await getDecisionGraphView(principal, dealRoomId, { includeSuperseded });
@@ -39,17 +44,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isSameOriginMutation(req)) {
-    return NextResponse.json({ error: 'Cross-origin mutation rejected.' }, { status: 403 });
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Analyst role required.' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Analyst role required.' },
+        { status: 403 }
+      );
+    }
   }
 
   try {

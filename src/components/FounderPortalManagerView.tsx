@@ -165,7 +165,13 @@ export function FounderPortalManagerView({
 
   useEffect(() => {
     void loadRooms();
-  }, [loadRooms]);
+    const onAuthChanged = () => {
+      void loadRooms();
+      void loadPortalAdmin();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
+  }, [loadRooms, loadPortalAdmin]);
 
   useEffect(() => {
     void loadPortalAdmin();

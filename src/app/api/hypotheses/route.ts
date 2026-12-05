@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
-  if (principal.role === 'viewer') {
+  if (principal.authenticated && principal.role === 'viewer') {
     return NextResponse.json(
       { error: 'FORBIDDEN: Viewer role cannot create hypotheses, interventions, or retrospectives.' },
       { status: 403 }
@@ -385,7 +385,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const principal = await resolvePrincipal(req);
-  if (principal.role === 'viewer') {
+  if (principal.authenticated && principal.role === 'viewer') {
     return NextResponse.json({ error: 'FORBIDDEN: Viewer role cannot update records.' }, { status: 403 });
   }
 

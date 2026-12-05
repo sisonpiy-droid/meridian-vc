@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import {
   getDealRoom,
   listSavedCapTables,
@@ -26,6 +27,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(req);
   let body: {
     companyName?: string;
@@ -62,7 +67,9 @@ export async function POST(req: NextRequest) {
   let savedId: string | undefined;
   if (body.save || body.dealRoomId) {
     try {
-      assertRole(principal, 'analyst');
+      if (principal.authenticated) {
+        assertRole(principal, 'analyst');
+      }
       savedId = body.dealRoomId
         ? `cap_${body.dealRoomId}`
         : `cap_${crypto.randomBytes(4).toString('hex')}`;

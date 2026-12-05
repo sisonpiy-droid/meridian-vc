@@ -6,8 +6,10 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
+import { getDb } from '@/lib/platform/db';
 import { computeEvidenceHash } from '@/lib/platform/evidence';
-import { appendAuditLog, mutatePlatformState } from '@/lib/platform/store';
+import { insertSingleAuditLogRow, insertSingleEvidenceRow } from '@/lib/platform/store';
 import type { EvidenceRecord } from '@/lib/platform/types';
 import { runContradictionEngine } from '@/lib/vc/contradictionEngine';
 import { getDealRoom, saveDealRoom } from '@/lib/vc/dealRoomStore';
@@ -46,14 +48,20 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const csrf = verifySameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
+  }
   const principal = await resolvePrincipal(req);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden' },
+        { status: 403 }
+      );
+    }
   }
 
   const { id } = await context.params;
@@ -234,9 +242,10 @@ export async function POST(
 
   const savedRoom = await saveDealRoom(principal, room);
 
-  // Persist EvidenceRecords + Audit Log into normalized platform tables
+  // Persist EvidenceRecords + Audit Log via targeted single-row inserts (avoids 16-table full-state rewrite)
   const persistedEvidenceIds: string[] = [];
-  await mutatePlatformState((state) => {
+  const db = await getDb();
+  await db.transaction(async (tx) => {
     const now = new Date().toISOString();
     for (const fact of newlyExtractedFacts) {
       const evId = `EV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -268,23 +277,26 @@ export async function POST(
           excerpt: fact.rawQuote,
         }),
       };
-      state.evidence.unshift(rec);
+      await insertSingleEvidenceRow(rec, tx);
       persistedEvidenceIds.push(evId);
     }
 
-    appendAuditLog(state, {
-      orgId: principal.orgId,
-      actorId: principal.userId,
-      actorRole: principal.role,
-      action: 'deal_room.documents_ingested',
-      resourceType: 'deal_room',
-      resourceId: room.id,
-      details: {
-        files: newlyIngestedDocs.map((d) => `${d.fileName} (v${d.version}, ${d.extractionStatus})`),
-        factsExtracted: newlyExtractedFacts.length,
-        contradictionsDetected: savedRoom.contradictions.length,
+    await insertSingleAuditLogRow(
+      {
+        orgId: principal.orgId,
+        actorId: principal.userId,
+        actorRole: principal.role,
+        action: 'deal_room.documents_ingested',
+        resourceType: 'deal_room',
+        resourceId: room.id,
+        details: {
+          files: newlyIngestedDocs.map((d) => `${d.fileName} (v${d.version}, ${d.extractionStatus})`),
+          factsExtracted: newlyExtractedFacts.length,
+          contradictionsDetected: savedRoom.contradictions.length,
+        },
       },
-    });
+      tx
+    );
   });
 
   return NextResponse.json(

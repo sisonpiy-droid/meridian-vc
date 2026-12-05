@@ -67,19 +67,25 @@ export function verifySameOriginRequest(req: NextRequest | Request): { ok: boole
     return { ok: true };
   }
   const origin = req.headers.get('origin');
-  const host = req.headers.get('host');
+  const hostHeader = req.headers.get('host');
+  const forwardedHost = req.headers.get('x-forwarded-host');
+  const allowedHosts = [hostHeader, forwardedHost]
+    .filter((h): h is string => Boolean(h && h.trim()))
+    .flatMap((h) => h.split(',').map((part) => part.trim().toLowerCase()))
+    .filter(Boolean);
+
   // Non-browser API/CLI clients without an Origin header are allowed when authenticated via header/cookie test harnesses
-  if (!origin || !host) {
+  if (!origin || allowedHosts.length === 0) {
     return { ok: true };
   }
   try {
     const originHost = new URL(origin).host.toLowerCase();
-    if (originHost === host.toLowerCase()) {
+    if (allowedHosts.includes(originHost)) {
       return { ok: true };
     }
     return {
       ok: false,
-      reason: `CSRF_BLOCKED: Origin "${originHost}" does not match Host "${host}".`,
+      reason: `CSRF_BLOCKED: Origin "${originHost}" does not match Host "${allowedHosts[0]}".`,
     };
   } catch {
     return { ok: false, reason: 'CSRF_BLOCKED: Malformed Origin header.' };

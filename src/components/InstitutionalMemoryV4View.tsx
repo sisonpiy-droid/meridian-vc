@@ -210,6 +210,11 @@ export function InstitutionalMemoryV4View({ onNotify }: InstitutionalMemoryV4Vie
 
   useEffect(() => {
     void loadGraph();
+    const onAuthChanged = () => {
+      void loadGraph();
+    };
+    window.addEventListener('ascension:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('ascension:auth-changed', onAuthChanged);
   }, [loadGraph]);
 
   const handleAskQuestion = async (e: React.FormEvent) => {
@@ -262,7 +267,7 @@ export function InstitutionalMemoryV4View({ onNotify }: InstitutionalMemoryV4Vie
           title: `${impCompany.trim()} — Historical IC Record (${impDecisionDate})`,
           originalDecisionVerbatim: impVerbatim.trim(),
           fullText: impVerbatim.trim(),
-          assumptionsAtEntry: impAssumptions
+          keyAssumptionsAtEntry: impAssumptions
             .split('\n')
             .map((s) => s.trim())
             .filter(Boolean),

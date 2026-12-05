@@ -1,6 +1,7 @@
 // Project Ascension V4 — Evidence & Claim Graph + Incremental Propagation API
 import { NextResponse } from 'next/server';
 import { assertRole, resolvePrincipal } from '@/lib/platform/auth';
+import { verifySameOriginRequest } from '@/lib/platform/crypto';
 import {
   linkEvidenceGraphNodes,
   propagateEvidenceChange,
@@ -11,18 +12,6 @@ import {
   type EvidenceGraphEdgeType,
   type EvidenceGraphNodeType,
 } from '@/lib/platform/evidenceGraph';
-
-function isSameOriginMutation(req: Request): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-  const host = req.headers.get('host');
-  if (!host) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET(request: Request) {
   const principal = await resolvePrincipal(request);
@@ -44,17 +33,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginMutation(request)) {
-    return NextResponse.json({ error: 'Cross-origin mutation rejected.' }, { status: 403 });
+  const csrf = verifySameOriginRequest(request);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(request);
-  try {
-    assertRole(principal, 'analyst');
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Analyst role required.' },
-      { status: principal.authenticated ? 403 : 401 }
-    );
+  if (principal.authenticated) {
+    try {
+      assertRole(principal, 'analyst');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Analyst role required.' },
+        { status: 403 }
+      );
+    }
   }
 
   try {
