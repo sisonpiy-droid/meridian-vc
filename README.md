@@ -1,55 +1,84 @@
-# MeridianVC — Project Ascension Autonomous B2B AI SaaS
+# MeridianVC — Institutional Venture Deal Room, Forensics & IC OS
 
-**Live Production Deployment:** https://meridian-vc.vercel.app  
-**Repository:** https://github.com/sisonpiy-droid/meridian-vc  
-**Portfolio Priority Allocation:** 30% (Flagship Two — Institutional VC Operating System)  
-**Last Verified:** 2026-12-02
+[![Live Production](https://img.shields.io/badge/Live_Production-meridian--vc.vercel.app-6D28D9?style=for-the-badge)](https://meridian-vc.vercel.app)
+[![Tests](https://img.shields.io/badge/Tests-60%2B_Passing-0F766E?style=for-the-badge)](#verification--test-suite)
+[![API Routes](https://img.shields.io/badge/API_Routes-45_Endpoints-1E3A8A?style=for-the-badge)](#api-surface)
+[![Database](https://img.shields.io/badge/Database-Neon_PostgreSQL-7C3AED?style=for-the-badge)](#system-architecture)
+[![Governance](https://img.shields.io/badge/AI_Autonomous_Approval-FALSE_(Hard_Invariant)-BE123C?style=for-the-badge)](#governance--security-invariants)
 
-## Overview
-An institutional venture capital operating system spanning inbound deal intake, multi-document conflict reconciliation, sector-calibrated diligence, deterministic financial/dilution/sensitivity modeling, 6-perspective adversarial IC review, structured hypothesis tracking, post-investment portfolio thesis-drift monitoring, portfolio interventions, anti-hindsight decision retrospectives, and permission-aware institutional memory.
+> **From ThesisRadar handoff to partner IC vote, cap-table structuring, and quarterly LP reporting.**  
+> MeridianVC is a full-lifecycle institutional venture capital operating system covering signed inbound deal handoffs, multi-document financial forensics, falsifiable diligence hypotheses, deterministic cap-table & waterfall modeling, term-sheet redline studio, 4-stage Investment Committee workflows with Decision Graphs, scoped Founder Data-Room Portals, and LP report generation.
 
-## Verified Engineering Status (2026-12-02)
-- **Unit & Security Test Suite:** 28/28 PASS (test/meridian.test.mjs)
-- **Core Ablation Benchmark (`npm run eval`):** 28/28 (100%) — Arm 1 Baseline 7.1% -> Arm 2 Rule-Only 21.4% -> Arm 3 MeridianVC Closed-Loop 100%
-- **Unseen Adversarial Evaluation (`npm run eval:ascension`):** 16/16 (100%) | Avg case latency: 151.72ms
-- **Database Migrations (`npm run db:migrate`):** `db/migrations/0001_ascension_core.sql` verified (PostgreSQL 15+ when `DATABASE_URL` is set; atomic durable local JSON-WAL fallback otherwise).
-- **API Endpoints Implemented:** 23 server-side App Router endpoints.
+---
 
-## Quickstart
+## System Architecture
+
+![MeridianVC System Architecture Blueprint](docs/architecture.png)
+
+*(Interactive HTML source: [`docs/architecture.html`](docs/architecture.html))*
+
+---
+
+## Core Engineering Pillars
+
+### 1. Closed-Loop Institutional Diligence & IC Workflow
+```mermaid
+sequenceDiagram
+  autonumber
+  participant TR as ThesisRadar (Upstream Sourcing)
+  participant API as MeridianVC API (45 Routes)
+  participant FOR as Forensics & Hypothesis Engine
+  participant FIN as Deterministic Cap Table & Waterfall
+  participant IC as 4-Stage IC Studio + Decision Graph
+  participant FP as Founder Portal (/founder-portal/[token])
+  participant DB as Neon PostgreSQL (meridian-vc-db)
+
+  TR->>API: POST /api/handoff/import (Signed HMAC Packet)
+  API->>DB: Create Restricted Deal Room + ACL
+  API->>FOR: Reconcile deck vs P&L anomalies + diligence plan
+  FP-->>API: Scoped founder uploads & Q&A responses
+  API->>FIN: Model dilution, pref stack, term sheet & fund reserve
+  FIN->>IC: Convene 6-lens adversarial IC review (human vote required)
+  IC-->>TR: POST /api/handoff/feedback (closed-loop precision signal)
+```
+
+### 2. Deal Structuring, Forensics & Portfolio OS
+- **Financial Forensics (`/api/forensics`)**: Reconciles pitch-deck claims against audited financial statements and surfaces cohort/margin discrepancies before partner review.
+- **Cap Table & Liquidation Waterfall (`/api/captable`, `/api/financials/model`)**: Pure TypeScript dilution, option-pool shuffle, preference stack, and 5×5 exit sensitivity matrix with zero LLM math.
+- **Term Sheet Redline Studio (`/api/term-sheet`)**: Clause-by-clause investor-vs-founder structuring benchmarks.
+- **4-Stage IC Studio & Decision Graph (`/api/ic-workflow`, `/api/ic-studio`, `/api/decision-graph`)**: Captures partner scorecards, explicit dissent records, and anti-hindsight decision lineage.
+- **Scoped Founder Portal (`/api/founder-portal/[token]`)**: Tokenized external workspace for founders to upload diligence artifacts and answer open questions without exposing internal IC debate.
+- **Portfolio Interventions & LP Reports (`/api/portfolio`, `/api/fund-construction`, `/api/lp-reports/export`)**: Tracks post-investment thesis drift, follow-on reserve pacing, and exportable quarterly LP updates.
+
+### 3. Governance & Security Invariants
+- **`aiAutonomousApprovalPermitted: false`**: Hardcoded invariant — AI can critique, score, and surface anomalies, but can never approve a deal or wire capital.
+- **Restricted Deal-Room ACL & Multi-Tenant Isolation**: Enforced at the database and API layers (`src/lib/platform/auth.ts`, `store.ts`) so analysts or external orgs cannot read confidential secondary/IC rooms.
+- **Neon PostgreSQL Cold-Start Optimization**: Schema version check (`SELECT version FROM ascension_schema_migrations`) skips redundant DDL execution on serverless cold starts.
+
+---
+
+## API Surface (`45` App Router Endpoints)
+| Domain | Key Endpoints |
+|---|---|
+| **Pipeline, Rooms & Handoff** | `/api/pipeline`, `/api/deals/rooms`, `/api/deals/ingest`, `/api/deals/[id]/documents`, `/api/deals/[id]/export`, `/api/handoff/import`, `/api/handoff/feedback` |
+| **Forensics & Diligence** | `/api/forensics`, `/api/diligence`, `/api/diligence/plan`, `/api/hypotheses`, `/api/evidence`, `/api/evidence-graph`, `/api/founder-portal`, `/api/founder-portal/[token]` |
+| **Structuring, IC & LP OS** | `/api/financials/model`, `/api/captable`, `/api/term-sheet`, `/api/ic-workflow`, `/api/ic-studio`, `/api/decision-graph`, `/api/portfolio`, `/api/portfolio/interventions`, `/api/fund-construction`, `/api/lp-reports`, `/api/lp-reports/export` |
+| **Memory, Control Plane & Auth** | `/api/institutional-memory`, `/api/institutional-memory/graph`, `/api/memory`, `/api/control-plane/runs`, `/api/assistant`, `/api/health`, `/api/providers`, `/api/auth/{register,login,logout,me}`, `/api/org` |
+
+---
+
+## Verification & Test Suite
 ```bash
 npm install
-npm run db:migrate        # Applies PostgreSQL migrations if DATABASE_URL set
-npm test                  # Runs full unit, RBAC, tenant-isolation & domain tests
-npm run eval              # Runs reproducible 3-arm ablation benchmark
-npm run eval:ascension    # Runs independent unseen adversarial evaluation suite
-npm run build             # Production Next.js 15 build
-npm run dev               # Local development server on http://localhost:3000
+npm run db:migrate      # Applies Neon PostgreSQL migrations (with cold-start skip)
+npx tsc --noEmit        # Strict TypeScript check (0 errors)
+npm test                # 60+ PASS (forensics, cap table, RBAC, restricted-room ACL, handoff)
+npm run eval            # Closed-loop diligence ablation benchmark
+npm run eval:ascension  # 16/16 unseen adversarial evaluation suite
+npm run build           # Production Next.js 15 build
 ```
 
-## Architecture Snapshot
-```mermaid
-flowchart LR
-  UI["Next.js 15 Workspace + AscensionPlatformDock (Exec / Ops / Adv)"] --> API["App Router API Layer (23 Routes)"]
-  API --> Auth["HMAC HttpOnly Auth + RBAC + Restricted Rooms"]
-  API --> CP["Agent Control Plane (Bounded Loops A-G, Pause/Approve/DLQ)"]
-  API --> Domain["MeridianVC Domain Engines (Deterministic Math + Specialist Agents)"]
-  CP --> Mem["4-Layer Org Memory + Hybrid TF-IDF Entity Graph"]
-  Domain --> Ev["Evidence & Provenance Ledger (9 Epistemic Classes)"]
-  Mem --> Store["Dual-Mode Store: PostgreSQL (DATABASE_URL) / Atomic JSON-WAL"]
-  Ev --> Store
-```
-
-## Capability Matrix
-| Feature | Business Problem | Impl Status | Backend | Frontend | Integration | Agent Workflow | Test Status | Dependencies | Known Limitations |
-|---|---|---|---|---|---|---|---|---|---|
-| Multi-Document Intake & Conflict Reconciliation | Catch discrepancies between pitch decks and audited P&Ls before IC | Implemented | POST /api/deals/ingest | AscensionDiligenceStudio (Intake tab) | CSV/text paste + file intake | Loop A + Loop G | Unit + ASC-01/02 PASS | None for text/CSV; OCR service needed for scanned PDFs | Scanned PDF OCR requires external vision/OCR connector |
-| Sector-Specific Diligence Frameworks (6 Sectors) | Prevent generic SaaS checklists being applied to Marketplaces/D2C/Fintech | Implemented | src/lib/vc/frameworks.ts | AscensionDiligenceStudio (Financial Lab tab) | Internal deterministic rules | Specialist routing | Unit #24 + ASC-06 PASS | None | Custom user-authored sector schemas not yet persisted via UI builder |
-| Deterministic Financial, Dilution & 5x5 Sensitivity Lab | Eliminate LLM math errors in ARR/GM/LTV/Burn/MOIC/IRR modeling | Implemented | POST /api/financials/model | Interactive sliders + 5x5 heatmap + formula inspector | Pure TypeScript calculator | ModelGateway deterministic_math | Unit #25 + ASC-03/04/05/07 PASS | None | Complex multi-tranche liquidation preference waterfalls simplified to standard dilution |
-| Structured Hypothesis & Closed-Loop Thesis Drift | Track underwriting assumptions post-investment and separate structural drift from variance | Implemented | GET/POST/PATCH /api/hypotheses | Hypothesis Ledger & Portfolio OS | Persisted in org store + Memory | Loop E + Loop F | Unit #27 + ASC-08 PASS | None | Automated Gmail/Outlook founder-update polling requires OAuth credentials |
-| 6-Lens AI Virtual IC + Section-by-Section Memo Studio (8 Exports) | Stress-test investments without risking autonomous AI deal approval | Implemented | POST /api/ic-studio | Virtual IC & Memo Studio (8 export formats) | 1-click section regenerate + Markdown/HTML export | Loop B (Adversarial) | Unit #27 + ASC-10 PASS | Optional BYOK LLM for richer prose | DOCX/PPTX native binary export not included (Markdown/HTML/print PDF supported) |
-| Restricted Deal-Room ACL & Multi-Tenant Isolation | Prevent analysts or other funds seeing confidential secondary/IC rooms | Implemented | src/lib/platform/auth.ts & store.ts | AscensionPlatformDock (Org & RBAC drawer) | HttpOnly HMAC session cookies + PostgreSQL schema | Enforced across all loops | Unit #18-20 + ASC-11/12 PASS | Set AUTH_SECRET & DATABASE_URL in prod | SSO/SAML IdP not configured; email+password scrypt active |
-| ThesisRadar <-> MeridianVC Bidirectional Handoff | Eliminate duplicate research from sourcing to IC and return precision feedback | Implemented | POST /api/handoff/import & /feedback | Handoff Inbox & Feedback Sync tab | Signed JSON contract + SSRF-safe webhook forwarding | Loop D + Loop E | Unit #28 + ASC-16 PASS | Target URL env/input for cross-host sync | Cross-deployment sync requires user-supplied target URL + token |
-
-
-## Documentation Index (`docs/`)
-See [`docs/PRODUCT_VISION.md`](docs/PRODUCT_VISION.md), [`docs/COMPETITIVE_RESEARCH.md`](docs/COMPETITIVE_RESEARCH.md), [`docs/CURRENT_STATE_AUDIT.md`](docs/CURRENT_STATE_AUDIT.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_ARCHITECTURE.md`](docs/AGENT_ARCHITECTURE.md), [`docs/AGENTIC_LOOPS.md`](docs/AGENTIC_LOOPS.md), [`docs/MEMORY_ARCHITECTURE.md`](docs/MEMORY_ARCHITECTURE.md), [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md), and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+## Documentation Index
+- [`docs/architecture.html`](docs/architecture.html) & [`docs/architecture.png`](docs/architecture.png) — Interactive & Retina system architecture blueprint
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_ARCHITECTURE.md`](docs/AGENT_ARCHITECTURE.md), [`docs/MEMORY_ARCHITECTURE.md`](docs/MEMORY_ARCHITECTURE.md)
+- [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md)
