@@ -60,7 +60,13 @@ export function normalizeGoogleModelId(
 export function getOpenRouterApiKey(explicitKey?: string): string {
   const fromArg = explicitKey?.trim();
   if (fromArg) return fromArg;
-  return process.env.OPENROUTER_API_KEY?.trim() || '';
+  return getOpenRouterApiKeys()[0] || '';
+}
+
+/** Every configured OpenRouter key: OPENROUTER_API_KEY plus the comma-separated OPENROUTER_API_KEYS. */
+export function getOpenRouterApiKeys(): string[] {
+  const raw = `${process.env.OPENROUTER_API_KEY ?? ''},${process.env.OPENROUTER_API_KEYS ?? ''}`;
+  return [...new Set(raw.split(/[\s,;]+/).filter(Boolean))];
 }
 
 export function isOpenRouterConfigured(): boolean {
@@ -127,7 +133,7 @@ export interface OpenRouterCallResult {
   error?: string;
 }
 
-export async function callGoogleViaOpenRouter(params: {
+async function callGoogleViaOpenRouterOnce(params: {
   apiKey?: string;
   model?: string;
   tier?: 'fast' | 'default' | 'reasoning';
@@ -257,4 +263,25 @@ export async function callGoogleViaOpenRouter(params: {
   } finally {
     clearTimeout(timer);
   }
+}
+
+let lastGoodKey = 0;
+const KEY_FAILURE = (status?: number) => status === undefined || [401, 402, 403, 429].includes(status) || status >= 500;
+
+/** Same call, but a rejected, exhausted or unreachable key moves on to the next configured key. */
+export async function callGoogleViaOpenRouter(
+  params: Parameters<typeof callGoogleViaOpenRouterOnce>[0],
+): Promise<OpenRouterCallResult> {
+  const keys = params.apiKey?.trim() ? [] : getOpenRouterApiKeys();
+  if (keys.length < 2) return callGoogleViaOpenRouterOnce(params);
+  let res: OpenRouterCallResult | undefined;
+  for (let n = 0; n < keys.length; n++) {
+    const at = (lastGoodKey + n) % keys.length;
+    res = await callGoogleViaOpenRouterOnce({ ...params, apiKey: keys[at] });
+    if (res.ok || !KEY_FAILURE(res.httpStatus)) {
+      if (res.ok) lastGoodKey = at;
+      return res;
+    }
+  }
+  return res!;
 }
