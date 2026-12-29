@@ -8,19 +8,14 @@ delete process.env.DATABASE_URL;
 delete process.env.OPENROUTER_API_KEY;
 const { NextRequest } = await import('next/server.js');
 const { score } = await import('../eval/run-deck-check.mjs');
-const { POST: check } = await import('../src/app/api/deck-check/route.ts');
+const { checkDeckAgainstAccounts, summariseDeckCheck } = await import('../src/lib/vc/deckCheck.ts');
 const rooms = await import('../src/app/api/deals/rooms/route.ts');
 const ic = await import('../src/app/api/ic-workflow/route.ts');
 const { resolvePrincipal } = await import('../src/lib/platform/auth.ts');
 const { upsertDomainRecord } = await import('../src/lib/platform/store.ts');
 
-const sample = (n) => new File([fs.readFileSync(`public/samples/${n}`)], n);
-const send = (deck, accounts) => {
-  const body = new FormData();
-  if (deck) body.append('deck', deck);
-  if (accounts) body.append('accounts', accounts);
-  return check(new NextRequest('http://localhost/api/deck-check', { method: 'POST', body }));
-};
+const sample = (n) => ({ fileName: n, buffer: new Uint8Array(fs.readFileSync(`public/samples/${n}`)) });
+const text = (n, t) => ({ fileName: n, buffer: new TextEncoder().encode(t) });
 
 test('deck check: every known case still scores in full with no false alarms', async () => {
   const s = await score();
@@ -28,18 +23,39 @@ test('deck check: every known case still scores in full with no false alarms', a
 });
 
 test('deck check: the example finds exactly the planted mismatches', async () => {
-  const res = await send(sample('kesar-foods-deck.pptx'), sample('kesar-foods-accounts.xlsx'));
-  const data = await res.json();
-  assert.equal(res.status, 200, data.error);
+  const data = summariseDeckCheck(await checkDeckAgainstAccounts({ deck: sample('kesar-foods-deck.pptx'), accounts: sample('kesar-foods-accounts.xlsx') }));
   assert.deepEqual(data.mismatches.map((m) => m.metric).sort(), ['Gross margin', 'Revenue', 'Runway']);
   assert.match(data.mismatches.find((m) => m.metric === 'Revenue').possibleReason, /GMV/);
   assert.deepEqual(data.agreed.map((m) => m.metric).sort(), ['Contribution margin', 'Customers']);
 });
 
-test('deck check: bad input gets a clear message', async () => {
-  assert.equal((await send(null, null)).status, 400);
-  assert.equal((await send(new File(['x'], 'a.exe'), sample('kesar-foods-accounts.xlsx'))).status, 400);
-  assert.equal((await send(new File(['not a deck'], 'a.pptx'), sample('kesar-foods-accounts.xlsx'))).status, 422);
+test('deck check: several accounts files are read together, and a damaged file is reported', async () => {
+  const deck = text('deck.pdf.txt', 'FY26 revenue ₹20 Cr\nRunway of 18 months');
+  const accounts = [text('pnl.csv', 'Rs Cr,FY26\nNet revenue,12'), text('cash.csv', 'Rs Cr,FY26\nRunway (months),18')];
+  const data = summariseDeckCheck(await checkDeckAgainstAccounts({ deck, accounts }));
+  assert.deepEqual(data.mismatches.map((m) => m.metric), ['Revenue']);
+  assert.match(data.mismatches[0].accounts.where, /pnl\.csv/);
+  assert.deepEqual(data.agreed.map((m) => m.metric), ['Runway']);
+  const bad = await checkDeckAgainstAccounts({ deck: text('a.pptx', 'not a deck'), accounts });
+  assert.equal(bad.deck.extractionStatus, 'error');
+});
+
+test('deck check: a picture page is read when a reader is supplied, and says so', async () => {
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const pdf = await PDFDocument.create();
+  pdf.addPage([600, 400]); // no text at all, like an exported slide
+  const p2 = pdf.addPage([600, 400]);
+  p2.drawText('A growing snacks company in India', { x: 40, y: 300, size: 14, font: await pdf.embedFont(StandardFonts.Helvetica) });
+  const deck = { fileName: 'deck.pdf', buffer: await pdf.save() };
+  const accounts = text('pnl.csv', 'Rs Cr,FY26\nNet revenue,12');
+  const readImagePages = async (_pdf, pages) => {
+    assert.deepEqual(pages, [1]);
+    return new Map([[1, [{ s: 'FY26', x: 40, y: 200, w: 30 }, { s: 'revenue', x: 74, y: 200, w: 50 }, { s: '₹20', x: 130, y: 200, w: 30 }, { s: 'Cr', x: 164, y: 200, w: 20 }]]]);
+  };
+  const data = summariseDeckCheck(await checkDeckAgainstAccounts({ deck, accounts, readImagePages }));
+  assert.equal(data.mismatches.length, 1);
+  assert.match(data.mismatches[0].deck.where, /read from a picture/);
+  assert.ok(data.notes.some((n) => /by eye/.test(n)));
 });
 
 test('signed-out visitors can neither save nor see stored deals', async () => {
@@ -74,4 +90,27 @@ test('PDF accounts: scanned digits are repaired, wrong ones are caught, and the 
   assert.deepEqual(untrustedColumns(readPdfPage(1, page('7,292'))), [0]);
   const parent = { ...good, page: 2, rows: [{ label: 'Revenue from operations', values: [2953, 10899] }] };
   assert.deepEqual(keepGroupAccounts([parent, good]).map((t) => t.page), [1]);
+});
+
+test('slide layout: numbers go to the label they sit with, and tables need a year', async () => {
+  const { pairByPosition } = await import('../src/lib/vc/slideLayout.ts');
+  const b = (s, x, y, w = 90, h = 20) => ({ s, x, y, w, h });
+  // Three numbers in a row above three labels: reading order would give "Revenue: 18 months".
+  assert.deepEqual(
+    pairByPosition([b('₹42 Cr', 0, 0), b('61%', 200, 0), b('18 months', 400, 0), b('Revenue', 0, 28), b('Gross margin', 200, 28), b('Runway', 400, 28)]).sort(),
+    ['Gross margin: 61%', 'Revenue: ₹42 Cr', 'Runway: 18 months']
+  );
+  assert.deepEqual(pairByPosition([b('Revenue', 0, 60), b('₹3 Cr', 200, 60), b('₹7 Cr', 400, 60), b('FY25', 200, 20), b('FY26', 400, 20)]), ['Revenue FY25: ₹3 Cr', 'Revenue FY26: ₹7 Cr']);
+  assert.deepEqual(pairByPosition([b('Revenue', 0, 60), b('₹3 Cr', 200, 60), b('₹7 Cr', 400, 60)]), []);
+});
+
+test('a figure corrected by hand is the one compared', async () => {
+  const { readDeckAndAccounts, compareDeckWithAccounts, correctFigure } = await import('../src/lib/vc/deckCheck.ts');
+  // "₹28.7 Cr" misread as 328.7: the tenfold false alarm the confirm step exists to stop.
+  const reading = await readDeckAndAccounts({ deck: text('deck.txt', 'FY26 revenue: ₹328.7 Cr'), accounts: text('pnl.csv', 'Rs Cr,FY26\nNet revenue,28.7') });
+  assert.equal(summariseDeckCheck(await compareDeckWithAccounts(reading)).mismatches.length, 1);
+  const fixed = { ...reading, deckFacts: reading.deckFacts.map((f) => correctFigure(f, 28.7)) };
+  const after = summariseDeckCheck(await compareDeckWithAccounts(fixed));
+  assert.equal(after.mismatches.length, 0);
+  assert.equal(after.agreed.length, 1);
 });

@@ -37,6 +37,12 @@ export function isProjected(text: string): boolean {
 const LABEL_WORDS = /revenue|sales|turnover|top\s?line|gmv|gross merchandise|\barr\b|margin|\bgm\b|ebitda|burn|runway|retention|\bnrr\b|\bgrr\b|repeat|growth|customers|clients|\bcac\b/i;
 const NUMBER_ONLY = new RegExp(String.raw`^[~+\-(]*\s*(?:${CUR})?\s*-?(?:${NUM})\s*(?:${UNIT}|%|x|months?|mos)?\s*[+)]*$`, 'i');
 
+export const isNumberText = (l: string): boolean => NUMBER_ONLY.test(l.trim()) && !/^20\d{2}$/.test(l.trim());
+
+export const isLabelText = (l: string): boolean =>
+  !isNumberText(l) && l.length <= 60 && LABEL_WORDS.test(l) &&
+  !/\d/.test(l.replace(/\b(?:FY|CY)?\s*['’]?\d{2,4}\b|\b(?:90|12|30)[\s-]?(?:day|month)/gi, ''));
+
 /**
  * Slides print a big number with its label above or below it. Join each pair into "label: number".
  * Orientation comes from the slide itself: a run that ends in a label is number-first.
@@ -51,8 +57,8 @@ export function pairSlideLines(text: string): string[] {
       lines[lines.length - 1] = `${prev} ${l}`;
     } else lines.push(l);
   }
-  const isNum = lines.map((l) => NUMBER_ONLY.test(l) && !/^20\d{2}$/.test(l));
-  const isLabel = lines.map((l, i) => !isNum[i] && l.length <= 60 && LABEL_WORDS.test(l) && !/\d/.test(l.replace(/\b(?:FY|CY)?\s*['’]?\d{2,4}\b|\b(?:90|12|30)[\s-]?(?:day|month)/gi, '')));
+  const isNum = lines.map(isNumberText);
+  const isLabel = lines.map(isLabelText);
   const used = new Set<number>();
   const joined = new Map<number, string>();
   let i = 0;

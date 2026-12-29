@@ -275,3 +275,24 @@
     transform: none !important;
   }
 }
+
+/* The deck check report: hidden on screen, alone on paper. */
+.print-report { display: none; }
+@media print {
+  @page { size: A4; margin: 18mm 16mm; }
+  html, body { background: #fff; }
+  body:has(> .print-report) > *:not(.print-report) { display: none !important; }
+  .print-report { display: block; font-size: 10.5pt; line-height: 1.5; color: #111715; }
+  .print-report h1 { font-family: var(--font-serif); font-size: 22pt; font-weight: 400; line-height: 1.15; margin: 0 0 6pt; }
+  .print-report h2 { font-size: 12pt; font-weight: 600; margin: 16pt 0 4pt; break-after: avoid; }
+  .print-report .meta, .print-report small, .print-report .foot { color: #4E5A54; }
+  .print-report .note { margin: 10pt 0 0; padding: 8pt 10pt; background: #ECF3F0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-report table { width: 100%; border-collapse: collapse; margin-top: 14pt; }
+  .print-report th { text-align: left; font-weight: 600; border-bottom: 1pt solid #111715; padding: 4pt 8pt 4pt 0; }
+  .print-report td { vertical-align: top; border-bottom: 0.5pt solid #CFD3C8; padding: 6pt 8pt 6pt 0; }
+  .print-report tr, .print-report li { break-inside: avoid; }
+  .print-report ol { list-style: decimal; padding-left: 16pt; }
+  .print-report li { margin-bottom: 5pt; }
+  .print-report em { font-style: normal; color: #4E5A54; }
+  .print-report .foot { margin-top: 18pt; font-size: 9pt; }
+}

@@ -10,3 +10,5 @@ node_modules/
 
 # Project Ascension local server store
 .ascension-data/
+# Copied from node_modules by scripts/copy-ocr.mjs
+public/ocr/

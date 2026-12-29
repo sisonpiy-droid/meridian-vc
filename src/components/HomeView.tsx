@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { DeckCheckPanel } from './DeckCheckPanel';
 import type { WorkspaceView } from './navTypes';
@@ -69,7 +70,8 @@ export function HomeView({ onNavigate, onAddDeal }: { onNavigate: (view: Workspa
         <h2 id="more-tools" className="font-serif text-[30px] leading-tight text-[#111715]">The rest of the deal, when you need it</h2>
         <p className="mb-7 mt-1.5 max-w-[62ch] text-[17px] leading-[1.55] text-[#4E5A54]">
           Pick the question you have. New here?{' '}
-          <button type="button" onClick={() => onNavigate('guide')} className="font-medium text-[#0B3B2E] underline underline-offset-4">Read the short guide</button>.
+          <button type="button" onClick={() => onNavigate('guide')} className="font-medium text-[#0B3B2E] underline underline-offset-4">Read the short guide</button>.{' '}
+          At a fund? <Link href="/for-funds" className="font-medium text-[#0B3B2E] underline underline-offset-4">See how a trial works</Link>.
         </p>
         <ToolList onNavigate={onNavigate} />
       </section>

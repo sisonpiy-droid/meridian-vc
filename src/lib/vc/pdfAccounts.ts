@@ -3,7 +3,7 @@
 
 import { fiscalYearOf } from './figureReader';
 
-export interface PdfText { s: string; x: number; y: number; w: number }
+export interface PdfText { s: string; x: number; y: number; w: number; h?: number }
 export interface PdfTableRow { label: string; values: Array<number | null> }
 export interface PdfTable { page: number; standalone: boolean; unit: string; columns: string[]; rows: PdfTableRow[] }
 

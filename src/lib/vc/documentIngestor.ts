@@ -5,14 +5,15 @@
 // from extracted facts, and reports scanned/unreadable/empty content honestly without inventing text.
 
 import { keepGroupAccounts, readPdfPage, untrustedColumns, type PdfText } from './pdfAccounts';
+import { slideText, wordsToBlocks, type Block } from './slideLayout';
 import { LABELS, quarterOf, pairSlideLines, readFigures, readPeriodColumns, type ReadFigure } from './figureReader';
-import crypto from 'node:crypto';
+import { hexId, sha256Hex } from '@/lib/ids';
 import {
   classifyExtractedDocumentEvidence,
   type EpistemicClassV4,
   type ExtractionAccuracy,
   type VerificationStatus,
-} from '@/lib/platform/evidenceGraph';
+} from '@/lib/platform/evidenceClass';
 import {
   buildNativeMonetaryAmount,
   convertCurrencyWithPolicy,
@@ -97,6 +98,8 @@ export interface ExtractedDocumentSegment {
   cells?: ExtractedCell[];
   formulas?: Array<{ cellRef: string; formula: string; value: string | number | null }>;
   isUnreadableOrEmpty?: boolean;
+  /** Read from a picture, so digits may be wrong. */
+  fromImage?: boolean;
 }
 
 export interface ExtractedDocumentFact {
@@ -383,7 +386,7 @@ function splitCsvLine(line: string, delimiter: ',' | '\t'): string[] {
   return cells;
 }
 
-async function parsePdfBinary(buffer: Buffer): Promise<{
+async function parsePdfBinary(buffer: Uint8Array): Promise<{
   segments: ExtractedDocumentSegment[];
   warnings: string[];
   pageCount: number;
@@ -438,7 +441,7 @@ async function parsePdfBinary(buffer: Buffer): Promise<{
 }
 
 /** Profit and loss tables found in an accounts PDF, as spreadsheet-like rows. Empty when there are none. */
-async function parsePdfAccounts(buffer: Buffer): Promise<{ segments: ExtractedDocumentSegment[]; warnings: string[] }> {
+async function parsePdfAccounts(buffer: Uint8Array, fromImages: Map<number, PdfText[]>): Promise<{ segments: ExtractedDocumentSegment[]; warnings: string[] }> {
   const warnings: string[] = [];
   const { getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buffer));
@@ -449,7 +452,7 @@ async function parsePdfAccounts(buffer: Buffer): Promise<{ segments: ExtractedDo
     for (const it of content.items) {
       if ('str' in it) items.push({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width });
     }
-    const table = readPdfPage(n, items);
+    const table = readPdfPage(n, fromImages.get(n) ?? items);
     if (table) found.push(table);
   }
   const tables = keepGroupAccounts(found);
@@ -517,7 +520,7 @@ function extractExcelCellValue(val: unknown): {
   return { rawValue: String(val), displayText: String(val) };
 }
 
-async function parseXlsxBinary(buffer: Buffer): Promise<{
+async function parseXlsxBinary(buffer: Uint8Array): Promise<{
   segments: ExtractedDocumentSegment[];
   sheetNames: string[];
   warnings: string[];
@@ -527,7 +530,7 @@ async function parseXlsxBinary(buffer: Buffer): Promise<{
   try {
     const ExcelJS = (await import('exceljs')).default;
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    await workbook.xlsx.load(new Uint8Array(buffer).buffer as ArrayBuffer);
 
     const sheetNames: string[] = [];
     const segments: ExtractedDocumentSegment[] = [];
@@ -598,7 +601,24 @@ async function parseXlsxBinary(buffer: Buffer): Promise<{
   }
 }
 
-async function parsePptxBinary(buffer: Buffer): Promise<{
+/** One block per line of text in each shape, or null when positions are inherited or grouped and cannot be trusted. */
+function shapeBlocks(xml: string): Block[] | null {
+  if (/<p:grpSp>/.test(xml)) return null;
+  const blocks: Block[] = [];
+  for (const [shape] of xml.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)) {
+    const texts = (shape.match(/<a:p\b[^>]*>[\s\S]*?<\/a:p>/g) ?? [])
+      .map((par) => [...par.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => decodeXmlEntities(m[1])).join('').trim())
+      .filter(Boolean);
+    if (texts.length === 0) continue;
+    const at = shape.match(/<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/);
+    if (!at) return null;
+    const [x, y, w, h] = at.slice(1).map((v) => Number(v) / 12700);
+    texts.forEach((s, i) => blocks.push({ s, x, y: y + (h / texts.length) * i, w, h: h / texts.length }));
+  }
+  return blocks;
+}
+
+async function parsePptxBinary(buffer: Uint8Array): Promise<{
   segments: ExtractedDocumentSegment[];
   warnings: string[];
   slideCount: number;
@@ -645,7 +665,8 @@ async function parsePptxBinary(buffer: Buffer): Promise<{
         }
       }
 
-      const combined = lines.join('\n').trim();
+      const placed = shapeBlocks(xml);
+      const combined = (placed ? slideText(placed, lines.join('\n')) : lines.join('\n')).trim();
       const isEmpty = combined.length < 5;
       if (isEmpty) {
         emptySlides += 1;
@@ -678,7 +699,7 @@ async function parsePptxBinary(buffer: Buffer): Promise<{
   }
 }
 
-async function parseDocxBinary(buffer: Buffer): Promise<{
+async function parseDocxBinary(buffer: Uint8Array): Promise<{
   segments: ExtractedDocumentSegment[];
   warnings: string[];
   extractionStatus: ExtractionStatus;
@@ -752,13 +773,13 @@ async function parseDocxBinary(buffer: Buffer): Promise<{
   }
 }
 
-function parseCsvBuffer(buffer: Buffer): {
+function parseCsvBuffer(buffer: Uint8Array): {
   segments: ExtractedDocumentSegment[];
   warnings: string[];
   extractionStatus: ExtractionStatus;
 } {
   const warnings: string[] = [];
-  const text = buffer.toString('utf-8').replace(/^\uFEFF/, '');
+  const text = new TextDecoder().decode(buffer).replace(/^\uFEFF/, '');
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -796,13 +817,13 @@ function parseCsvBuffer(buffer: Buffer): {
   return { segments, warnings, extractionStatus: 'extracted' };
 }
 
-function parseTextBuffer(buffer: Buffer): {
+function parseTextBuffer(buffer: Uint8Array): {
   segments: ExtractedDocumentSegment[];
   warnings: string[];
   extractionStatus: ExtractionStatus;
 } {
   const warnings: string[] = [];
-  const raw = buffer.toString('utf-8').trim();
+  const raw = new TextDecoder().decode(buffer).trim();
   if (!raw) {
     warnings.push('Text file is empty.');
     return { segments: [], warnings, extractionStatus: 'empty' };
@@ -987,6 +1008,14 @@ function classifySpreadsheetRow(labelRaw: string): {
   return null;
 }
 
+function dedupeFacts(facts: ExtractedDocumentFact[]): ExtractedDocumentFact[] {
+  const seen = new Set<string>();
+  return facts.filter((f) => {
+    const key = [f.metricCategory, f.metricLabel, f.normalizedValue, f.normalizedUnit, f.period, f.sourceLocation].join('|');
+    return !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
 function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocumentFact[] {
   const facts: ExtractedDocumentFact[] = [];
   const now = new Date().toISOString();
@@ -1156,7 +1185,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
       pctVal = r1(pctVal);
 
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1186,7 +1215,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     } else if (spec.valueKind === 'months') {
       const months = r1(numVal);
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1216,7 +1245,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     } else if (spec.valueKind === 'count') {
       const cnt = Math.round(numVal);
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1253,7 +1282,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
       const usdConv = convertCurrencyWithPolicy(nativeAmt, 'USD', doc.fxPolicyApplied);
       const isUsdOrConverted = usdConv.convertedBaseAmount !== null;
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1300,7 +1329,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
         });
       }
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1341,7 +1370,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     const norm = normalizeMonetaryAmount(r4(amount / 10_000_000), 'cr', 'INR', doc.fxPolicyApplied);
     if (rev.currency !== 'INR') continue;
     facts.push({
-      id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+      id: `fact_${hexId(4)}`,
       documentId: doc.id,
       documentName: doc.fileName,
       documentVersion: doc.version,
@@ -1378,7 +1407,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     if (cogs && rev.baseAmount > 0 && cogs.currency === rev.currency && !hasExplicitGm) {
       const gmPct = r1(((rev.baseAmount - cogs.baseAmount) / rev.baseAmount) * 100);
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1408,7 +1437,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     }
   }
 
-  return facts;
+  return dedupeFacts(facts);
 }
 
 function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDocumentFact[] {
@@ -1443,7 +1472,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         found.periodKind === 'fy' || found.periodKind === 'cy' || quarterOf(found.period) !== null
           ? found
           : detectPeriodInfo(doc.detectedPeriod, 'Unspecified');
-      return pairSlideLines(seg.text).map((text) => ({ text, location: seg.location, segPeriod }));
+      return pairSlideLines(seg.text).map((text) => ({ text, location: seg.fromImage ? `${seg.location} (read from a picture)` : seg.location, segPeriod }));
     });
 
   for (const seg of lineSegments) {
@@ -1474,7 +1503,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       const norm = normalizeMonetaryAmount(rawNum, effUnit, localCur, doc.fxPolicyApplied);
       const conf = doc.docCategory === 'pitch_deck' ? 80 : 86;
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1516,7 +1545,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     ) => {
       const conf = doc.docCategory === 'pitch_deck' ? 80 : 86;
       facts.push({
-        id: `fact_${crypto.randomBytes(4).toString('hex')}`,
+        id: `fact_${hexId(4)}`,
         documentId: doc.id,
         documentName: doc.fileName,
         documentVersion: doc.version,
@@ -1698,14 +1727,42 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     }
   }
 
-  return facts;
+  return dedupeFacts(facts);
+}
+
+/** Reads pages that are only pictures. Supplied by the browser; without it such pages are reported, not guessed. */
+export type ImagePageReader = (pdf: Uint8Array, pages: number[], fileName: string) => Promise<Map<number, PdfText[]>>;
+
+/** PDF text is measured from the bottom of the page; slides are read from the top. */
+const toBlocks = (words: PdfText[]): Block[] => words.map((w) => ({ s: w.s, x: w.x, y: -w.y - (w.h ?? 10), w: w.w, h: w.h ?? 10 }));
+
+function picturePageText(words: PdfText[]): string {
+  const blocks = wordsToBlocks(toBlocks(words));
+  return slideText(blocks, blocks.map((b) => b.s).join('\n'));
+}
+
+/** Pair the numbers and labels of a PDF deck by position, page by page. */
+async function pdfSlideTexts(buffer: Uint8Array, plain: Map<number, string>): Promise<Map<number, string>> {
+  const { getDocumentProxy } = await import('unpdf');
+  const pdf = await getDocumentProxy(new Uint8Array(buffer));
+  const out = new Map<number, string>();
+  for (const [n, text] of plain) {
+    const content = await (await pdf.getPage(n)).getTextContent();
+    const words: PdfText[] = [];
+    for (const it of content.items) {
+      if ('str' in it && it.str.trim()) words.push({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height || 10 });
+    }
+    out.set(n, slideText(wordsToBlocks(toBlocks(words)), text));
+  }
+  return out;
 }
 
 export async function ingestDocumentBuffer(params: {
+  readImagePages?: ImagePageReader;
   dealRoomId: string;
   orgId: string;
   fileName: string;
-  buffer: Buffer | Uint8Array;
+  buffer: Uint8Array;
   mimeType?: string;
   docCategory?: DealDocCategory;
   documentOrigin?: DocumentOrigin;
@@ -1715,11 +1772,11 @@ export async function ingestDocumentBuffer(params: {
   periodHint?: string;
   fxPolicy?: FxPolicy | null;
 }): Promise<DocumentIngestionResult> {
-  const buf = Buffer.isBuffer(params.buffer) ? params.buffer : Buffer.from(params.buffer);
+  const buf = params.buffer;
   const format = detectFileFormat(params.fileName, params.mimeType);
   const docCategory = inferDocCategory(params.fileName, format, params.docCategory);
   const documentOrigin = mapDocCategoryToOrigin(docCategory, params.documentOrigin);
-  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const sha256 = await sha256Hex(buf);
   const now = new Date().toISOString();
   const fxPolicyApplied = params.fxPolicy && params.fxPolicy.rates.length > 0 ? params.fxPolicy : null;
   const resolvedUsdToInr = resolveExplicitFxMultiplier('USD', 'INR', fxPolicyApplied);
@@ -1741,8 +1798,23 @@ export async function ingestDocumentBuffer(params: {
     warnings = res.warnings;
     pageOrSlideCount = res.pageCount;
     extractionStatus = res.extractionStatus;
+    if (docCategory === 'pitch_deck') {
+      const texts = await pdfSlideTexts(buf, new Map(segments.filter((g) => !g.isUnreadableOrEmpty).map((g) => [g.segmentIndex, g.text])));
+      segments = segments.map((g) => (texts.has(g.segmentIndex) ? { ...g, text: texts.get(g.segmentIndex)! } : g));
+    }
+    const blank = segments.filter((g) => g.isUnreadableOrEmpty).map((g) => g.segmentIndex);
+    const fromImages = params.readImagePages && blank.length > 0 ? await params.readImagePages(buf, blank, params.fileName) : new Map<number, PdfText[]>();
+    if (fromImages.size > 0) {
+      segments = segments.map((g) => {
+        const words = fromImages.get(g.segmentIndex);
+        const text = words ? picturePageText(words) : '';
+        return text.length >= 15 ? { ...g, text, isUnreadableOrEmpty: false, fromImage: true } : g;
+      });
+      const left = segments.filter((g) => g.isUnreadableOrEmpty).length;
+      extractionStatus = left === segments.length ? 'scanned_or_unreadable' : left > 0 ? 'partial' : 'extracted';
+    }
     if (docCategory === 'financial_model' || docCategory === 'management_accounts') {
-      const tables = await parsePdfAccounts(buf);
+      const tables = await parsePdfAccounts(buf, fromImages);
       warnings.push(...tables.warnings);
       if (tables.segments.length > 0) {
         segments = tables.segments;
@@ -1788,7 +1860,7 @@ export async function ingestDocumentBuffer(params: {
   const periodMeta = detectPeriodInfo(combinedText, params.periodHint || 'Unspecified');
 
   const document: StoredDealDocument = {
-    id: `doc_${crypto.randomBytes(5).toString('hex')}`,
+    id: `doc_${hexId(5)}`,
     dealRoomId: params.dealRoomId,
     orgId: params.orgId,
     fileName: params.fileName,

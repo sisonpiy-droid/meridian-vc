@@ -1,18 +1,18 @@
 # MeridianVC — Institutional Venture Deal Room, Forensics & IC OS
 
 [![Live Production](https://img.shields.io/badge/Live_Production-meridian--vc.vercel.app-6D28D9?style=for-the-badge)](https://meridian-vc.vercel.app)
-[![Tests](https://img.shields.io/badge/Tests-68_Passing-0F766E?style=for-the-badge)](#verification--test-suite)
+[![Tests](https://img.shields.io/badge/Tests-71_Passing-0F766E?style=for-the-badge)](#verification--test-suite)
 [![API Routes](https://img.shields.io/badge/API_Routes-45_Endpoints-1E3A8A?style=for-the-badge)](#api-surface)
 [![Database](https://img.shields.io/badge/Database-Neon_PostgreSQL-7C3AED?style=for-the-badge)](#system-architecture)
 [![Governance](https://img.shields.io/badge/AI_Autonomous_Approval-FALSE_(Hard_Invariant)-BE123C?style=for-the-badge)](#governance--security-invariants)
 
 ## Does the pitch deck match the accounts?
 
-Upload a startup's pitch deck (PowerPoint or PDF) and its accounts (Excel, CSV or PDF). MeridianVC lists every number that disagrees, where each one appears, and what to ask the founder. No sign-in, and files are read once and never saved. The comparison is plain code; no AI model does the reading or the arithmetic.
+Upload a startup's pitch deck (PowerPoint or PDF) and its accounts (Excel, CSV or PDF). MeridianVC lists every number that disagrees, where each one appears, and what to ask the founder. No sign-in. The check runs in the browser, so the files are never uploaded. The comparison is plain code; no AI model does the reading or the arithmetic.
 
 - **Made-up deals the check had not seen:** 7 of 8 planted mismatches caught, 1 false alarm (10 deals). An earlier batch of 12 scored 7 of 10 with 1 false alarm, before fixes. All 28 deals now pass and run as a regression test: `npm run eval:deck`. The deals were written by the author, so this is not an independent evaluation.
 - **One real filing:** Eternal (Zomato's parent), January to March 2026. The letter's adjusted EBITDA of Rs 429 Cr against Rs 486 Cr worked out from the results table, a gap the company explains by its own definition. Revenue agreed within 3%.
-- **Limits:** the two files together must be under 4 MB. Figures inside images or charts are not read. Scanned accounts are used only where revenue and other income add up to total income.
+- **Limits:** files up to 60 MB each. Picture-only PDF pages are read in the browser (Tesseract) and shown for a person to confirm; charts without printed numbers are not read. Scanned accounts are used only where revenue and other income add up to total income.
 
 The rest of the workspace is below.
 
@@ -82,7 +82,7 @@ sequenceDiagram
 npm install
 npm run db:migrate      # Applies Neon PostgreSQL migrations (with cold-start skip)
 npx tsc --noEmit        # Strict TypeScript check (0 errors)
-npm test                # 68 PASS (deck check, quick screen, forensics, cap table, RBAC, restricted-room ACL, handoff)
+npm test                # 71 PASS (deck check, quick screen, forensics, cap table, RBAC, restricted-room ACL, handoff)
 npm run eval            # Closed-loop diligence ablation benchmark
 npm run eval:ascension  # 16/16 unseen adversarial evaluation suite
 npm run build           # Production Next.js 15 build

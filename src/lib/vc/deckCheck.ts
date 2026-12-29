@@ -3,18 +3,20 @@
 import { runContradictionEngine, type ContradictionEngineResult } from './contradictionEngine';
 import {
   ingestDocumentBuffer,
+  normalizeMonetaryAmount,
   type ExtractedDocumentFact,
+  type ImagePageReader,
   type StoredDealDocument,
   type SupportedDocCurrency,
 } from './documentIngestor';
 
-export interface DeckCheckFile { fileName: string; buffer: Buffer; mimeType?: string }
+export interface DeckCheckFile { fileName: string; buffer: Uint8Array; mimeType?: string }
 
 export interface DeckCheckResult {
   report: ContradictionEngineResult;
   facts: ExtractedDocumentFact[];
   deck: StoredDealDocument;
-  accounts: StoredDealDocument;
+  accounts: StoredDealDocument[];
   /** Deck figures that describe one part of the business, so they are not compared with company accounts. */
   partOf: Set<string>;
   /** Set when one file never names a currency and the other file's currency was used for it. */
@@ -24,37 +26,74 @@ export interface DeckCheckResult {
 const NAMES_A_CURRENCY = /₹|\$|€|£|\b(?:INR|Rs|USD|EUR|GBP|SGD|AED|JPY|crores?|cr|lakhs?|lacs?)\b/i;
 const namesCurrency = (doc: StoredDealDocument) => doc.segments.some((s) => NAMES_A_CURRENCY.test(s.text));
 
-export async function checkDeckAgainstAccounts(input: { deck: DeckCheckFile; accounts: DeckCheckFile }): Promise<DeckCheckResult> {
-  const base = { dealRoomId: 'deck-check', orgId: 'none', uploadedBy: 'visitor' };
-  const readDeck = (currencyHint?: SupportedDocCurrency) =>
-    ingestDocumentBuffer({ ...base, ...input.deck, docCategory: 'pitch_deck', currencyHint });
-  const readAccounts = (currencyHint?: SupportedDocCurrency) =>
-    ingestDocumentBuffer({ ...base, ...input.accounts, docCategory: 'financial_model', currencyHint });
+export interface DeckReading {
+  deck: StoredDealDocument;
+  accounts: StoredDealDocument[];
+  deckFacts: ExtractedDocumentFact[];
+  accountFacts: ExtractedDocumentFact[];
+  assumedCurrency: DeckCheckResult['assumedCurrency'];
+}
 
-  let [deck, accounts] = await Promise.all([readDeck(), readAccounts()]);
+export const fromPicture = (f: ExtractedDocumentFact): boolean => /read from a picture/.test(f.sourceLocation);
+
+/** Replace a figure with the one a person read off the page. */
+export function correctFigure(f: ExtractedDocumentFact, value: number): ExtractedDocumentFact {
+  if (!f.nativeAmount) return { ...f, rawValue: value, normalizedValue: value };
+  const n = normalizeMonetaryAmount(value, f.rawUnit, f.currency);
+  return { ...f, rawValue: value, nativeAmount: n.nativeAmount, normalizedValue: n.normalizedValue, normalizedUnit: n.normalizedUnit, usdMillions: n.usdMillions, inrCrores: n.inrCrores };
+}
+
+export async function checkDeckAgainstAccounts(input: Parameters<typeof readDeckAndAccounts>[0]): Promise<DeckCheckResult> {
+  return compareDeckWithAccounts(await readDeckAndAccounts(input));
+}
+
+/** One deck and one or more accounts files (for example a P&L and a cash report). */
+export async function readDeckAndAccounts(input: {
+  deck: DeckCheckFile;
+  accounts: DeckCheckFile | DeckCheckFile[];
+  readImagePages?: ImagePageReader;
+}): Promise<DeckReading> {
+  const base = { dealRoomId: 'deck-check', orgId: 'none', uploadedBy: 'visitor', readImagePages: input.readImagePages };
+  const files = Array.isArray(input.accounts) ? input.accounts : [input.accounts];
+  const read = (file: DeckCheckFile, docCategory: 'pitch_deck' | 'financial_model', currencyHint?: SupportedDocCurrency) =>
+    ingestDocumentBuffer({ ...base, ...file, docCategory, currencyHint });
+
+  // One at a time: picture pages are memory-hungry.
+  let deck = await read(input.deck, 'pitch_deck');
+  const books = [];
+  for (const file of files) books.push(await read(file, 'financial_model'));
+
   let assumedCurrency: DeckCheckResult['assumedCurrency'] = null;
-  const deckNames = namesCurrency(deck.document);
-  const accountsName = namesCurrency(accounts.document);
-  if (deckNames && !accountsName && accounts.document.segments.length > 0) {
-    const currency = deck.document.detectedCurrency;
-    accounts = await readAccounts(currency);
-    assumedCurrency = { fileName: input.accounts.fileName, currency };
-  } else if (!deckNames && accountsName && deck.document.segments.length > 0) {
-    const currency = accounts.document.detectedCurrency;
-    deck = await readDeck(currency);
-    assumedCurrency = { fileName: input.deck.fileName, currency };
+  const named = [deck, ...books].find((d) => namesCurrency(d.document));
+  if (named) {
+    const currency = named.document.detectedCurrency;
+    const silent = (d: typeof deck) => !namesCurrency(d.document) && d.document.segments.length > 0;
+    if (silent(deck)) {
+      deck = await read(input.deck, 'pitch_deck', currency);
+      assumedCurrency = { fileName: input.deck.fileName, currency };
+    }
+    for (const [k, book] of books.entries()) {
+      if (!silent(book)) continue;
+      books[k] = await read(files[k], 'financial_model', currency);
+      assumedCurrency = { fileName: files[k].fileName, currency };
+    }
   }
 
+  return { deck: deck.document, accounts: books.map((b) => b.document), deckFacts: deck.facts, accountFacts: books.flatMap((b) => b.facts), assumedCurrency };
+}
+
+export async function compareDeckWithAccounts(reading: DeckReading): Promise<DeckCheckResult> {
+  const { deckFacts, accountFacts } = reading;
   // When a deck states a group-wide figure, its other figures for that metric and period are parts of the business.
   const whole = /\bconsolidated\b|\bgroup[\s-]level\b/i;
   const partOf = new Set(
-    deck.facts
-      .filter((f) => !whole.test(f.rawQuote) && deck.facts.some((g) => g.metricCategory === f.metricCategory && g.normalizedUnit === f.normalizedUnit && whole.test(g.rawQuote)))
+    deckFacts
+      .filter((f) => !whole.test(f.rawQuote) && deckFacts.some((g) => g.metricCategory === f.metricCategory && g.normalizedUnit === f.normalizedUnit && whole.test(g.rawQuote)))
       .map((f) => f.id)
   );
-  const facts = [...deck.facts, ...accounts.facts];
-  const report = await runContradictionEngine({ dealRoomId: base.dealRoomId, facts: facts.filter((f) => !partOf.has(f.id)), enableAiEnrichment: false });
-  return { partOf, report, facts, deck: deck.document, accounts: accounts.document, assumedCurrency };
+  const facts = [...deckFacts, ...accountFacts];
+  const report = await runContradictionEngine({ dealRoomId: 'deck-check', facts: facts.filter((f) => !partOf.has(f.id)), enableAiEnrichment: false });
+  return { partOf, report, facts, deck: reading.deck, accounts: reading.accounts, assumedCurrency: reading.assumedCurrency };
 }
 
 // ---------------------------------------------------------------------------
@@ -64,6 +103,7 @@ export async function checkDeckAgainstAccounts(input: { deck: DeckCheckFile; acc
 export interface DeckCheckSide { value: string; period: string; where: string; quote: string }
 export interface DeckCheckMismatch { metric: string; deck: DeckCheckSide; accounts: DeckCheckSide; gap: string; question: string; possibleReason: string | null }
 export interface DeckCheckSummary {
+  files: { deck: string; accounts: string[] };
   mismatches: DeckCheckMismatch[];
   agreed: Array<{ metric: string; deck: DeckCheckSide; accounts: DeckCheckSide }>;
   notCompared: Array<{ metric: string; deck: DeckCheckSide; why: string }>;
@@ -74,7 +114,7 @@ const PLAIN: Record<string, string> = {
   revenue: 'Revenue', arr: 'Annual recurring revenue', gmv: 'GMV', revenue_growth: 'Revenue growth', gross_margin: 'Gross margin',
   cash_burn: 'Monthly burn', runway: 'Runway', customer_count: 'Customers',
 };
-const plainMetric = (category: string, label: string) => PLAIN[category] ?? label.replace(/\s*[(%].*$/, '').replace(/ ([A-Z])([a-z])/g, (_, a, b) => ` ${a.toLowerCase()}${b}`);
+export const plainMetric = (category: string, label: string) => PLAIN[category] ?? label.replace(/\s*[(%].*$/, '').replace(/ ([A-Z])([a-z])/g, (_, a, b) => ` ${a.toLowerCase()}${b}`);
 
 export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   const { report, facts, deck } = result;
@@ -96,12 +136,17 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   const seen = new Set<string>();
   const fresh = (key: string) => !seen.has(key) && Boolean(seen.add(key));
 
+  const several = result.accounts.length > 1;
+  const settled = new Set(report.reconciledMatches.map((m) => m.claimA.factId));
   const mismatches: DeckCheckMismatch[] = [];
   for (const c of report.contradictions) {
-    if (c.claimA.documentId !== deck.id || !fresh(`x|${c.claimA.factId}`)) continue;
+    // Two accounts files can disagree with each other; that is not a claim made by the deck.
+    if (c.claimA.documentId !== deck.id || c.claimB.documentId === deck.id) continue;
+    if (settled.has(c.claimA.factId) || !fresh(`x|${c.claimA.factId}`)) continue;
     const metric = named(plainMetric(c.metricCategory, c.metricLabel), c.claimA.accountingBasis);
     const d = side(c.claimA);
     const a = side(c.claimB);
+    if (several) a.where = `${c.claimB.documentName}, ${a.where}`;
     const gmv = facts.find(
       (f) => f.documentId !== deck.id && f.metricCategory === 'gmv' && c.metricCategory === 'revenue' &&
         f.currency === c.claimA.currency && Math.abs(f.normalizedValue / c.claimA.normalizedValue - 1) < 0.035
@@ -146,9 +191,12 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   const notes: string[] = [];
   if (result.assumedCurrency) notes.push(`${result.assumedCurrency.fileName} does not name a currency, so ${result.assumedCurrency.currency} was assumed from the other file.`);
   if (report.reconciledMatches.some((m) => /do not state their unit/.test(m.reconciliationNote))) notes.push('The accounts do not say whether figures are in rupees, lakhs or crores. They match the deck once a unit is assumed, so confirm it.');
-  for (const doc of [result.deck, result.accounts]) {
+  for (const doc of [result.deck, ...result.accounts]) {
     notes.push(...doc.warnings.filter((w) => /could not be read reliably/.test(w)));
     if (doc.extractionStatus === 'partial') notes.push(`Some pages of ${doc.fileName} are images with no readable text, so figures on them were not checked.`);
   }
-  return { mismatches, agreed, notCompared, notes };
+  if ([deck, ...result.accounts].some((d) => d.segments.some((g) => g.fromImage))) {
+    notes.push('Some pages were pictures. Their figures were read automatically and confirmed by eye.');
+  }
+  return { files: { deck: deck.fileName, accounts: result.accounts.map((a) => a.fileName) }, mismatches, agreed, notCompared, notes };
 }

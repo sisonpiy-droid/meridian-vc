@@ -4,7 +4,7 @@
 // and accounting definitions (GMV vs Net Revenue, CM1 vs P&L GM, Adjusted vs GAAP EBITDA)
 // BEFORE declaring a contradiction. Supports full analyst/founder resolution workflow.
 
-import crypto from 'node:crypto';
+import { hexId } from '@/lib/ids';
 import { callGoogleViaOpenRouter, isOpenRouterConfigured, VERIFIED_GOOGLE_MODELS } from '@/lib/platform/openrouter';
 import {
   buildNativeMonetaryAmount,
@@ -388,7 +388,7 @@ export async function runContradictionEngine(params: {
       const cmp = compareMonetaryAmountsWithPolicy(gAmt, rAmt, fxPolicy);
       if (cmp.status === 'fx_reconciliation_required') {
         fxReconciliationRequired.push({
-          id: `fxreq_${crypto.randomBytes(4).toString('hex')}`,
+          id: `fxreq_${hexId(4)}`,
           status: 'fx_reconciliation_required',
           metricCategory: 'gmv',
           metricLabel: 'GMV vs Net Revenue (Cross-Currency)',
@@ -402,7 +402,7 @@ export async function runContradictionEngine(params: {
       if (cmp.valueA !== null && cmp.valueB !== null && cmp.valueA > cmp.valueB * 1.4 && cmp.valueA > 0) {
         const takeRate = r1((cmp.valueB / cmp.valueA) * 100);
         definitionWarnings.push({
-          id: `def_${crypto.randomBytes(4).toString('hex')}`,
+          id: `def_${hexId(4)}`,
           title: `Accounting Definition Distinction: GMV vs Net Revenue (Implied Take Rate ${takeRate}%)`,
           claimA: toClaimRef(gf),
           claimB: toClaimRef(rf),
@@ -456,7 +456,7 @@ export async function runContradictionEngine(params: {
           const cmp = compareMonetaryAmountsWithPolicy(amtA, amtB, fxPolicy);
           if (cmp.status === 'fx_reconciliation_required') {
             fxReconciliationRequired.push({
-              id: `fxreq_${crypto.randomBytes(4).toString('hex')}`,
+              id: `fxreq_${hexId(4)}`,
               status: 'fx_reconciliation_required',
               metricCategory: claimAFact.metricCategory,
               metricLabel:
@@ -528,7 +528,7 @@ export async function runContradictionEngine(params: {
       if (unitGap) notes.push('The accounts do not state their unit; the figures agree once a unit is assumed. Confirm the unit.');
       if (!evalMat.isContradiction || unitGap) {
         reconciledMatches.push({
-          id: `match_${crypto.randomBytes(4).toString('hex')}`,
+          id: `match_${hexId(4)}`,
           metricCategory: claimAFact.metricCategory,
           metricLabel: claimAFact.metricLabel,
           claimA: toClaimRef(claimAFact),
@@ -552,7 +552,7 @@ export async function runContradictionEngine(params: {
       );
 
       contradictions.push({
-        id: `ctr_${crypto.randomBytes(5).toString('hex')}`,
+        id: `ctr_${hexId(5)}`,
         dealRoomId: params.dealRoomId,
         metricCategory: claimAFact.metricCategory,
         metricLabel:
