@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { resolvePrincipal, SIGN_IN_TO_SAVE } from '@/lib/platform/auth';
 import { controlRunLifecycle } from '@/lib/platform/controlPlane';
 import { registerMeridianV3Handlers } from '@/lib/vc/v3Handlers';
 
@@ -10,6 +10,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const principal = await resolvePrincipal(req);
+  if (!principal.authenticated) {
+    return NextResponse.json({ error: SIGN_IN_TO_SAVE }, { status: 401 });
+  }
   const { id } = await context.params;
 
   let body: {

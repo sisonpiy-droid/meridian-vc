@@ -74,15 +74,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(req);
-  if (principal.authenticated) {
-    try {
-      assertRole(principal, 'analyst');
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Forbidden' },
-        { status: 403 }
-      );
-    }
+  try {
+    assertRole(principal, 'analyst');
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      { status: 403 }
+    );
   }
 
   let body: {
@@ -120,15 +118,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'update_policy') {
-    if (principal.authenticated) {
-      try {
-        assertRole(principal, 'partner');
-      } catch (err) {
-        return NextResponse.json(
-          { error: err instanceof Error ? err.message : 'Forbidden: Partner role required.' },
-          { status: 403 }
-        );
-      }
+    try {
+      assertRole(principal, 'partner');
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Forbidden: Partner role required.' },
+        { status: 403 }
+      );
     }
     const current = await getOrCreateFundIcPolicy(principal);
     const nextPolicy = await saveFundIcPolicy(principal, {
@@ -191,7 +187,7 @@ export async function POST(req: NextRequest) {
       if (!body.comment?.trim()) {
         return NextResponse.json({ error: 'comment is required.' }, { status: 400 });
       }
-      if (action === 'request_changes' && principal.authenticated) {
+      if (action === 'request_changes') {
         assertRole(principal, 'partner');
       }
       room.icWorkflow = applyPartnerCommentOrChangeRequest(room.icWorkflow, {
@@ -219,16 +215,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'cast_human_vote') {
-      if (principal.authenticated) {
-        assertRole(principal, 'partner');
-      }
+      assertRole(principal, 'partner');
       if (!body.vote || !body.rationale?.trim()) {
         return NextResponse.json({ error: 'vote and rationale are required.' }, { status: 400 });
       }
       room.icWorkflow = applyHumanIcVote(room.icWorkflow, policy, {
         memberEmail: principal.email,
         memberName: principal.displayName,
-        actorRole: principal.authenticated ? principal.role : 'partner',
+        actorRole: principal.role,
         vote: body.vote,
         rationale: body.rationale,
         conditions: body.conditions,
@@ -247,9 +241,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'record_decision') {
-      if (principal.authenticated) {
-        assertRole(principal, 'partner');
-      }
+      assertRole(principal, 'partner');
       if (!body.decision || !body.rationale?.trim()) {
         return NextResponse.json({ error: 'decision and rationale are required.' }, { status: 400 });
       }

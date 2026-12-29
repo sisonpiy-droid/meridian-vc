@@ -972,10 +972,16 @@ export async function mutatePlatformState<T>(
   });
 }
 
+/** Every signed-out visitor shares this one org, so nothing in it may be stored or shown. */
+function isSharedGuestOrg(orgId: string): boolean {
+  return orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`;
+}
+
 export async function listDomainRecords<T = Record<string, unknown>>(
   principal: Pick<RequestPrincipal, 'orgId' | 'role' | 'restrictedRoomIds'>,
   recordType: string
 ): Promise<Array<DomainRecordRow<T>>> {
+  if (isSharedGuestOrg(principal.orgId)) return [];
   const db = await getDb();
   const res = await db.query(
     'SELECT * FROM domain_records WHERE org_id = $1 AND record_type = $2 ORDER BY updated_at DESC',
@@ -1002,6 +1008,7 @@ export async function getDomainRecord<T = Record<string, unknown>>(
   recordType: string,
   entityKey: string
 ): Promise<DomainRecordRow<T> | null> {
+  if (isSharedGuestOrg(principal.orgId)) return null;
   const db = await getDb();
   const res = await db.query(
     'SELECT * FROM domain_records WHERE org_id = $1 AND record_type = $2 AND entity_key = $3',
@@ -1036,10 +1043,10 @@ export async function upsertDomainRecord<T = Record<string, unknown>>(
   payload: T,
   restrictedRoomId?: string
 ): Promise<DomainRecordRow<T>> {
-  const db = await getDb();
-  if (principal.orgId === `org_guest_${APP_PLATFORM_CONFIG.appSlug}`) {
-    await ensureGuestOrgExists(db);
+  if (isSharedGuestOrg(principal.orgId)) {
+    throw new Error('UNAUTHORIZED: Sign in or create a workspace account to save this.');
   }
+  const db = await getDb();
   const now = new Date().toISOString();
   const id = `rec_${crypto.randomBytes(6).toString('hex')}`;
   await db.query(

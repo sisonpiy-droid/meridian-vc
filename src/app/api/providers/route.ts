@@ -22,15 +22,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(request);
-  if (principal.authenticated) {
-    try {
-      assertRole(principal, 'analyst');
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Analyst role required.' },
-        { status: 403 }
-      );
-    }
+  try {
+    assertRole(principal, 'analyst');
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Analyst role required.' },
+      { status: 403 }
+    );
   }
   try {
     const body = (await request.json()) as { providerKey?: string };

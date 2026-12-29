@@ -57,15 +57,13 @@ export async function POST(req: Request) {
 
     if (body.action === 'add_holding') {
       const principal = await resolvePrincipal(req);
-      if (principal.authenticated) {
-        try {
-          assertRole(principal, 'analyst');
-        } catch (err) {
-          return NextResponse.json(
-            { error: err instanceof Error ? err.message : 'Forbidden' },
-            { status: 403 }
-          );
-        }
+      try {
+        assertRole(principal, 'analyst');
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Forbidden' },
+          { status: 403 }
+        );
       }
       const h = body.holding;
       if (!h?.companyName?.trim()) {
@@ -114,15 +112,13 @@ export async function POST(req: Request) {
 
     if (body.action === 'submit_report') {
       const principal = await resolvePrincipal(req);
-      if (principal.authenticated) {
-        try {
-          assertRole(principal, 'analyst');
-        } catch (err) {
-          return NextResponse.json(
-            { error: err instanceof Error ? err.message : 'Forbidden' },
-            { status: 403 }
-          );
-        }
+      try {
+        assertRole(principal, 'analyst');
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Forbidden' },
+          { status: 403 }
+        );
       }
       if (!body.holdingId) {
         return NextResponse.json({ error: 'holdingId is required.' }, { status: 400 });
@@ -149,15 +145,13 @@ export async function POST(req: Request) {
 
     if (body.action === 'check_drift') {
       const principal = await resolvePrincipal(req);
-      if (principal.authenticated) {
-        try {
-          assertRole(principal, 'analyst');
-        } catch (err) {
-          return NextResponse.json(
-            { error: err instanceof Error ? err.message : 'Forbidden' },
-            { status: 403 }
-          );
-        }
+      try {
+        assertRole(principal, 'analyst');
+      } catch (err) {
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : 'Forbidden' },
+          { status: 403 }
+        );
       }
       const { run } = await createControlPlaneRun(principal, {
         workflowType: 'vc_portfolio_drift_check',

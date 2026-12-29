@@ -67,9 +67,7 @@ export async function POST(req: NextRequest) {
   let savedId: string | undefined;
   if (body.save || body.dealRoomId) {
     try {
-      if (principal.authenticated) {
-        assertRole(principal, 'analyst');
-      }
+      assertRole(principal, 'analyst');
       savedId = body.dealRoomId
         ? `cap_${body.dealRoomId}`
         : `cap_${crypto.randomBytes(4).toString('hex')}`;

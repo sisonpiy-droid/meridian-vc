@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
     const report = runFinancialForensicsV4(input);
     let persistence: { persistedNodeIds: string[]; persistedObservationCount: number } | null = null;
-    if (body.persistToEvidenceGraph !== false) {
+    if (principal.authenticated && body.persistToEvidenceGraph !== false) {
       persistence = await persistForensicsReportV4(principal, report, room?.restrictedRoomId);
     }
 

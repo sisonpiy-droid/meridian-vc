@@ -53,15 +53,13 @@ export async function POST(
     return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(req);
-  if (principal.authenticated) {
-    try {
-      assertRole(principal, 'analyst');
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Forbidden' },
-        { status: 403 }
-      );
-    }
+  try {
+    assertRole(principal, 'analyst');
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Forbidden' },
+      { status: 403 }
+    );
   }
 
   const { id } = await context.params;

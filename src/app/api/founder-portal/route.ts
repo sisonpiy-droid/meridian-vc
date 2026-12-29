@@ -16,15 +16,13 @@ export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
   const principal = await resolvePrincipal(req);
-  if (principal.authenticated) {
-    try {
-      assertRole(principal, 'analyst');
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Analyst role required.' },
-        { status: 403 }
-      );
-    }
+  try {
+    assertRole(principal, 'analyst');
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Analyst role required.' },
+      { status: 403 }
+    );
   }
 
   const dealRoomId = req.nextUrl.searchParams.get('dealRoomId')?.trim() || undefined;
@@ -38,15 +36,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: csrf.reason || 'Cross-origin mutation rejected.' }, { status: 403 });
   }
   const principal = await resolvePrincipal(req);
-  if (principal.authenticated) {
-    try {
-      assertRole(principal, 'analyst');
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Analyst role required.' },
-        { status: 403 }
-      );
-    }
+  try {
+    assertRole(principal, 'analyst');
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Analyst role required.' },
+      { status: 403 }
+    );
   }
 
   try {

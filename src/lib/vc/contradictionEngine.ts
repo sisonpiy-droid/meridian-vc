@@ -13,6 +13,7 @@ import {
   type FxPolicy,
   type NativeMonetaryAmount,
 } from './currencyPolicy';
+import { fiscalYearOf } from './figureReader';
 import type {
   ExtractedDocumentFact,
   FinancialMetricCategory,
@@ -214,8 +215,29 @@ function toClaimRef(f: ExtractedDocumentFact): ContradictionClaimRef {
   };
 }
 
+/** Two figures are only evidence against each other when they describe the same stretch of time. */
+function isSamePeriodComparable(a: ExtractedDocumentFact, b: ExtractedDocumentFact): boolean {
+  const ya = fiscalYearOf(a.period);
+  const yb = fiscalYearOf(b.period);
+  if (ya !== null && yb !== null && ya !== yb) return false;
+  if (a.metricCategory === 'cash_burn' || a.metricCategory === 'runway' || a.metricCategory === 'customer_count') return true;
+  const part = (f: ExtractedDocumentFact) => f.periodKind === 'quarter' || f.periodKind === 'monthly';
+  return part(a) === part(b) && (!part(a) || a.period === b.period);
+}
+
+/** The accounts never state a unit, and one power of ten makes the two figures equal: a unit gap, not a mismatch. */
+function isUnstatedUnitGap(a: ExtractedDocumentFact, b: ExtractedDocumentFact, valA: number, valB: number): boolean {
+  const unstated = (f: ExtractedDocumentFact) => isMonetaryMacroUnit(f.normalizedUnit) && f.rawUnit === f.currency;
+  if ((!unstated(a) && !unstated(b)) || valA === 0 || valB === 0) return false;
+  return [1e-7, 1e-5, 1e-2, 1e2, 1e5, 1e7].some((k) => Math.abs((valA * k) / valB - 1) < 0.035);
+}
+
 function isSameMetricComparable(a: ExtractedDocumentFact, b: ExtractedDocumentFact): boolean {
   if (a.documentId === b.documentId) return false;
+  if (!isSamePeriodComparable(a, b)) return false;
+  // An EBITDA figure and a profit-after-tax figure are different measures, not two versions of one.
+  if (a.metricCategory === 'profitability' && /pat|net/i.test(a.accountingBasis) !== /pat|net/i.test(b.accountingBasis)) return false;
+  if (a.metricCategory === 'channel_economics' && b.metricCategory === 'channel_economics' && a.metricLabel !== b.metricLabel) return false;
   const bothMacroMoney = isMonetaryMacroUnit(a.normalizedUnit) && isMonetaryMacroUnit(b.normalizedUnit);
   const bothUnitMoney = isMonetaryPerUnit(a.normalizedUnit) && isMonetaryPerUnit(b.normalizedUnit);
   if (!bothMacroMoney && !bothUnitMoney && a.normalizedUnit !== b.normalizedUnit) return false;
@@ -243,6 +265,8 @@ function evaluateMateriality(
   periodMismatch: boolean,
   accountingMismatch: boolean
 ): { isContradiction: boolean; materiality: ContradictionMateriality } {
+  // Growth is itself a ratio: 140% against 138% is rounding, 40% against 20% is not.
+  if (category === 'revenue_growth' && pctDelta < 5.0) return { isContradiction: false, materiality: 'low' };
   if (
     category === 'gross_margin' ||
     category === 'retention' ||
@@ -500,7 +524,9 @@ export async function runContradictionEngine(params: {
         accountingDefinitionMismatchDetected
       );
 
-      if (!evalMat.isContradiction) {
+      const unitGap = evalMat.isContradiction && isUnstatedUnitGap(claimAFact, claimBFact, valA, valB);
+      if (unitGap) notes.push('The accounts do not state their unit; the figures agree once a unit is assumed. Confirm the unit.');
+      if (!evalMat.isContradiction || unitGap) {
         reconciledMatches.push({
           id: `match_${crypto.randomBytes(4).toString('hex')}`,
           metricCategory: claimAFact.metricCategory,
@@ -560,6 +586,13 @@ export async function runContradictionEngine(params: {
         detectedAt: now,
       });
     }
+  }
+
+  // If a deck figure agrees with one line of a document, other lines of that document are not a mismatch
+  // (for example revenue from operations against total revenue including other income).
+  const agreed = new Set(reconciledMatches.map((m) => `${m.claimA.factId}|${m.claimB.documentId}`));
+  for (let i = contradictions.length - 1; i >= 0; i--) {
+    if (agreed.has(`${contradictions[i].claimA.factId}|${contradictions[i].claimB.documentId}`)) contradictions.splice(i, 1);
   }
 
   let aiEnriched = false;

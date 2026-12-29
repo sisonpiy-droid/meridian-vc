@@ -4,6 +4,7 @@
 // Preserves exact page / slide / cell (e.g. P&L!C12) citations, separates versioned documents
 // from extracted facts, and reports scanned/unreadable/empty content honestly without inventing text.
 
+import { LABELS, pairSlideLines, readFigures, readPeriodColumns, type ReadFigure } from './figureReader';
 import crypto from 'node:crypto';
 import {
   classifyExtractedDocumentEvidence,
@@ -836,7 +837,7 @@ function classifySpreadsheetRow(labelRaw: string): {
       valueKind: 'pct',
     };
   }
-  if (/\b(net\s+revenue|total\s+revenue|recognized\s+revenue|annual\s+revenue|operating\s+revenue|revenue\s+from\s+operations|^revenue$|^sales$|net\s+sales)\b/.test(label)) {
+  if (/\b(net\s+revenue|total\s+revenue|recognized\s+revenue|annual\s+revenue|operating\s+revenue|revenue\s+from\s+operations|^revenue$|^sales$|net\s+sales|^turnover$|^total\s+sales$)\b/.test(label) && !/retention|per\s|%/.test(label)) {
     return {
       metricCategory: 'revenue',
       metricLabel: 'Net Revenue',
@@ -844,7 +845,7 @@ function classifySpreadsheetRow(labelRaw: string): {
       valueKind: 'money',
     };
   }
-  if (/\b(gross\s+margin|gm\s*%|product\s+gross\s+margin|cm1\s*%)\b/.test(label)) {
+  if (/\b(gross\s+margins?|gm\s*%|product\s+gross\s+margin|cm1\s*%)\b/.test(label)) {
     return {
       metricCategory: 'gross_margin',
       metricLabel: 'Gross Margin %',
@@ -967,11 +968,19 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     }
   }
 
+  const sheetLayouts = new Map<string, ReturnType<typeof readPeriodColumns>>();
+  for (const name of sheetHeaders.keys()) {
+    const rows = doc.segments
+      .filter((g) => (g.sheetName || 'Sheet') === name)
+      .map((g) => (g.cells ?? []).map((c) => ({ col: c.col, text: c.displayText })));
+    sheetLayouts.set(name, readPeriodColumns(rows));
+  }
+
   const sheetRev = new Map<
     string,
     { baseAmount: number; currency: SupportedDocCurrency; formatted: string; cellRef: string; period: string; periodKind: PeriodKind }
   >();
-  const sheetCogs = new Map<string, { baseAmount: number; currency: SupportedDocCurrency; cellRef: string }>();
+  const sheetCogs = new Map<string, { baseAmount: number; currency: SupportedDocCurrency; cellRef: string; isTotal: boolean }>();
 
   const epistemicMeta = (confidencePct: number) => {
     const cls = classifyExtractedDocumentEvidence({
@@ -996,40 +1005,67 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     const labelText = labelCell.displayText.trim();
     if (!labelText) continue;
 
-    let targetCell: ExtractedCell | null = null;
-    let numVal: number | null = null;
-    for (let i = seg.cells.length - 1; i >= 1; i--) {
-      const cell = seg.cells[i];
-      if (typeof cell.rawValue === 'number' && Number.isFinite(cell.rawValue)) {
-        targetCell = cell;
-        numVal = cell.rawValue;
-        break;
-      }
-      const parsed = parseNumericToken(cell.displayText);
-      if (parsed !== null && !/^(FY|CY|Q[1-4]|20\d{2})/i.test(cell.displayText.trim())) {
-        targetCell = cell;
-        numVal = parsed;
-        break;
+    const layout = sheetLayouts.get(sName)!;
+    const numberIn = (cell: ExtractedCell): number | null => {
+      if (typeof cell.rawValue === 'number') return Number.isFinite(cell.rawValue) ? cell.rawValue : null;
+      if (/^(FY|CY|Q[1-4]|20\d{2})/i.test(cell.displayText.trim())) return null;
+      return parseNumericToken(cell.displayText);
+    };
+    const usable = seg.cells
+      .slice(1)
+      .filter((c) => !layout.skip.has(c.col))
+      .map((cell) => ({ cell, value: numberIn(cell), column: layout.cols.find((c) => c.col === cell.col) }))
+      .filter((c): c is typeof c & { value: number } => c.value !== null);
+    // One figure per financial year, newest first. Without year columns: a total, else the last number.
+    let picks = usable
+      .filter((c) => c.column && c.column.fy !== null && !c.column.part)
+      .sort((a, b) => b.column!.fy! - a.column!.fy!);
+    let partYear = false;
+    if (picks.length === 0) picks = usable.filter((c) => c.column?.total).slice(-1);
+    if (picks.length === 0 && usable.length > 0) {
+      const last = usable[usable.length - 1];
+      picks = [last];
+      if (last.column?.part && !/burn|runway|cash|customers|users/i.test(labelText)) {
+        const months = usable.filter((c) => layout.months.includes(c.cell.col));
+        if (months.length === 12 && !/%|margin|rate|growth|retention/i.test(labelText)) {
+          picks = [{ ...last, value: r4(months.reduce((t, c) => t + c.value, 0)) }];
+        } else {
+          partYear = true;
+        }
       }
     }
-    if (!targetCell || numVal === null) continue;
 
+    for (const pick of picks) {
+    const targetCell = pick.cell;
+    const numVal = pick.value;
+    const fy = pick.column?.fy ?? null;
     const colHeaderText = colHeaders?.get(targetCell.col) || '';
     const currency = detectCurrency(`${labelText} ${colHeaderText} ${targetCell.displayText}`, hdr.currency || doc.detectedCurrency);
     const cellUnitMatch = `${labelText} ${colHeaderText} ${targetCell.displayText}`.match(
       /\b(cr|crore|crores|lakh|lakhs|lac|lacs|mn|mm|million|bn|billion|k|m)\b/i
     );
     const unitRaw = cellUnitMatch ? cellUnitMatch[1].toLowerCase() : hdr.unit;
-    const periodMeta = detectPeriodInfo(`${colHeaderText} ${labelText} ${hdr.period || ''}`, doc.detectedPeriod);
+    const periodMeta: { period: string; periodKind: PeriodKind } =
+      fy !== null
+        ? { period: `FY${String(fy).padStart(2, '0')}`, periodKind: 'fy' }
+        : partYear
+          ? { period: colHeaderText || 'Part year', periodKind: 'monthly' }
+          : detectPeriodInfo(`${colHeaderText} ${labelText} ${hdr.period || ''}`, doc.detectedPeriod);
+    const yearKey = `${sName}|${fy ?? ''}`;
 
-    if (/\b(cogs|cost\s+of\s+goods|cost\s+of\s+revenue|direct\s+cost|inference\s+cogs|gpu\s+inference)\b/i.test(labelText) && !/margin|%/i.test(labelText)) {
-      const norm = normalizeMonetaryAmount(Math.abs(numVal), unitRaw, currency, doc.fxPolicyApplied);
-      const prev = sheetCogs.get(sName);
-      sheetCogs.set(sName, {
-        baseAmount: r4((prev?.baseAmount ?? 0) + norm.nativeAmount.baseAmount),
-        currency,
-        cellRef: prev ? `${prev.cellRef}+${targetCell.cellRef}` : targetCell.cellRef,
-      });
+    const isCogsTotal = /\b(cogs|cost\s+of\s+goods|cost\s+of\s+revenue|cost\s+of\s+sales|inference\s+cogs|gpu\s+inference)\b/i.test(labelText);
+    // Indian statutory P&Ls split cost of goods into these lines; stock changes carry their own sign.
+    const isCogsPart = /\b(direct\s+costs?|cost\s+of\s+materials?\s+consumed|purchases?\s+of\s+(?:stock|traded)|changes?\s+in\s+inventor)/i.test(labelText);
+    if ((isCogsTotal || isCogsPart) && !/margin|%/i.test(labelText)) {
+      const signed = /changes?\s+in\s+inventor/i.test(labelText) ? numVal : Math.abs(numVal);
+      const amount = normalizeMonetaryAmount(signed, unitRaw, currency, doc.fxPolicyApplied).nativeAmount.baseAmount;
+      const prev = sheetCogs.get(yearKey);
+      if (!prev || (isCogsTotal && !prev.isTotal)) {
+        sheetCogs.set(yearKey, { baseAmount: amount, currency, cellRef: targetCell.cellRef, isTotal: isCogsTotal });
+      } else if (prev.isTotal === isCogsTotal) {
+        prev.baseAmount = r4(prev.baseAmount + amount);
+        prev.cellRef = `${prev.cellRef}+${targetCell.cellRef}`;
+      }
     }
 
     const spec = classifySpreadsheetRow(labelText);
@@ -1188,8 +1224,11 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
           ? 'k'
           : unitRaw;
       const norm = normalizeMonetaryAmount(numVal, effectiveUnit, currency, doc.fxPolicyApplied);
-      if (spec.metricCategory === 'revenue' || spec.metricCategory === 'arr') {
-        sheetRev.set(sName, {
+      if (
+        (spec.metricCategory === 'revenue' || spec.metricCategory === 'arr') &&
+        (!sheetRev.has(yearKey) || /operations|net/i.test(labelText))
+      ) {
+        sheetRev.set(yearKey, {
           baseAmount: norm.nativeAmount.baseAmount,
           currency,
           formatted: norm.nativeAmount.formattedNative,
@@ -1229,8 +1268,11 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     }
   }
 
-  for (const [sName, rev] of sheetRev.entries()) {
-    const cogs = sheetCogs.get(sName);
+  }
+
+  for (const [yearKey, rev] of sheetRev.entries()) {
+    const sName = yearKey.split('|')[0];
+    const cogs = sheetCogs.get(yearKey);
     const hasExplicitGm = facts.some(
       (f) => f.metricCategory === 'gross_margin' && f.sourceLocation.includes(`${sName}!`)
     );
@@ -1288,11 +1330,23 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     };
   };
 
-  for (const seg of doc.segments) {
-    if (seg.isUnreadableOrEmpty || !seg.text.trim()) continue;
+  const lineSegments = doc.segments
+    .filter((seg) => !seg.isUnreadableOrEmpty && seg.text.trim())
+    .flatMap((seg) => {
+      // A slide's own year covers its lines; a stray "monthly" on one line must not.
+      const found = detectPeriodInfo(seg.text, doc.detectedPeriod);
+      const segPeriod =
+        found.periodKind === 'fy' || found.periodKind === 'cy'
+          ? found
+          : detectPeriodInfo(doc.detectedPeriod, 'Unspecified');
+      return pairSlideLines(seg.text).map((text) => ({ text, location: seg.location, segPeriod }));
+    });
+
+  for (const seg of lineSegments) {
     const text = seg.text;
     const segCurrency = detectCurrency(text, doc.detectedCurrency);
-    const segPeriod = detectPeriodInfo(text, doc.detectedPeriod);
+    const linePeriod = detectPeriodInfo(text, '');
+    const segPeriod = linePeriod.period ? linePeriod : seg.segPeriod;
     const loc = `${doc.fileName} · ${seg.location}`;
 
     const pushMoney = (
@@ -1353,7 +1407,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       normUnit: ExtractedDocumentFact['normalizedUnit'],
       quote: string,
       nativeAmount: NativeMonetaryAmount | null = null,
-      fxStatus: ExtractedDocumentFact['fxStatus'] = 'not_applicable'
+      fxStatus: ExtractedDocumentFact['fxStatus'] = 'not_applicable',
+      periodOverride?: { period: string; periodKind: PeriodKind }
     ) => {
       const conf = doc.docCategory === 'pitch_deck' ? 80 : 86;
       facts.push({
@@ -1375,8 +1430,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         usdMillions: null,
         inrCrores: null,
         fxStatus,
-        period: segPeriod.period,
-        periodKind: segPeriod.periodKind,
+        period: periodOverride?.period || segPeriod.period,
+        periodKind: periodOverride?.periodKind || segPeriod.periodKind,
         accountingBasis,
         confidence: conf,
         ...epistemicMeta(conf),
@@ -1385,135 +1440,92 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       });
     };
 
-    const gmvMatch =
-      text.match(/\bGMV\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
-      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:annualized\s+|FY\d{2}\s+)?GMV\b/i);
-    if (gmvMatch) {
-      const n = parseNumericToken(gmvMatch[1]);
-      if (n !== null && n > 0) {
-        pushMoney('gmv', 'Gross Merchandise Value (GMV)', 'GMV / Gross Transaction Volume', n, gmvMatch[2], gmvMatch[0]);
+    const periodOf = (f: ReadFigure): { period: string; periodKind: PeriodKind } | undefined => {
+      const base = f.fy !== null ? `FY${String(f.fy).padStart(2, '0')}` : segPeriod.period;
+      if (f.runRate) return { period: f.fy !== null ? `${base} (Run-Rate)` : 'Annualized Run-Rate', periodKind: 'run_rate' };
+      if (f.partYear) {
+        return {
+          period: segPeriod.periodKind === 'fy' ? `Part of ${base}` : segPeriod.period,
+          periodKind: /month/i.test(text) ? 'monthly' : 'quarter',
+        };
+      }
+      return f.fy !== null ? { period: base, periodKind: 'fy' } : undefined;
+    };
+    const pushPct = (category: FinancialMetricCategory, label: string, basis: string, f: ReadFigure) =>
+      pushSimple(category, label, basis, r1(f.value), '%', 'PCT', f.quote, null, 'not_applicable', periodOf(f));
+
+    for (const f of readFigures(text, LABELS.gmv, 'money')) {
+      if (f.value > 0) {
+        pushMoney('gmv', 'Gross Merchandise Value (GMV)', 'GMV / Gross Transaction Volume', f.value, f.unit, f.quote, periodOf(f));
       }
     }
-
-    const arrMatch =
-      text.match(/\b(?:exit\s+|current\s+|subscription\s+|recurring\s+)?ARR\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
-      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:exit\s+|run[\s-]?rate\s+|recurring\s+|annualized\s+)?ARR\b/i);
-    if (arrMatch) {
-      const n = parseNumericToken(arrMatch[1]);
-      if (n !== null && n > 0) {
-        const isExitRr = /exit|run[\s-]?rate/i.test(arrMatch[0]);
+    const arrFigures = readFigures(text, LABELS.arr, 'money');
+    for (const f of arrFigures) {
+      const exit = f.runRate || /\bexit\b/i.test(text);
+      if (f.value > 0) {
         pushMoney(
           'arr',
           'Annual Recurring Revenue (ARR)',
-          isExitRr ? 'Annualized Run-Rate ARR' : 'Reported ARR',
-          n,
-          arrMatch[2],
-          arrMatch[0],
-          isExitRr ? { period: 'Exit Run-Rate', periodKind: 'run_rate' } : undefined
+          exit ? 'Annualized Run-Rate ARR' : 'Reported ARR',
+          f.value,
+          f.unit,
+          f.quote,
+          exit ? { period: 'Exit Run-Rate', periodKind: 'run_rate' } : periodOf(f)
         );
       }
     }
-
-    const revMatch =
-      text.match(/\b(?:FY\d{2,4}\s+|CY\d{2,4}\s+|Net\s+|Total\s+|Annual\s+|Recognized\s+)?Revenue\b[^0-9₹$€£\n]{0,26}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\b/i) ||
-      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Crore|Crores|Lakh|Lakhs|M|Mn|MM|B|Bn|K)\s*(?:FY\d{2,4}\s+|CY\d{2,4}\s+|Net\s+|Annual\s+|Total\s+)?Revenue\b/i);
-    if (revMatch) {
-      const n = parseNumericToken(revMatch[1]);
-      if (n !== null && n > 0) {
-        const isRunRate = /run[\s-]?rate|annualized/i.test(text);
-        pushMoney(
-          'revenue',
-          'Net Revenue',
-          /net/i.test(revMatch[0]) ? 'Net Recognized Revenue' : isRunRate ? 'Annualized Revenue Run-Rate' : 'Reported Revenue',
-          n,
-          revMatch[2],
-          revMatch[0],
-          isRunRate ? { period: `${segPeriod.period} (Run-Rate)`, periodKind: 'run_rate' } : undefined
-        );
+    for (const f of readFigures(text, LABELS.revenue, 'money')) {
+      if (f.value <= 0 || arrFigures.some((a) => a.value === f.value)) continue;
+      pushMoney(
+        'revenue',
+        'Net Revenue',
+        /\bnet\b/i.test(text) ? 'Net Recognized Revenue' : f.runRate ? 'Annualized Revenue Run-Rate' : 'Reported Revenue',
+        f.value,
+        f.unit,
+        f.quote,
+        periodOf(f)
+      );
+    }
+    for (const f of readFigures(text, LABELS.growth, 'pct')) {
+      if (f.value > 0 && f.value <= 2000 && !/margin|retention|repeat/i.test(text)) {
+        pushPct('revenue_growth', 'Revenue Growth %', 'YoY Growth %', f);
       }
     }
-
-    const growthMatch =
-      text.match(/\b(?:revenue\s+growth|arr\s+growth|yoy\s+growth|growing)\b[^0-9\n]{0,18}(\d+(?:\.\d+)?)\s*%/i) ||
-      text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:YoY|year-over-year)\s*(?:revenue\s+|arr\s+)?growth/i);
-    if (growthMatch) {
-      const n = parseNumericToken(growthMatch[1]);
-      if (n !== null && n > 0 && n <= 2000) {
-        pushSimple('revenue_growth', 'Revenue Growth %', 'YoY Growth %', r1(n), '%', 'PCT', growthMatch[0]);
+    for (const f of readFigures(text, LABELS.grossMargin, 'pct')) {
+      if (Math.abs(f.value) <= 100) {
+        pushPct('gross_margin', 'Gross Margin %', /product|cm1/i.test(text) ? 'Product / CM1 Gross Margin' : 'Reported Gross Margin', f);
       }
     }
-
-    const gmMatch =
-      text.match(/\b(?:product\s+|software\s+|blended\s+|cm1\s+)?(?:gross\s+margin|GM)\b[^0-9\n]{0,20}(\d+(?:\.\d+)?)\s*%/i) ||
-      text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:product\s+|software\s+|blended\s+)?(?:gross\s+margin|GM)\b/i);
-    if (gmMatch) {
-      const n = parseNumericToken(gmMatch[1]);
-      if (n !== null && n >= 0 && n <= 100) {
-        pushSimple(
-          'gross_margin',
-          'Gross Margin %',
-          /product|cm1/i.test(gmMatch[0]) ? 'Product / CM1 Gross Margin' : 'Reported Gross Margin',
-          r1(n),
-          '%',
-          'PCT',
-          gmMatch[0]
-        );
-      }
-    }
-
-    const burnMatch =
-      text.match(/\b(?:monthly\s+)?(?:net\s+)?(?:cash\s+)?burn(?:\s+rate)?\b[^0-9₹$€£\n]{0,24}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(Cr|Crore|Lakh|Lakhs|K|M|Mn)?\b/i) ||
-      text.match(/(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)([\d,.]+)\s*(Cr|Lakh|Lakhs|K|M)\s*(?:monthly\s+)?(?:net\s+)?burn\b/i);
-    if (burnMatch) {
-      const n = parseNumericToken(burnMatch[1]);
-      if (n !== null && n >= 0) {
-        pushMoney('cash_burn', 'Monthly Net Cash Burn', 'Monthly Cash Burn', n, burnMatch[2], burnMatch[0], {
+    for (const f of readFigures(text, LABELS.burn, 'money')) {
+      if (f.value >= 0) {
+        pushMoney('cash_burn', 'Monthly Net Cash Burn', 'Monthly Cash Burn', f.value, f.unit, f.quote, {
           period: 'Monthly',
           periodKind: 'monthly',
         });
       }
     }
-
-    const runwayMatch =
-      text.match(/\b(?:cash\s+)?runway\b[^0-9\n]{0,18}(\d+(?:\.\d+)?)\s*(?:months|mos|mo\b)/i) ||
-      text.match(/(\d+(?:\.\d+)?)\s*(?:months|mos)\s*(?:of\s+)?(?:cash\s+)?runway\b/i);
-    if (runwayMatch) {
-      const n = parseNumericToken(runwayMatch[1]);
-      if (n !== null && n >= 0 && n <= 240) {
-        pushSimple('runway', 'Cash Runway (Months)', 'Reported Cash Runway', r1(n), 'months', 'MONTHS', runwayMatch[0]);
+    for (const f of readFigures(text, LABELS.runway, 'months')) {
+      if (f.value <= 240) {
+        pushSimple('runway', 'Cash Runway (Months)', 'Reported Cash Runway', r1(f.value), 'months', 'MONTHS', f.quote);
       }
     }
-
-    const ebitdaPctMatch = text.match(/\b(?:adjusted\s+)?EBITDA\s+margin\b[^0-9-\n]{0,18}(-?\d+(?:\.\d+)?)\s*%/i);
-    if (ebitdaPctMatch) {
-      const n = parseNumericToken(ebitdaPctMatch[1]);
-      if (n !== null && n >= -500 && n <= 100) {
-        pushSimple(
-          'profitability',
-          'EBITDA Margin %',
-          /adjusted/i.test(ebitdaPctMatch[0]) ? 'Adjusted EBITDA Margin %' : 'EBITDA Margin %',
-          r1(n),
-          '%',
-          'PCT',
-          ebitdaPctMatch[0]
-        );
+    const adjusted = /adjusted/i.test(text);
+    for (const f of readFigures(text, LABELS.ebitdaMargin, 'pct')) {
+      if (f.value >= -500 && f.value <= 100) {
+        pushPct('profitability', 'EBITDA Margin %', adjusted ? 'Adjusted EBITDA Margin %' : 'EBITDA Margin %', f);
       }
-    } else {
-      const ebitdaAmtMatch = text.match(/\b(?:adjusted\s+)?EBITDA\b[^0-9₹$€£\-\n]{0,20}(-?)(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?(-?[\d,.]+)\s*(Cr|Crore|Lakh|Lakhs|M|Mn|K)\b/i);
-      if (ebitdaAmtMatch) {
-        const sign = ebitdaAmtMatch[1] === '-' ? -1 : 1;
-        const n = parseNumericToken(ebitdaAmtMatch[2]);
-        if (n !== null) {
-          pushMoney(
-            'profitability',
-            'EBITDA',
-            /adjusted/i.test(ebitdaAmtMatch[0]) ? 'Adjusted EBITDA' : 'Reported EBITDA',
-            sign * n,
-            ebitdaAmtMatch[3],
-            ebitdaAmtMatch[0]
-          );
-        }
-      }
+    }
+    for (const f of readFigures(text, LABELS.ebitda, 'money')) {
+      const isLoss = f.value > 0 && /\b(?:loss|negative)\b/i.test(text);
+      pushMoney(
+        'profitability',
+        'EBITDA',
+        adjusted ? 'Adjusted EBITDA' : 'Reported EBITDA',
+        isLoss ? -f.value : f.value,
+        f.unit,
+        f.quote,
+        periodOf(f)
+      );
     }
 
     const custMatch =
@@ -1546,14 +1558,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       }
     }
 
-    const cmMatch =
-      text.match(/\b(?:net\s+|cm2\s+|cm3\s+)?contribution\s+margin\b[^0-9-\n]{0,18}(-?\d+(?:\.\d+)?)\s*%/i) ||
-      text.match(/(-?\d+(?:\.\d+)?)\s*%\s*(?:net\s+)?contribution\s+margin\b/i);
-    if (cmMatch) {
-      const n = parseNumericToken(cmMatch[1]);
-      if (n !== null && n >= -100 && n <= 100) {
-        pushSimple('channel_economics', 'Contribution Margin %', 'Contribution Margin %', r1(n), '%', 'PCT', cmMatch[0]);
-      }
+    for (const f of readFigures(text, LABELS.contribution, 'pct')) {
+      if (Math.abs(f.value) <= 100) pushPct('channel_economics', 'Contribution Margin %', 'Contribution Margin %', f);
     }
 
     const cacMatch = text.match(/\bCAC\b[^0-9₹$€£\n]{0,16}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(K)?\b/i);

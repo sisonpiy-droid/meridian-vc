@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { APP_PLATFORM_CONFIG } from '@/lib/platform/appConfig';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { resolvePrincipal, SIGN_IN_TO_SAVE } from '@/lib/platform/auth';
 import {
   buildMonthlyImpactReportMarkdown,
   listOutcomesForOrg,
@@ -32,6 +32,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (!principal.authenticated) {
+    return NextResponse.json({ error: SIGN_IN_TO_SAVE }, { status: 401 });
+  }
   let body: {
     runId?: string;
     entityId?: string;

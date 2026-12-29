@@ -490,9 +490,7 @@ export async function approvePortfolioIntervention(
   interventionId: string
 ): Promise<PortfolioInterventionV4> {
   // Governance rule: Authenticated users require Partner or Admin role to approve a portfolio intervention
-  if (principal.authenticated) {
-    assertRole(principal, 'partner');
-  }
+  assertRole(principal, 'partner');
 
   const db = await getRelationalDb();
   const res = await db.query(

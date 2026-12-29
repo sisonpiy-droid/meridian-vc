@@ -1,0 +1,20 @@
+// Rebuilds the made-up example files in public/samples.
+import ExcelJS from 'exceljs';
+import PptxGenJS from 'pptxgenjs';
+const p = new PptxGenJS();
+const ink = '1F2A24', green = '0B3B2E';
+const slide = (title) => { const s = p.addSlide(); s.addText(title, { x: 0.6, y: 0.4, w: 8.8, h: 0.7, fontSize: 28, bold: true, color: green }); return s; };
+const big = (s, x, num, label) => { s.addText(num, { x, y: 1.9, w: 2.8, h: 0.9, fontSize: 40, bold: true, color: ink }); s.addText(label, { x, y: 2.8, w: 2.8, h: 0.5, fontSize: 16, color: ink }); };
+let s = slide('Kesar Foods'); s.addText('Healthy snacks for Indian families. A made-up company, for demonstration only.', { x: 0.6, y: 1.4, w: 8.5, h: 0.6, fontSize: 18, color: ink });
+s = slide('FY26 at a glance'); big(s, 0.6, '₹42 Cr', 'Revenue'); big(s, 3.6, '61%', 'Gross margin'); big(s, 6.6, '18 months', 'Runway');
+s = slide('Customers keep coming back'); s.addText('85,000 active customers', { x: 0.6, y: 1.5, w: 8, h: 0.5, fontSize: 20, color: ink }); s.addText('Contribution margin improved to 14% in FY26', { x: 0.6, y: 2.2, w: 8, h: 0.5, fontSize: 20, color: ink });
+s = slide('The ask'); s.addText('Raising ₹30 Cr to grow revenue to ₹120 Cr by FY28', { x: 0.6, y: 1.5, w: 8, h: 0.5, fontSize: 20, color: ink });
+await p.writeFile({ fileName: 'public/samples/kesar-foods-deck.pptx' });
+const w = new ExcelJS.Workbook();
+const pl = w.addWorksheet('P&L');
+[['Kesar Foods (made-up company)'], ['Rs in lakhs'], ['Particulars', 'FY24', 'FY25', 'FY26'], ['Gross merchandise value', 980, 2310, 4200], ['Revenue from operations', 690, 1640, 2870], ['Cost of goods sold', 352, 800, 1378]].forEach((r) => pl.addRow(r));
+pl.addRow(['Contribution margin %', 0.02, 0.08, 0.14]); ['B', 'C', 'D'].forEach((c) => { pl.getCell(`${c}7`).numFmt = '0%'; });
+pl.getColumn(1).width = 34; pl.getRow(3).font = { bold: true };
+const k = w.addWorksheet('Cash and customers');
+[['Rs in lakhs', 'FY26'], ['Monthly net burn', 95], ['Runway (months)', 11], ['Active customers', 84600]].forEach((r) => k.addRow(r)); k.getColumn(1).width = 28;
+await w.xlsx.writeFile('public/samples/kesar-foods-accounts.xlsx');

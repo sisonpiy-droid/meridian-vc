@@ -223,9 +223,12 @@ export async function resolvePrincipal(req?: NextRequest | Request): Promise<Req
   };
 }
 
+export const SIGN_IN_TO_SAVE =
+  'UNAUTHORIZED: Sign in or create a workspace account to perform this action.';
+
 export function assertAuthenticated(principal: RequestPrincipal): void {
   if (!principal.authenticated) {
-    throw new Error('UNAUTHORIZED: Sign in or create a workspace account to perform this action.');
+    throw new Error(SIGN_IN_TO_SAVE);
   }
 }
 

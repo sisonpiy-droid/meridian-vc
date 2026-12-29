@@ -23,6 +23,7 @@ import {
   type TermSheetJurisdiction,
 } from '@/lib/vc/termSheetEngine';
 import type { FirmIdentity, FundProfile } from '@/lib/vc/types';
+import { DeckCheckPanel } from './DeckCheckPanel';
 import { formatMoneyM } from './formatters';
 import type { WorkspaceView } from './navTypes';
 import type { SettingsSubTab } from './SettingsView';
@@ -367,12 +368,14 @@ export function HomeShowcaseView({
 
   return (
     <div className="space-y-12 pb-6">
+      <DeckCheckPanel />
+
       {/* ================================================================= */}
       {/* 1. CALM SOVEREIGN EDITORIAL HERO                                  */}
       {/* ================================================================= */}
       <section
         ref={heroRef}
-        className="relative rounded-2xl border border-[#E2E4DD] bg-[#F7F7F3] ledger-grid-bg overflow-hidden px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16"
+        className="relative rounded-2xl border border-[#E2E4DD] bg-[#F7F7F3] ledger-grid-bg overflow-hidden px-6 py-9 sm:px-10 sm:py-10 lg:px-14"
         style={{
           backgroundImage:
             'radial-gradient(620px circle at var(--mx, 52%) var(--my, 26%), rgba(11, 59, 46, 0.065), transparent 68%), linear-gradient(to right, rgba(17, 23, 21, 0.032) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 23, 21, 0.032) 1px, transparent 1px)',
@@ -385,12 +388,12 @@ export function HomeShowcaseView({
             <span>{firmIdentity.firmName} · Institutional Venture Desk</span>
           </div>
 
-          <h1 className="editorial-rise rise-d1 font-serif text-[38px] sm:text-[50px] lg:text-[58px] font-normal leading-[1.06] tracking-[-0.024em] text-[#111715]">
+          <h2 className="editorial-rise rise-d1 font-serif text-[30px] sm:text-[38px] font-normal leading-[1.06] tracking-[-0.024em] text-[#111715]">
             Underwrite with precision.
             <br />
             Catch thesis drift{' '}
             <em className="italic font-normal text-[#0B3B2E]">before the bridge round.</em>
-          </h1>
+          </h2>
 
           <p className="editorial-rise rise-d2 text-base sm:text-[17px] leading-[1.6] text-[#4E5A54] max-w-[620px]">
             Model SAFEs, CCPS, and exit waterfalls, audit founder decks against real financials, and

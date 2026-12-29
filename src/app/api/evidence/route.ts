@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolvePrincipal } from '@/lib/platform/auth';
+import { resolvePrincipal, SIGN_IN_TO_SAVE } from '@/lib/platform/auth';
 import { listEvidenceForPrincipal, recordEvidence } from '@/lib/platform/evidence';
 import type { EvidenceClassification, EvidenceRecord } from '@/lib/platform/types';
 
@@ -21,6 +21,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const principal = await resolvePrincipal(req);
+  if (!principal.authenticated) {
+    return NextResponse.json({ error: SIGN_IN_TO_SAVE }, { status: 401 });
+  }
   let body: {
     entityId?: string;
     restrictedRoomId?: string;
