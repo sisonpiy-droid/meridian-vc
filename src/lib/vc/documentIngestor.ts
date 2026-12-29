@@ -4,9 +4,9 @@
 // Preserves exact page / slide / cell (e.g. P&L!C12) citations, separates versioned documents
 // from extracted facts, and reports scanned/unreadable/empty content honestly without inventing text.
 
-import { keepGroupAccounts, readPdfPage, untrustedColumns, type PdfText } from './pdfAccounts';
+import { dropUnprovenExpenses, keepGroupAccounts, readPdfPage, untrustedColumns, type PdfText } from './pdfAccounts';
 import { slideText, wordsToBlocks, type Block } from './slideLayout';
-import { LABELS, quarterOf, pairSlideLines, readFigures, readPeriodColumns, type ReadFigure } from './figureReader';
+import { LABELS, fiscalYearOf, quarterOf, pairSlideLines, readFigures, readPeriodColumns, type ReadFigure } from './figureReader';
 import { hexId, sha256Hex } from '@/lib/ids';
 import {
   classifyExtractedDocumentEvidence,
@@ -124,6 +124,12 @@ export interface ExtractedDocumentFact {
   fxStatus: CurrencyConversionStatus | 'not_applicable';
   period: string;
   periodKind: PeriodKind;
+  /** False when the page mentions several periods and the figure does not say which one it is for. */
+  periodStated?: boolean;
+  /** Set on EBITDA worked out from the accounts: the other income left out of it. */
+  otherIncomeCrores?: number;
+  /** True when the page breaks the company into segments, so the figure may cover only one. */
+  onePart?: boolean;
   accountingBasis: string;
   formula?: string;
   confidence: number;
@@ -455,7 +461,7 @@ async function parsePdfAccounts(buffer: Uint8Array, fromImages: Map<number, PdfT
     const table = readPdfPage(n, fromImages.get(n) ?? items);
     if (table) found.push(table);
   }
-  const tables = keepGroupAccounts(found);
+  const tables = keepGroupAccounts(found).map(dropUnprovenExpenses);
   const segments: ExtractedDocumentSegment[] = [];
   for (const t of tables) {
     const sheet = `Page ${t.page}`;
@@ -857,7 +863,7 @@ function detectHeaderUnitFromSheet(segments: ExtractedDocumentSegment[], sheetNa
     ? 'cr'
     : /\b(lakh|lakhs|lac|lacs)\b/i.test(lower)
       ? 'lakh'
-      : /\(\$m|\bin\s+millions|\b\$m\b|\busd\s*m\b/i.test(lower)
+      : /\(\$m|\bmillions?\b|\bmn\b|\b\$m\b|\busd\s*m\b/i.test(lower)
         ? 'm'
         : /\(\$k|\bin\s+thousands|\b\$k\b|\busd\s*k\b/i.test(lower)
           ? 'k'
@@ -1046,7 +1052,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
     sheetLayouts.set(name, readPeriodColumns(rows));
   }
 
-  const sheetProfit = new Map<string, { beforeTax?: number; finance?: number; depreciation?: number; otherIncome?: number }>();
+  const sheetProfit = new Map<string, { beforeTax?: number; totalIncome?: number; totalExpenses?: number; finance?: number; depreciation?: number; otherIncome?: number }>();
   const sheetRev = new Map<
     string,
     { baseAmount: number; currency: SupportedDocCurrency; formatted: string; cellRef: string; period: string; periodKind: PeriodKind }
@@ -1151,7 +1157,11 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
           ? 'depreciation'
           : /^other\s+income/i.test(labelText)
             ? 'otherIncome'
-            : null;
+            : /^total\s+income/i.test(labelText)
+              ? 'totalIncome'
+              : /^total\s+expen/i.test(labelText)
+                ? 'totalExpenses'
+                : null;
     if (part) {
       const parts = sheetProfit.get(yearKey) ?? {};
       // The first "profit before" line is before exceptional items.
@@ -1361,14 +1371,44 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
 
   }
 
+  const derived = (metric: 'revenue_growth' | 'profitability', label: string, basis: string, value: number, at: { period: string; periodKind: PeriodKind }, where: string, quote: string) =>
+    facts.push({
+      id: `fact_${hexId(4)}`, documentId: doc.id, documentName: doc.fileName, documentVersion: doc.version, docCategory: doc.docCategory,
+      metricCategory: metric, metricLabel: label, sourceLocation: `${doc.fileName} · ${where}`, rawQuote: quote, rawValue: r1(value), rawUnit: '%',
+      currency: doc.detectedCurrency, nativeAmount: null, normalizedValue: r1(value), normalizedUnit: 'PCT', usdMillions: null, inrCrores: null, fxStatus: 'not_applicable',
+      period: at.period, periodKind: at.periodKind, accountingBasis: basis, confidence: 90, ...epistemicMeta(90), extractionMethod: `${doc.format}-pnl-derived`, extractedAt: now,
+    });
+  if (doc.docCategory !== 'pitch_deck') {
+    for (const [key, rev] of sheetRev.entries()) {
+      const [sheet, when] = key.split('|');
+      const year = Number(when.match(/(\d{2})$/)?.[1] ?? Number.NaN);
+      const before = Number.isNaN(year) ? undefined : sheetRev.get(`${sheet}|${when.replace(/\d{2}$/, String(year - 1).padStart(2, '0'))}`);
+      if (before && before.baseAmount > 0 && !facts.some((f) => f.metricCategory === 'revenue_growth' && f.period === rev.period)) {
+        derived('revenue_growth', 'Revenue Growth %', 'YoY Growth %', (rev.baseAmount / before.baseAmount - 1) * 100, rev, `${sheet}, worked out from revenue`, 'Revenue against the same period a year earlier');
+      }
+    }
+  }
+
   // Indian statutory accounts rarely print EBITDA, so work it out where every part is present.
   for (const [yearKey, rev] of sheetRev.entries()) {
     const parts = sheetProfit.get(yearKey);
-    if (!parts || parts.beforeTax === undefined || parts.finance === undefined || parts.depreciation === undefined) continue;
+    // A deck is only held to what it says, so nothing is worked out for it.
+    if (!parts || doc.docCategory === 'pitch_deck') continue;
+    if (parts.beforeTax === undefined || parts.finance === undefined || parts.depreciation === undefined) continue;
     if (facts.some((f) => /EBITDA/.test(f.accountingBasis) && f.nativeAmount && f.period === rev.period)) continue;
+    // The profit line must fit the totals. Some filings list finance costs and depreciation inside total expenses, some below.
+    if (parts.totalIncome !== undefined && parts.totalExpenses !== undefined) {
+      const operating = parts.totalIncome - parts.totalExpenses;
+      const slack = Math.abs(parts.totalIncome) * 0.005;
+      const profit = parts.beforeTax;
+      if (![operating, operating - parts.finance - parts.depreciation].some((x) => Math.abs(x - profit) <= slack)) continue;
+    }
     const amount = parts.beforeTax + parts.finance + parts.depreciation - (parts.otherIncome ?? 0);
     const norm = normalizeMonetaryAmount(r4(amount / 10_000_000), 'cr', 'INR', doc.fxPolicyApplied);
     if (rev.currency !== 'INR') continue;
+    if (rev.baseAmount > 0) {
+      derived('profitability', 'EBITDA Margin %', 'EBITDA Margin %', (amount / rev.baseAmount) * 100, rev, `${yearKey.split('|')[0]}, worked out from profit before tax`, 'EBITDA divided by revenue');
+    }
     facts.push({
       id: `fact_${hexId(4)}`,
       documentId: doc.id,
@@ -1391,6 +1431,7 @@ function extractFactsFromTabularSegments(doc: StoredDealDocument): ExtractedDocu
       period: rev.period,
       periodKind: rev.periodKind,
       accountingBasis: 'EBITDA worked out from the accounts',
+      otherIncomeCrores: r2((parts.otherIncome ?? 0) / 10_000_000),
       confidence: 90,
       ...epistemicMeta(90),
       extractionMethod: `${doc.format}-pnl-derived`,
@@ -1472,7 +1513,30 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         found.periodKind === 'fy' || found.periodKind === 'cy' || quarterOf(found.period) !== null
           ? found
           : detectPeriodInfo(doc.detectedPeriod, 'Unspecified');
-      return pairSlideLines(seg.text).map((text) => ({ text, location: seg.fromImage ? `${seg.location} (read from a picture)` : seg.location, segPeriod }));
+      const mentioned = new Set(
+        [...seg.text.matchAll(/\bQ[1-4]\s*['’]?\s*FY\s*['’]?\s*\d{2,4}|\bFY\s*['’]?\s*\d{2,4}(?:\s*[-–]\s*\d{2})?/gi)].map((m) => quarterOf(m[0]) ?? `FY${fiscalYearOf(m[0])}`)
+      );
+      const years = [...mentioned].filter((k) => k.startsWith('FY'));
+      const quarters = [...mentioned].filter((k) => k.startsWith('Q'));
+      const order = (k: string) => Number(k.slice(-2)) * 10 + Number(k[1]); // "Q4 FY26" -> 264
+      return pairSlideLines(seg.text).map((text) => {
+        // "+3.6% QoQ" is a quarterly figure, and a page about "the quarter" that names none leaves the period open.
+        const quarterly = /\bq[\s-]?o[\s-]?q\b/i.test(text);
+        const openQuarter = quarters.length === 0 ? /\bquarter|\bq[\s-]?o[\s-]?q\b/i.test(seg.text) : /full[\s-]year/i.test(seg.text);
+        const own = quarterOf(text) !== null || (fiscalYearOf(text) !== null && !quarterly);
+        // "for the full year" or "this quarter" settles it when the page names just one of them.
+        const cue = own ? null : /full[\s-]year|for the year|annual/i.test(text) && years.length === 1 ? years[0] : (quarterly || /quarter/i.test(text)) && quarters.length === 1 ? quarters[0]
+          // A page that opens with its quarter and names older ones only to compare: "QoQ" is about the first.
+          : quarterly && quarters.length > 1 && quarters.every((k) => order(k) <= order(quarters[0])) ? quarters[0] : null;
+        return {
+          text,
+          stated: own || cue !== null || (mentioned.size <= 1 && !openQuarter && !quarterly),
+          // "Ex-KSA" leaves something out, so it is not the whole company either.
+          onePart: /segment[\s-]*wise|\bby segment\b|\bcore categor/i.test(seg.text) || /\bEx-[A-Z(]|\bEx-$|EBITDA\s+[–-]\s+[A-Z][a-z]/.test(text),
+          segPeriod: cue ? { period: cue, periodKind: (cue.startsWith('Q') ? 'quarter' : 'fy') as PeriodKind } : segPeriod,
+          location: seg.fromImage ? `${seg.location} (read from a picture)` : seg.location,
+        };
+      });
     });
 
   for (const seg of lineSegments) {
@@ -1523,6 +1587,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         fxStatus: norm.fxStatus,
         period: periodOverride?.period || segPeriod.period,
         periodKind: periodOverride?.periodKind || segPeriod.periodKind,
+        periodStated: seg.stated,
+        onePart: seg.onePart,
         accountingBasis,
         confidence: conf,
         ...epistemicMeta(conf),
@@ -1565,6 +1631,8 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         fxStatus,
         period: periodOverride?.period || segPeriod.period,
         periodKind: periodOverride?.periodKind || segPeriod.periodKind,
+        periodStated: seg.stated,
+        onePart: seg.onePart,
         accountingBasis,
         confidence: conf,
         ...epistemicMeta(conf),
@@ -1577,6 +1645,9 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
       const base = f.fy !== null ? `FY${String(f.fy).padStart(2, '0')}` : segPeriod.period;
       if (f.runRate) return { period: f.fy !== null ? `${base} (Run-Rate)` : 'Annualized Run-Rate', periodKind: 'run_rate' };
       if (f.partYear) {
+        const named = new Set([...f.quote.matchAll(/\bQ[1-4]\s*['’]?\s*FY\s*['’]?\d{2,4}/gi)].map((m) => quarterOf(m[0])));
+        const [quarter] = named;
+        if (named.size === 1 && quarter) return { period: quarter, periodKind: 'quarter' };
         return {
           period: segPeriod.periodKind === 'fy' ? `Part of ${base}` : segPeriod.period,
           periodKind: /month/i.test(text) ? 'monthly' : 'quarter',
@@ -1619,12 +1690,12 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
         periodOf(f)
       );
     }
-    for (const f of readFigures(text, LABELS.growth, 'pct')) {
+    for (const clause of text.split(';')) for (const f of readFigures(clause, LABELS.growth, 'pct')) {
       // Growth of orders, users or profit is not revenue growth.
-      const aboutRevenue = /\b(?:revenue|sales|arr|turnover|top[\s-]?line)\b/i.test(text) || text.length < 32;
-      const aboutOther = /margin|retention|repeat|ebitda|\b(?:nov|gmv|gov|orders|users|customers|volume|profit)\b/i.test(text);
+      const aboutRevenue = /\b(?:revenue|sales|arr|turnover|top[\s-]?line)\b/i.test(clause);
+      const aboutOther = /margin|retention|repeat|ebitda|\b(?:nov|gmv|gov|ntv|nmv|gtv|orders|users|customers|volume|profit)\b/i.test(clause);
       if (f.value > 0 && f.value <= 2000 && aboutRevenue && !aboutOther) {
-        pushPct('revenue_growth', 'Revenue Growth %', 'YoY Growth %', f);
+        pushPct('revenue_growth', 'Revenue Growth %', /adjusted\s+revenue/i.test(clause) ? 'Adjusted Revenue Growth %' : 'YoY Growth %', f);
       }
     }
     for (const f of readFigures(text, LABELS.grossMargin, 'pct')) {
@@ -1647,7 +1718,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     }
     const adjusted = /adjusted/i.test(text);
     for (const f of readFigures(text, LABELS.ebitdaMargin, 'pct')) {
-      if (f.value >= -500 && f.value <= 100 && !/(?:%|per\s?cent)\s+of\s+(?:nov|gmv|gov)/i.test(text)) {
+      if (f.value >= -500 && f.value <= 100 && !/\b(?:of|on)\s+(?:nov|gmv|gov|nmv|nsv|ntv|gtv|adjusted revenue)\b/i.test(text)) {
         pushPct('profitability', 'EBITDA Margin %', adjusted ? 'Adjusted EBITDA Margin %' : 'EBITDA Margin %', f);
       }
     }
@@ -1665,7 +1736,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     }
 
     const custMatch =
-      text.match(/\b(\d[\d,]*)\+?\s*(?:active\s+|paying\s+|enterprise\s+)?(?:customers|clients|logos|brands|merchants)\b/i) ||
+      text.match(/\b(\d[\d,]*)\+?\s*(?:active\s+|paying\s+|enterprise\s+)?(?:customers|clients|merchants)\b/i) ||
       text.match(/\b(?:active\s+|paying\s+)?customers\s*(?:of|is|:|reached|at)\s*(\d[\d,]*)\b/i);
     if (custMatch) {
       const n = parseNumericToken(custMatch[1]);
@@ -1695,7 +1766,7 @@ function extractFactsFromNarrativeSegments(doc: StoredDealDocument): ExtractedDo
     }
 
     for (const f of readFigures(text, LABELS.contribution, 'pct')) {
-      if (Math.abs(f.value) <= 100) pushPct('channel_economics', 'Contribution Margin %', 'Contribution Margin %', f);
+      if (Math.abs(f.value) <= 100 && !/\b(?:of|on)\s+(?:nov|gmv|gov|nmv|nsv|ntv|gtv)\b/i.test(text)) pushPct('channel_economics', 'Contribution Margin %', 'Contribution Margin %', f);
     }
 
     const cacMatch = text.match(/\bCAC\b[^0-9₹$€£\n]{0,16}(?:₹|Rs\.?\s*|INR\s*|\$|USD\s*)?([\d,.]+)\s*(K)?\b/i);
@@ -1787,6 +1858,7 @@ export async function ingestDocumentBuffer(params: {
   let sheetNames: string[] = [];
   let pageOrSlideCount = 0;
   let readAsTable = false;
+  let deckTables: ExtractedDocumentSegment[] = [];
   let extractionStatus: ExtractionStatus = 'empty';
 
   if (buf.length === 0) {
@@ -1812,6 +1884,10 @@ export async function ingestDocumentBuffer(params: {
       });
       const left = segments.filter((g) => g.isUnreadableOrEmpty).length;
       extractionStatus = left === segments.length ? 'scanned_or_unreadable' : left > 0 ? 'partial' : 'extracted';
+    }
+    if (docCategory === 'pitch_deck') {
+      const tables = await parsePdfAccounts(buf, fromImages);
+      deckTables = tables.segments;
     }
     if (docCategory === 'financial_model' || docCategory === 'management_accounts') {
       const tables = await parsePdfAccounts(buf, fromImages);
@@ -1890,7 +1966,13 @@ export async function ingestDocumentBuffer(params: {
   const facts =
     format === 'xlsx' || format === 'csv' || readAsTable
       ? extractFactsFromTabularSegments(document)
-      : extractFactsFromNarrativeSegments(document);
+      : deckTables.length === 0
+        ? extractFactsFromNarrativeSegments(document)
+        : [
+            ...extractFactsFromTabularSegments({ ...document, segments: deckTables }),
+            // A page read as a table is not read again as sentences.
+            ...extractFactsFromNarrativeSegments({ ...document, segments: segments.filter((g) => !deckTables.some((t) => t.location === g.location)) }),
+          ];
 
   return { document, facts };
 }

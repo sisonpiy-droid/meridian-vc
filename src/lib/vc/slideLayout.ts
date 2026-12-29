@@ -1,7 +1,7 @@
 // Match the numbers on a slide to their labels by where they sit, the way a person does.
 // Reading order alone is unsafe: a row of three numbers above a row of three labels would pair the wrong ones.
 
-import { fiscalYearOf, isLabelText, isNumberText } from './figureReader';
+import { fiscalYearOf, quarterOf, isLabelText, isNumberText } from './figureReader';
 
 /** A piece of text on a page. `y` grows downwards. */
 export interface Block { s: string; x: number; y: number; w: number; h: number }
@@ -42,7 +42,19 @@ export function pairByPosition(blocks: Block[]): string[] {
   const usedNumbers = new Set<Block>();
   const usedLabels = new Set<Block>();
 
-  // A label with several numbers beside it is a table row. Use it only when each column names its year.
+  // Tables name their unit once, above the numbers: "₹ Cr FY24 FY25 FY26".
+  const units = blocks.flatMap((b) => {
+    const m = b.s.match(/^\(?(?:amounts?\s+|figures?\s+|all\s+)?(?:in\s+)?(?:₹|inr|rs\.?)\s*(?:in\s+)?(cr|crores?|mn|millions?|lakhs?)\.?\)?$/i);
+    return m ? [{ y: b.y, unit: m[1] }] : [];
+  });
+  const withUnit = (label: Block, n: Block) => {
+    const unit = units.filter((u) => u.y < n.y).sort((a, b) => b.y - a.y)[0]?.unit;
+    if (!unit || /%|margin|growth|days|ratio|#/i.test(label.s)) return n.s;
+    const m = n.s.trim().match(/^(\(?)(-?\d[\d,]*(?:\.\d+)?)(\)?)$/);
+    return m ? `${m[1]}₹ ${m[2]} ${unit}${m[3]}` : n.s;
+  };
+
+  // A label with several numbers beside it is a table row. Use it only when each column names its period.
   for (const label of labels) {
     const row = numbers.filter((n) => sameRow(n, label) && n.x > label.x);
     if (row.length < 2) continue;
@@ -52,7 +64,7 @@ export function pairByPosition(blocks: Block[]): string[] {
       const year = blocks
         .filter((b) => b.y < n.y && b.s.length < 24 && fiscalYearOf(b.s) !== null && overlap(b, n) > 0)
         .sort((a, b) => b.y - a.y)[0];
-      if (year) lines.push(`${label.s} FY${String(fiscalYearOf(year.s)).padStart(2, '0')}: ${n.s}`);
+      if (year) lines.push(`${label.s} ${quarterOf(year.s) ?? `FY${String(fiscalYearOf(year.s)).padStart(2, '0')}`}: ${withUnit(label, n)}`);
     }
   }
 

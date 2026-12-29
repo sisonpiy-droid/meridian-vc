@@ -17,8 +17,8 @@ export interface DeckCheckResult {
   facts: ExtractedDocumentFact[];
   deck: StoredDealDocument;
   accounts: StoredDealDocument[];
-  /** Deck figures that describe one part of the business, so they are not compared with company accounts. */
-  partOf: Set<string>;
+  /** Deck figures left out of the comparison, and why. */
+  notCompared: Map<string, string>;
   /** Set when one file never names a currency and the other file's currency was used for it. */
   assumedCurrency: { fileName: string; currency: SupportedDocCurrency } | null;
 }
@@ -82,18 +82,66 @@ export async function readDeckAndAccounts(input: {
   return { deck: deck.document, accounts: books.map((b) => b.document), deckFacts: deck.facts, accountFacts: books.flatMap((b) => b.facts), assumedCurrency };
 }
 
+const near = (a: ExtractedDocumentFact, b: ExtractedDocumentFact, pct = 1, money = 0.035) =>
+  a.normalizedUnit === b.normalizedUnit && a.currency === b.currency && b.normalizedValue !== 0 &&
+  (a.normalizedUnit === 'PCT' ? Math.abs(a.normalizedValue - b.normalizedValue) < pct : Math.abs(a.normalizedValue / b.normalizedValue - 1) < money);
+
+/**
+ * A mismatch is an accusation, so it is made only when the deck is clear about what the figure is.
+ * Everything else is listed as not compared, with the reason.
+ */
 export async function compareDeckWithAccounts(reading: DeckReading): Promise<DeckCheckResult> {
-  const { deckFacts, accountFacts } = reading;
+  const { accountFacts } = reading;
+  const notCompared = new Map<string, string>();
+  const adjusted = (f: ExtractedDocumentFact) => /adjusted/i.test(f.accountingBasis);
+
+  const deckFacts = reading.deckFacts.map((f) => {
+    if (f.onePart) {
+      notCompared.set(f.id, 'It looks like a figure for one part of the business, not the whole company.');
+      return f;
+    }
+    if (f.periodStated !== false) return f;
+    // The figure does not name its period. Accept only a close match with one of them, since any will do; never accuse.
+    const match = accountFacts.find((a) => a.metricCategory === f.metricCategory && near(f, a, 0.3, 0.01) && !adjusted(f));
+    if (match) return { ...f, period: match.period, periodKind: match.periodKind };
+    notCompared.set(f.id, 'The deck does not say which period this is for.');
+    return f;
+  });
+
   // When a deck states a group-wide figure, its other figures for that metric and period are parts of the business.
   const whole = /\bconsolidated\b|\bgroup[\s-]level\b/i;
-  const partOf = new Set(
-    deckFacts
-      .filter((f) => !whole.test(f.rawQuote) && deckFacts.some((g) => g.metricCategory === f.metricCategory && g.normalizedUnit === f.normalizedUnit && whole.test(g.rawQuote)))
-      .map((f) => f.id)
-  );
+  for (const f of deckFacts) {
+    if (!whole.test(f.rawQuote) && deckFacts.some((g) => g.metricCategory === f.metricCategory && g.normalizedUnit === f.normalizedUnit && g.period === f.period && whole.test(g.rawQuote))) {
+      notCompared.set(f.id, 'It looks like a figure for one part of the business, not the whole company.');
+    }
+  }
+
   const facts = [...deckFacts, ...accountFacts];
-  const report = await runContradictionEngine({ dealRoomId: 'deck-check', facts: facts.filter((f) => !partOf.has(f.id)), enableAiEnrichment: false });
-  return { partOf, report, facts, deck: reading.deck, accounts: reading.accounts, assumedCurrency: reading.assumedCurrency };
+  const compare = () => runContradictionEngine({ dealRoomId: 'deck-check', facts: facts.filter((f) => !notCompared.has(f.id)), enableAiEnrichment: false });
+  let report = await compare();
+
+  // Several different deck figures for one metric and period: if one agrees with the accounts, the others describe
+  // something else; if none does, the deck is unclear. Either way it is not a mismatch.
+  const byId = new Map(deckFacts.map((f) => [f.id, f]));
+  const key = (f: ExtractedDocumentFact) => [f.metricCategory, f.normalizedUnit, f.period, f.metricLabel].join('|');
+  const agreedKeys = new Set(report.reconciledMatches.flatMap((m) => { const f = byId.get(m.claimA.factId); return f && !adjusted(f) ? [key(f)] : []; }));
+  let changed = false;
+  for (const c of report.contradictions) {
+    const f = byId.get(c.claimA.factId);
+    if (!f || notCompared.has(f.id)) continue;
+    const others = deckFacts.filter((g) => g.id !== f.id && key(g) === key(f) && !notCompared.has(g.id) && !near(g, f));
+    const why = adjusted(f) && f.normalizedUnit === 'PCT'
+      ? 'It is a percentage based on adjusted figures, which the accounts do not show.'
+      : agreedKeys.has(key(f))
+      ? 'Another page of the deck gives a different figure, and that one matches the accounts.'
+      : others.length > 0 ? 'The deck gives several different figures for this, so it is not clear which one to compare.' : null;
+    if (why) {
+      for (const g of agreedKeys.has(key(f)) ? [f] : [f, ...others]) notCompared.set(g.id, why);
+      changed = true;
+    }
+  }
+  if (changed) report = await compare();
+  return { notCompared, report, facts, deck: reading.deck, accounts: reading.accounts, assumedCurrency: reading.assumedCurrency };
 }
 
 // ---------------------------------------------------------------------------
@@ -151,13 +199,17 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
       (f) => f.documentId !== deck.id && f.metricCategory === 'gmv' && c.metricCategory === 'revenue' &&
         f.currency === c.claimA.currency && Math.abs(f.normalizedValue / c.claimA.normalizedValue - 1) < 0.035
     );
-    const possibleReason = gmv
+    const otherIncome = facts.find((f) => f.id === c.claimB.factId)?.otherIncomeCrores;
+    const includesOtherIncome = otherIncome && c.claimA.inrCrores && c.claimB.inrCrores !== null && Math.abs((c.claimB.inrCrores + otherIncome) / c.claimA.inrCrores - 1) < 0.01;
+    const possibleReason = includesOtherIncome
+      ? `The deck’s EBITDA appears to include other income of ₹${otherIncome.toLocaleString('en-IN')} Cr, such as interest on deposits. That is not earned by the business itself.`
+      : gmv
       ? 'The deck figure equals GMV in the accounts, which is the value of all orders and not the company’s own revenue.'
       : c.claimA.periodKind === 'run_rate'
         ? 'The deck figure is a run rate (a recent month multiplied up), while the accounts show what was earned over the year.'
         : c.metricCategory === 'gross_margin'
           ? 'The deck may leave out costs such as packaging, delivery or payment fees.'
-          : c.metricCategory === 'profitability' && /adjusted/i.test(c.claimA.accountingBasis)
+          : /adjusted/i.test(c.claimA.accountingBasis)
             ? 'The deck uses an adjusted figure, which adds back or removes some costs. Ask for the bridge between the two.'
             : null;
     const q = c.quantitativeDelta;
@@ -181,11 +233,10 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
     .map((f) => ({
       metric: named(plainMetric(f.metricCategory, f.metricLabel), f.accountingBasis),
       deck: side({ ...f, rawValueFormatted: f.nativeAmount?.formattedNative ?? `${f.rawValue}${f.rawUnit === '%' ? '%' : ` ${f.rawUnit}`}` }),
-      why: result.partOf.has(f.id)
-        ? 'It looks like a figure for one part of the business, not the whole company.'
-        : report.fxReconciliationRequired.some((x) => x.claimA.factId === f.id || x.claimB.factId === f.id)
+      why: result.notCompared.get(f.id)
+        ?? (report.fxReconciliationRequired.some((x) => x.claimA.factId === f.id || x.claimB.factId === f.id)
         ? 'The deck and the accounts use different currencies.'
-        : 'The accounts have no matching figure for the same period.',
+        : 'The accounts have no matching figure for the same period.'),
     }));
 
   const notes: string[] = [];

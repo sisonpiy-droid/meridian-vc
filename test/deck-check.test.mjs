@@ -68,7 +68,7 @@ test('signed-out visitors can neither save nor see stored deals', async () => {
 });
 
 test('PDF accounts: scanned digits are repaired, wrong ones are caught, and the group is preferred', async () => {
-  const { readOcrNumber, readPdfPage, untrustedColumns, keepGroupAccounts, periodName } = await import('../src/lib/vc/pdfAccounts.ts');
+  const { dropUnprovenExpenses, readOcrNumber, readPdfPage, untrustedColumns, keepGroupAccounts, periodName } = await import('../src/lib/vc/pdfAccounts.ts');
   assert.equal(readOcrNumber('I 7,292'), 17292);
   assert.equal(readOcrNumber('(2.002)'), -2002);
   assert.equal(readOcrNumber('16 663'), 16663);
@@ -88,6 +88,10 @@ test('PDF accounts: scanned digits are repaired, wrong ones are caught, and the 
   assert.deepEqual(good.rows[0].values, [17292, 54364]);
   assert.deepEqual(untrustedColumns(good), []);
   assert.deepEqual(untrustedColumns(readPdfPage(1, page('7,292'))), [0]);
+  // An expense table that does not add up cannot be used to work out profit.
+  const costs = (depreciation) => dropUnprovenExpenses({ ...good, columns: ['FY26'], rows: [['Total income', 100], ['Employee costs', 60], ['Finance costs', 5], ['Depreciation', depreciation], ['Total expenses', 75]].map(([label, v]) => ({ label, values: [v] })) }).rows[3].values[0];
+  assert.equal(costs(10), 10);
+  assert.equal(costs(1000), null);
   const parent = { ...good, page: 2, rows: [{ label: 'Revenue from operations', values: [2953, 10899] }] };
   assert.deepEqual(keepGroupAccounts([parent, good]).map((t) => t.page), [1]);
 });
@@ -102,6 +106,8 @@ test('slide layout: numbers go to the label they sit with, and tables need a yea
   );
   assert.deepEqual(pairByPosition([b('Revenue', 0, 60), b('₹3 Cr', 200, 60), b('₹7 Cr', 400, 60), b('FY25', 200, 20), b('FY26', 400, 20)]), ['Revenue FY25: ₹3 Cr', 'Revenue FY26: ₹7 Cr']);
   assert.deepEqual(pairByPosition([b('Revenue', 0, 60), b('₹3 Cr', 200, 60), b('₹7 Cr', 400, 60)]), []);
+  // One unit for the whole table, and quarters kept apart from years.
+  assert.deepEqual(pairByPosition([b('₹ Cr', 0, 20), b('EBITDA', 0, 60), b('764', 200, 60), b('(231)', 400, 60), b('FY26', 200, 20), b('Q4FY26', 400, 20)]), ['EBITDA FY26: ₹ 764 Cr', 'EBITDA Q4 FY26: (₹ 231 Cr)']);
 });
 
 test('a figure corrected by hand is the one compared', async () => {
@@ -113,4 +119,38 @@ test('a figure corrected by hand is the one compared', async () => {
   const after = summariseDeckCheck(await compareDeckWithAccounts(fixed));
   assert.equal(after.mismatches.length, 0);
   assert.equal(after.agreed.length, 1);
+});
+
+test('numbers scanned from real filings are read, or refused when unclear', async () => {
+  const { readOcrNumber } = await import('../src/lib/vc/pdfAccounts.ts');
+  const cases = { '85,479 .44': 85479.44, '24,7 55.26': 24755.26, '1,26,263 48': 126263.48, '188:78': 188.78, '1,635,78': 1635.78, '5,10998': 5109.98, '1.266 43': 1266.43, '(2.002)': -2002, '16 663': 16663, '1,396': 1396, 'll30>': null };
+  for (const [raw, value] of Object.entries(cases)) assert.equal(readOcrNumber(raw), value, raw);
+});
+
+test('a deck is accused only of what it clearly says', async () => {
+  const accounts = text('pnl.csv', 'Rs Cr,FY25,FY26\nRevenue from operations,40,50\nOther income,2,3\nTotal income,42,53\nEmployee costs,20,24\nFinance costs,1,1\nDepreciation,2,2\nOther expenses,15,20\nTotal expenses,38,47\nProfit before tax,4,6');
+  const check = async (deck) => summariseDeckCheck(await checkDeckAgainstAccounts({ deck: text('deck.txt', deck), accounts }));
+  // Real wordings that each caused a false accusation once.
+  for (const deck of [
+    'Highlights of the quarter, FY26\nRevenue grew to INR 14 Cr (+3.6% QoQ)',
+    'Business segment wise performance, FY26: Revenue: INR 18 Cr',
+    'FY26 Adjusted EBITDA margin of our food business: 3.3%',
+    'FY26 performance\nGOV grew 33% year-on-year; Net Revenue (Ex-KSA) follows',
+    'FY26 update\nEBITDA improved after 1.1 million orders',
+  ]) assert.deepEqual((await check(deck)).mismatches, [], deck);
+  // A page that opens with its quarter and names an older one to compare: "QoQ" belongs to the first.
+  const { PDFDocument } = await import('pdf-lib');
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage();
+  ['How was the business performance in Q4 FY26?', 'Revenue grew 6% QoQ to INR 20 crore.', 'Losses narrowed from Q3 FY26.'].forEach((line, i) => page.drawText(line, { x: 50, y: 700 - i * 40, size: 12 }));
+  const letter = summariseDeckCheck(await checkDeckAgainstAccounts({ deck: { fileName: 'letter.pdf', buffer: await pdf.save() }, accounts: text('pnl.csv', 'Rs Cr,Q4 FY26,FY26\nRevenue from operations,14,50') }));
+  assert.deepEqual(letter.mismatches.map((x) => x.accounts.value), ['₹14 Cr']);
+  // EBITDA in the accounts is 6 + 1 + 2 - 3 = 6; a deck saying 9 has counted other income.
+  const [m] = (await check('FY26 results\nEBITDA: INR 9 Cr')).mismatches;
+  assert.match(m.possibleReason, /include other income of ₹3 Cr/);
+  assert.equal((await check('FY26 results\nRevenue: INR 62 Cr')).mismatches.length, 1);
+  // Some filings list finance costs and depreciation below total expenses: 50 + 3 - 44 - 1 - 2 = 6, so EBITDA is still 6.
+  const below = text('pnl.csv', 'Rs Cr,FY26\nRevenue from operations,50\nOther income,3\nTotal income,53\nOther expenses,44\nTotal expenses,44\nFinance costs,1\nDepreciation,2\nProfit before tax,6');
+  const same = summariseDeckCheck(await checkDeckAgainstAccounts({ deck: text('deck.txt', 'FY26 results\nEBITDA: INR 6 Cr'), accounts: below }));
+  assert.equal(same.agreed.length, 1);
 });

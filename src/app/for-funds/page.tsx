@@ -58,7 +58,8 @@ export default function ForFunds() {
           <ul className="mt-4 max-w-[66ch] list-disc space-y-2.5 pl-5 text-[17px] leading-[1.6] text-[#4E5A54]">
             <li>It compares documents with each other. If the accounts themselves are false, it will not know. It does not replace an audit or a finance team’s review.</li>
             <li>Figures inside pictures are read by software and shown to you to confirm. Charts without printed numbers are not read.</li>
-            <li>On ten made-up deals written before the check was run on them, it caught 7 of 8 planted mismatches and raised 1 false alarm. It has been tried on one real public filing. We want to test it on more, and that is what a trial is for.</li>
+            <li>We also ran it on nine listed Indian companies. At first it did badly: on seven of them it raised five flags, all wrong, and on two kept aside for a second test it raised two more, also wrong. We fixed what caused them. Across all nine it now raises five flags, and each one checked out as a real difference. One company still gives it nothing to compare. Those nine were used to improve it, so your own past deals are the fair test.</li>
+            <li>On ten made-up deals written before the check was run on them, it caught 7 of 8 planted mismatches and raised 1 false alarm.</li>
           </ul>
         </section>
 

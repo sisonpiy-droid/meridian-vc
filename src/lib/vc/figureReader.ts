@@ -95,6 +95,7 @@ function gapCost(line: string, a: number, b: number): number {
  * `resultsOnly` ignores amounts being raised, targets and market sizes.
  */
 export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' | 'months', resultsOnly = true): ReadFigure[] {
+  line = line.replace(/\bminus\s+(?=[\d₹])/gi, '-');
   const lab = new RegExp(label.source, 'gi');
   const labels = [...line.matchAll(lab)].map((m) => ({ s: m.index!, e: m.index! + m[0].length }));
   if (labels.length === 0) return [];
@@ -112,14 +113,17 @@ export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' |
       unit: kind === 'money' ? (m[5]?.toLowerCase() === 'l' ? 'lakh' : m[5]?.toLowerCase()) : undefined,
       quote: m[0].trim(),
     }))
-    .filter((f) => Number.isFinite(f.value));
+    // "1.1 million orders" is a count, not money.
+    .filter((f) => Number.isFinite(f.value) && !(kind === 'money' && /^\s*(?:\w+\s+)?(?:orders|users|customers|transactions|downloads|stores|members|shipments|parcels)\b/i.test(line.slice(f.e))));
   if (figs.length === 0) return [];
 
   const years = [...line.matchAll(/\b(?:FY\s*['’]?(?:20)?\d{2}(?:\s*[-–]\s*\d{2})?|20\d{2}\s*[-–]\s*\d{2})\s*\(?[EPBF]?\)?(?![\w])/gi)]
     .map((m) => ({ s: m.index!, e: m.index! + m[0].length, fy: fiscalYearOf(m[0]), projected: isProjected(m[0]) || /\bby\s*$/i.test(line.slice(0, m.index!)) }))
     .filter((y) => y.fy !== null);
   const dist = (a: { s: number; e: number }, b: { s: number; e: number }) =>
-    a.e <= b.s ? gapCost(line, a.e, b.s) : b.e <= a.s ? gapCost(line, b.e, a.s) : 0;
+    // A semicolon starts a new statement, so a label never reaches across one.
+    line.slice(Math.min(a.e, b.e), Math.max(a.s, b.s)).includes(';') ? Infinity
+      : a.e <= b.s ? gapCost(line, a.e, b.s) : b.e <= a.s ? gapCost(line, b.e, a.s) : 0;
 
   const partYear = isPartYear(line) || (kind === 'money' && /\bper month\b|\bmonthly\b|\/\s?mo\b/i.test(line));
   const runRate = /run[\s-]?rate|annuali[sz]ed/i.test(line);
@@ -146,7 +150,8 @@ export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' |
 }
 
 export const LABELS = {
-  revenue: /\b(?:(?:net|total|annual|recogni[sz]ed|operating)\s+)*(?:revenues?|sales|turnover|top[\s-]?line)\b(?!\s+(?:growth|retention|multiple|team|per|share|mix|channel))/,
+  // Not "8.4% of net revenue": there the figure is a share of revenue, not revenue itself.
+  revenue: /(?<!%\)?\s*(?:of|to|on)\s+)(?<!\bof\s)(?<!\bto\s)\b(?:(?:net|total|annual|recogni[sz]ed|operating)\s+)*(?:revenues?|sales|turnover|top[\s-]?line)\b(?!\s+(?:growth|retention|multiple|team|per|share|mix|channel))/,
   gmv: /\bGMV\b|\bgross merchandise value\b/,
   arr: /\bARR\b(?!\s+growth)|\bannual recurring revenue\b/,
   growth: /\b(?:revenue|arr|yoy|year[\s-]on[\s-]year|sales)\s+growth\b|\bgrowing\b|\bgrew\b|\bYoY\b/,
