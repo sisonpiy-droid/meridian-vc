@@ -4,6 +4,7 @@ import {
   inviteOrgMember,
   resolvePrincipal,
   setSessionCookie,
+  SIGN_IN_TO_SAVE,
   switchActiveOrg,
 } from '@/lib/platform/auth';
 import { verifySameOriginRequest } from '@/lib/platform/crypto';
@@ -155,7 +156,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unsupported org action.' }, { status: 400 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Org action failed.';
-    const status = msg.startsWith('UNAUTHORIZED:') ? 401 : msg.startsWith('FORBIDDEN:') ? 403 : 400;
+    const status = msg === SIGN_IN_TO_SAVE ? 401 : msg.startsWith('FORBIDDEN:') ? 403 : 400;
     return NextResponse.json({ error: msg }, { status });
   }
 }

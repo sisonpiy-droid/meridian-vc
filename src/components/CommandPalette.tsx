@@ -32,6 +32,7 @@ import {
 import type { DealInput, FundWorkspace, PortfolioCompany } from '@/lib/vc/types';
 import { formatMoneyM } from './formatters';
 import type { WorkspaceView } from './navTypes';
+import { VIEW_INFO } from './viewInfo';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -51,10 +52,10 @@ interface PaletteItem {
   id: string;
   group:
     | 'Deals'
-    | 'Models & Forensics'
+    | 'Numbers'
     | 'Portfolio'
-    | 'More & Administration'
-    | 'Fund Workspaces'
+    | 'More'
+    | 'Your funds'
     | 'Portfolio Companies';
   label: string;
   subtitle: string;
@@ -84,160 +85,160 @@ export function CommandPalette({
       {
         id: 'nav-home',
         group: 'Deals',
-        label: 'Home — Venture Intelligence Studio',
-        subtitle: 'Live Term Sheet simulator, Deck vs. P&L audit & Plan vs. Actual drift stage',
+        label: 'Home: check a deck',
+        subtitle: 'Compare a pitch deck with the accounts',
         icon: Home,
         action: () => onNavigate('home'),
       },
       {
         id: 'nav-pipeline',
         group: 'Deals',
-        label: 'Partner Pipeline (Monday IC Board)',
-        subtitle: '7-stage deal funnel, native-currency capital buckets, 14-day SLA alerts & pass logs',
+        label: VIEW_INFO['pipeline'].title,
+        subtitle: VIEW_INFO['pipeline'].what,
         icon: Kanban,
         action: () => onNavigate('pipeline'),
       },
       {
         id: 'nav-deal-rooms',
         group: 'Deals',
-        label: 'Deal Rooms (10-Tab OS)',
-        subtitle: 'Documents, 20-Check Forensics, 17-Cap Diligence, Memo Studio & Human IC Quorum',
+        label: VIEW_INFO['deal-rooms'].title,
+        subtitle: VIEW_INFO['deal-rooms'].what,
         icon: FolderKanban,
         action: () => onNavigate('deal-rooms'),
       },
       {
         id: 'nav-ic',
         group: 'Deals',
-        label: 'Quick IC Screen & Batch CSV',
-        subtitle: 'Quick pitch extraction, bottom-up TAM audit & inbound CSV triage',
+        label: VIEW_INFO['ic'].title,
+        subtitle: VIEW_INFO['ic'].what,
         icon: ShieldCheck,
         action: () => onNavigate('ic'),
       },
       {
         id: 'nav-founder-portal',
         group: 'Deals',
-        label: 'Founder Data Portal',
-        subtitle: 'Create scoped diligence requests & issue expiring HMAC /founder-portal/[token] links',
+        label: VIEW_INFO['founder-portal'].title,
+        subtitle: VIEW_INFO['founder-portal'].what,
         icon: KeyRound,
         action: () => onNavigate('founder-portal'),
       },
       {
         id: 'nav-term-sheet',
-        group: 'Models & Forensics',
-        label: 'Term Sheet & Waterfall Lab',
-        subtitle: 'Delaware SAFEs, India CCPS, ESOP pool shuffle, 8-point exit curve & down-round ratchets',
+        group: 'Numbers',
+        label: VIEW_INFO['term-sheet'].title,
+        subtitle: VIEW_INFO['term-sheet'].what,
         icon: Scale,
         action: () => onNavigate('term-sheet'),
       },
       {
         id: 'nav-fund-lab',
-        group: 'Models & Forensics',
-        label: 'Fund Construction Lab',
-        subtitle: 'Deterministic fee drag, fund-returner math, 4 power-law scenarios & PME',
+        group: 'Numbers',
+        label: VIEW_INFO['fund-lab'].title,
+        subtitle: VIEW_INFO['fund-lab'].what,
         icon: Calculator,
         action: () => onNavigate('fund-lab'),
       },
       {
         id: 'nav-forensics',
-        group: 'Models & Forensics',
-        label: '20-Check Financial Forensics',
-        subtitle: '8-Dimension Financial Quality Assessment & explicit FX reconciliation policy',
+        group: 'Numbers',
+        label: VIEW_INFO['forensics'].title,
+        subtitle: VIEW_INFO['forensics'].what,
         icon: FileSearch,
         action: () => onNavigate('forensics'),
       },
       {
         id: 'nav-portfolio',
         group: 'Portfolio',
-        label: 'Portfolio & Reserve Ledger',
-        subtitle: 'Founder update NLP (USD/INR/EUR/GBP), follow-on reserve optimizer & LP reporting',
+        label: VIEW_INFO['portfolio'].title,
+        subtitle: VIEW_INFO['portfolio'].what,
         icon: Briefcase,
         action: () => onNavigate('portfolio'),
       },
       {
         id: 'nav-interventions',
         group: 'Portfolio',
-        label: 'Interventions & Thesis Drift Timeline',
-        subtitle: 'Partner-gated proposed -> approved -> completed -> outcome workflow',
+        label: VIEW_INFO['interventions'].title,
+        subtitle: VIEW_INFO['interventions'].what,
         icon: ClipboardCheck,
         action: () => onNavigate('interventions'),
       },
       {
         id: 'act-founder-email',
         group: 'Portfolio',
-        label: 'Ingest Founder Update Email',
-        subtitle: 'Parse raw monthly founder email & diff against IC underwriting baseline',
+        label: 'Paste a founder’s update',
+        subtitle: 'See what changed against the plan',
         icon: Mail,
         action: () => onOpenFounderUpdate(),
       },
       {
         id: 'nav-decision-graph',
-        group: 'More & Administration',
-        label: 'Investment Decision Graph',
-        subtitle: '11-role interactive node-edge graph with version-preserving impact propagation',
+        group: 'More',
+        label: VIEW_INFO['decision-graph'].title,
+        subtitle: VIEW_INFO['decision-graph'].what,
         icon: Network,
         action: () => onNavigate('decision-graph'),
       },
       {
         id: 'nav-studio',
-        group: 'More & Administration',
-        label: 'Deep Lab & ThesisRadar Handoff',
-        subtitle: 'Multi-doc sensitivity charts, sector frameworks & ThesisRadar Handoff 1.0',
+        group: 'More',
+        label: VIEW_INFO['studio'].title,
+        subtitle: VIEW_INFO['studio'].what,
         icon: FlaskConical,
         action: () => onNavigate('studio'),
       },
       {
         id: 'nav-memory',
-        group: 'More & Administration',
-        label: 'Institutional Memory 2.0',
-        subtitle: '6-type Fund Knowledge Graph & anti-hindsight historical Q&A with sample guard',
+        group: 'More',
+        label: VIEW_INFO['memory'].title,
+        subtitle: VIEW_INFO['memory'].what,
         icon: BookMarked,
         action: () => onNavigate('memory'),
       },
       {
         id: 'nav-providers',
-        group: 'More & Administration',
-        label: 'Providers & Readiness',
-        subtitle: 'Honest readiness status & live Test Connection across Neon, OpenRouter, Tavily & CRM',
+        group: 'More',
+        label: VIEW_INFO['providers'].title,
+        subtitle: VIEW_INFO['providers'].what,
         icon: Plug,
         action: () => onNavigate('providers'),
       },
       {
         id: 'nav-integrations',
-        group: 'More & Administration',
-        label: 'Webhooks & Outbound Alerts',
-        subtitle: 'SSRF-safe Slack, Affinity & Notion deal sync',
+        group: 'More',
+        label: VIEW_INFO['integrations'].title,
+        subtitle: VIEW_INFO['integrations'].what,
         icon: Webhook,
         action: () => onNavigate('integrations'),
       },
       {
         id: 'nav-evals',
-        group: 'More & Administration',
-        label: 'AI Trust & Evals',
-        subtitle: 'Ablation Study & unseen adversarial evaluation ledger',
+        group: 'More',
+        label: VIEW_INFO['evals'].title,
+        subtitle: VIEW_INFO['evals'].what,
         icon: BarChart3,
         action: () => onNavigate('evals'),
       },
       {
         id: 'nav-arch',
-        group: 'More & Administration',
-        label: 'Architecture',
-        subtitle: 'Closed-loop IC <-> Portfolio multi-agent DAG schematic',
+        group: 'More',
+        label: VIEW_INFO['architecture'].title,
+        subtitle: VIEW_INFO['architecture'].what,
         icon: Cpu,
         action: () => onNavigate('architecture'),
       },
       {
         id: 'nav-settings',
-        group: 'More & Administration',
-        label: 'Settings & Team',
-        subtitle: 'Multi-Fund mandates, firm branding, IC Team Roster & BYOK LLMs',
+        group: 'More',
+        label: VIEW_INFO['settings'].title,
+        subtitle: VIEW_INFO['settings'].what,
         icon: Settings,
         action: () => onNavigate('settings'),
       },
       {
         id: 'nav-guide',
-        group: 'More & Administration',
-        label: 'How to Use & Onboarding Checklist',
-        subtitle: 'Operating cadence, fund setup checklist & quick-launch tools',
+        group: 'More',
+        label: VIEW_INFO['guide'].title,
+        subtitle: VIEW_INFO['guide'].what,
         icon: BookOpen,
         action: () => onNavigate('guide'),
       },
@@ -246,7 +247,7 @@ export function CommandPalette({
     const fundItems: PaletteItem[] = [
       ...workspaces.map((ws) => ({
         id: `ws-${ws.id}`,
-        group: 'Fund Workspaces' as const,
+        group: 'Your funds' as const,
         label: `${ws.fundProfile.fundName}${ws.id === activeWorkspaceId ? ' (Active)' : ''}`,
         subtitle: `${formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} · ${ws.fundProfile.stageFocus} · ${ws.portfolio.length} portfolio cos`,
         icon: Layers,
@@ -254,9 +255,9 @@ export function CommandPalette({
       })),
       {
         id: 'ws-create-new',
-        group: 'Fund Workspaces' as const,
-        label: '+ Create New Fund Workspace',
-        subtitle: 'Provision an isolated USD or INR fund with its own portfolio & IC ledger',
+        group: 'Your funds' as const,
+        label: 'Add a fund',
+        subtitle: 'With its own portfolio and deals',
         icon: Plus,
         action: () => onOpenCreateFund(),
       },
@@ -266,7 +267,7 @@ export function CommandPalette({
       id: `comp-${c.id}`,
       group: 'Portfolio Companies',
       label: c.companyName,
-      subtitle: `${c.sector} · MRR $${c.mrrK}K · Cash $${c.cashOnHandM}M · Inspect Drift`,
+      subtitle: `${c.sector}. Compare it with the plan`,
       icon: Building2,
       action: () => onInspectCompany(c.id),
     }));
@@ -335,10 +336,10 @@ export function CommandPalette({
 
   const groups: Array<PaletteItem['group']> = [
     'Deals',
-    'Models & Forensics',
+    'Numbers',
     'Portfolio',
-    'More & Administration',
-    'Fund Workspaces',
+    'More',
+    'Your funds',
     'Portfolio Companies',
   ];
 
@@ -348,7 +349,7 @@ export function CommandPalette({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Command Palette"
+      aria-label="Search"
     >
       <div
         className="w-full max-w-xl rounded-2xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow overflow-hidden"
@@ -361,14 +362,14 @@ export function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to pipeline, term sheet lab, deal rooms, or fund workspace..."
-            className="flex-1 bg-transparent text-sm text-[#111715] placeholder:text-[#7A857F] focus:outline-none"
+            placeholder="Search pages, funds and companies"
+            className="flex-1 bg-transparent text-sm text-[#111715] placeholder:text-[#5F6B65] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             className="p-1 rounded-md text-[#4E5A54] hover:text-[#111715] hover:bg-[#E2E4DD]/60"
-            aria-label="Close command palette"
+            aria-label="Close search"
           >
             <X className="w-4 h-4" />
           </button>
@@ -385,7 +386,7 @@ export function CommandPalette({
               if (!groupItems.length) return null;
               return (
                 <div key={grp}>
-                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B3B2E] font-semibold">
+                  <div className="px-3 py-1 text-xs text-[#0B3B2E] font-semibold">
                     {grp}
                   </div>
                   <div className="space-y-0.5">
@@ -440,7 +441,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-[#E2E4DD] bg-[#F7F7F3] flex items-center justify-between text-[11px] text-[#4E5A54] font-mono">
+        <div className="px-4 py-2.5 border-t border-[#E2E4DD] bg-[#F7F7F3] flex items-center justify-between text-xs text-[#4E5A54] font-mono">
           <span>↑↓ navigate · ↵ select</span>
           <span>ESC to dismiss</span>
         </div>

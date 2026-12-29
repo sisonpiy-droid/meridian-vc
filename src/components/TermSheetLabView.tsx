@@ -137,7 +137,7 @@ function buildPreset(kind: 'delaware_seed' | 'india_ccps' | 'hostile_stress'): T
 
   if (kind === 'hostile_stress') {
     return {
-      scenarioName: 'Stress Test: 2x Senior + Full Ratchet',
+      scenarioName: 'Harsh terms',
       companyName: 'Off-Market Structure Audit',
       jurisdiction: 'delaware_c_corp',
       instrumentType: 'preferred_equity',
@@ -353,7 +353,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
       onNotify(`Saved term sheet scenario "${data.scenario?.scenarioName || result.scenarioName}".`, 'success');
       void loadSavedScenarios();
     } catch {
-      onNotify('Network error while saving scenario.', 'warn');
+      onNotify('Could not save. Check your connection and try again.', 'warn');
     } finally {
       setSavingScenario(false);
     }
@@ -374,13 +374,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        onNotify(data.error || 'Could not delete scenario.', 'warn');
+        onNotify(data.error || 'Could not delete. Please try again.', 'warn');
         return;
       }
       setSavedScenarios((prev) => prev.filter((s) => s.id !== id));
       onNotify(`Deleted saved scenario "${name}".`, 'info');
     } catch {
-      onNotify('Network error deleting scenario.', 'warn');
+      onNotify('Could not delete. Check your connection and try again.', 'warn');
     }
   };
 
@@ -394,7 +394,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
     a.download = `${(inputs.companyName || 'term-sheet').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-waterfall.json`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('Exported deterministic cap table & exit waterfall JSON.', 'success');
+    onNotify('Data downloaded.', 'success');
   };
 
   const leadVcRow = result.capTable.find((r) => r.bucket === 'lead_vc');
@@ -424,48 +424,35 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
   };
 
   const inputCls =
-    'w-full rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111715] placeholder:text-[#7A857F] focus:border-[#0B3B2E] focus:outline-none tabular-nums';
+    'w-full rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111715] placeholder:text-[#5F6B65] focus:border-[#0B3B2E] focus:outline-none tabular-nums';
 
-  const labelCls = 'block font-mono text-[10px] uppercase tracking-[0.11em] text-[#4E5A54] mb-1';
+  const labelCls = 'block text-xs text-[#4E5A54] mb-1';
 
   return (
     <div className="space-y-6">
       {/* Header & Quick Presets */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9A7B3E]">
-            Deterministic Structuring Engine · Hypothetical Scenario
-          </span>
-          <h1 className="font-serif text-3xl sm:text-[34px] font-normal text-[#111715] mt-0.5">
-            Term Sheet &amp; Waterfall Lab
-          </h1>
-          <p className="text-sm text-[#4E5A54] mt-1 max-w-2xl">
-            Model Delaware SAFEs and India CCPS conversions, quantify the pre-money option pool
-            shuffle, inspect 8-point liquidation waterfalls, and stress-test down-round ratchets.
-          </p>
-        </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setInputs(buildPreset('delaware_seed'))}
             className="rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] hover:border-[#0B3B2E] px-3 py-1.5 text-xs font-medium text-[#111715] transition-colors"
           >
-            Delaware Seed ($M)
+            US example ($)
           </button>
           <button
             type="button"
             onClick={() => setInputs(buildPreset('india_ccps'))}
             className="rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] hover:border-[#0B3B2E] px-3 py-1.5 text-xs font-medium text-[#111715] transition-colors"
           >
-            India CCPS (₹ Cr)
+            India example (₹)
           </button>
           <button
             type="button"
             onClick={() => setInputs(buildPreset('hostile_stress'))}
             className="rounded-lg border border-[#B91C1C]/30 bg-[#FEF2F2]/70 hover:border-[#B91C1C] px-3 py-1.5 text-xs font-medium text-[#B91C1C] transition-colors"
           >
-            Hostile Stress Test
+            Harsh terms example
           </button>
           <button
             type="button"
@@ -473,7 +460,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] hover:border-[#0B3B2E] px-3 py-1.5 text-xs font-medium text-[#111715] transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-[#0B3B2E]" />
-            <span>Export JSON</span>
+            <span>Download data</span>
           </button>
           <button
             type="button"
@@ -482,7 +469,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] disabled:opacity-50 text-[#F7F7F3] px-3.5 py-1.5 text-xs font-medium transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{savingScenario ? 'Saving...' : 'Save Scenario'}</span>
+            <span>{savingScenario ? 'Saving...' : 'Save'}</span>
           </button>
         </div>
       </div>
@@ -520,8 +507,8 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           {/* Card 1: Company, Jurisdiction & Currency */}
           <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-3">
-              <h2 className="text-sm font-semibold text-[#111715]">1. Deal Identity &amp; Jurisdiction</h2>
-              <span className="font-mono text-[10px] uppercase text-[#7A857F]">Zero silent FX</span>
+              <h2 className="text-sm font-semibold text-[#111715]">1. The company</h2>
+              <span className=" text-xs text-[#5F6B65]"></span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -535,7 +522,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 />
               </div>
               <div>
-                <label className={labelCls}>Scenario Label</label>
+                <label className={labelCls}>Name for this version</label>
                 <input
                   type="text"
                   value={inputs.scenarioName ?? ''}
@@ -547,7 +534,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             </div>
 
             <div>
-              <label className={labelCls}>Jurisdiction</label>
+              <label className={labelCls}>Country of company</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -590,7 +577,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Native Currency</label>
+                <label className={labelCls}>Currency</label>
                 <select
                   value={inputs.currency}
                   onChange={(e) => updateField('currency', e.target.value as TermSheetCurrency)}
@@ -608,15 +595,15 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           {/* Card 2: Round Sizing & Option Pool Shuffle */}
           <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-3">
-              <h2 className="text-sm font-semibold text-[#111715]">2. Round Sizing &amp; Option Pool Shuffle</h2>
-              <span className="font-mono text-[11px] text-[#0B3B2E] font-medium">
+              <h2 className="text-sm font-semibold text-[#111715]">2. The round</h2>
+              <span className="font-mono text-xs text-[#0B3B2E] font-medium">
                 Units: {CURRENCY_PREFIX[currency]}{unit}
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
-                <label className={labelCls}>Pre-Money ({unit})</label>
+                <label className={labelCls}>Value before the round ({unit})</label>
                 <input
                   type="number"
                   min="0.1"
@@ -627,7 +614,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 />
               </div>
               <div>
-                <label className={labelCls}>Total Round ({unit})</label>
+                <label className={labelCls}>Total being raised ({unit})</label>
                 <input
                   type="number"
                   min="0.1"
@@ -638,7 +625,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 />
               </div>
               <div>
-                <label className={labelCls}>Lead VC Check ({unit})</label>
+                <label className={labelCls}>Your cheque ({unit})</label>
                 <input
                   type="number"
                   min="0"
@@ -653,7 +640,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Target Exit Valuation ({unit})</label>
+                <label className={labelCls}>Sale price to test ({unit})</label>
                 <input
                   type="number"
                   min="0"
@@ -664,7 +651,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 />
               </div>
               <div>
-                <label className={labelCls}>Exit Horizon (Years)</label>
+                <label className={labelCls}>Years until sale</label>
                 <input
                   type="number"
                   min="1"
@@ -680,7 +667,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             {/* ESOP Slider + Pre vs Post Shuffle Toggle */}
             <div className="rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-3.5 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[#111715]">Target Unallocated ESOP Pool</span>
+                <span className="font-medium text-[#111715]">Shares set aside for staff</span>
                 <span className="font-mono font-semibold text-[#9A7B3E] tabular-nums">
                   {inputs.targetUnallocatedEsopPct}%
                 </span>
@@ -703,15 +690,15 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
               <div className="grid grid-cols-2 gap-1.5 pt-1">
                 {(
                   [
-                    { id: 'pre_money', label: 'Pre-Money Pool Shuffle' },
-                    { id: 'post_money', label: 'Post-Money Pool (Shared)' },
+                    { id: 'pre_money', label: 'Founders pay for it' },
+                    { id: 'post_money', label: 'Everyone shares it' },
                   ] as Array<{ id: OptionPoolTiming; label: string }>
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => updateField('optionPoolTiming', opt.id)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       inputs.optionPoolTiming === opt.id
                         ? 'bg-[#0B3B2E] border-[#0B3B2E] text-[#F7F7F3]'
                         : 'bg-[#FFFFFF] border-[#D7DBD2] text-[#4E5A54] hover:text-[#111715]'
@@ -729,10 +716,10 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-3">
               <div>
                 <h2 className="text-sm font-semibold text-[#111715]">
-                  3. Prior SAFEs, iSAFEs &amp; Convertible Notes
+                  3. Earlier money that turns into shares
                 </h2>
-                <p className="text-[11px] text-[#7A857F]">
-                  {inputs.safes?.length ?? 0} instrument(s) converting in this priced round
+                <p className="text-xs text-[#5F6B65]">
+                  {inputs.safes?.length ?? 0} turning into shares in this round
                 </p>
               </div>
               <button
@@ -741,14 +728,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 className="inline-flex items-center gap-1 rounded-lg border border-[#0B3B2E]/30 bg-[#ECF3F0] hover:bg-[#0B3B2E] hover:text-[#F7F7F3] text-[#0B3B2E] px-2.5 py-1.5 text-xs font-medium transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add SAFE / Note</span>
+                <span>Add earlier money</span>
               </button>
             </div>
 
             {(!inputs.safes || inputs.safes.length === 0) ? (
-              <div className="rounded-lg border border-dashed border-[#CFD3C8] bg-[#F7F7F3]/70 p-4 text-center text-xs text-[#7A857F]">
-                No converting SAFEs or notes modeled. Click &ldquo;Add SAFE / Note&rdquo; to model
-                post-money or pre-money cap dilution.
+              <div className="rounded-lg border border-dashed border-[#CFD3C8] bg-[#F7F7F3]/70 p-4 text-center text-xs text-[#5F6B65]">
+                None. Add a SAFE or note if the company raised one before this round.
               </div>
             ) : (
               <div className="space-y-3">
@@ -767,7 +753,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                       <button
                         type="button"
                         onClick={() => handleUpdateSafe(idx, { postMoney: !safe.postMoney })}
-                        className={`rounded-md border px-2 py-1 font-mono text-[10px] font-medium ${
+                        className={`rounded-md border px-2 py-1 font-mono text-xs font-medium ${
                           safe.postMoney
                             ? 'bg-[#0B3B2E] border-[#0B3B2E] text-[#F7F7F3]'
                             : 'bg-[#FFFFFF] border-[#D7DBD2] text-[#4E5A54]'
@@ -778,7 +764,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                       <button
                         type="button"
                         onClick={() => handleRemoveSafe(idx)}
-                        className="p-1 rounded-md text-[#7A857F] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        className="p-1 rounded-md text-[#5F6B65] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
                         aria-label="Remove SAFE"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -798,7 +784,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>Val. Cap ({unit})</label>
+                        <label className={labelCls}>Highest price ({unit})</label>
                         <input
                           type="number"
                           min="0"
@@ -867,13 +853,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-5 space-y-4">
             <div className="border-b border-[#F0F1EC] pb-3">
               <h2 className="text-sm font-semibold text-[#111715]">
-                4. Preference Stack, Anti-Dilution &amp; Down-Round Stress
+                4. Investor protections
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Liquidation Preference</label>
+                <label className={labelCls}>Who is paid first</label>
                 <select
                   value={inputs.liquidationPreference}
                   onChange={(e) =>
@@ -881,14 +867,14 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                   }
                   className={inputCls}
                 >
-                  <option value="1x_non_participating">1x Non-Participating (Standard)</option>
-                  <option value="1x_participating">1x Participating (Uncapped)</option>
-                  <option value="1x_participating_capped">1x Participating (Capped)</option>
-                  <option value="2x_senior_non_participating">2x Senior Non-Participating</option>
+                  <option value="1x_non_participating">Money back or your share (usual)</option>
+                  <option value="1x_participating">Money back and your share</option>
+                  <option value="1x_participating_capped">Money back and your share, up to a limit</option>
+                  <option value="2x_senior_non_participating">Twice your money back first (harsh)</option>
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Liquidation Seniority</label>
+                <label className={labelCls}>Order among investors</label>
                 <select
                   value={inputs.liquidationSeniority ?? 'pari_passu'}
                   onChange={(e) =>
@@ -897,8 +883,8 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                   disabled={inputs.liquidationPreference === '2x_senior_non_participating'}
                   className={inputCls}
                 >
-                  <option value="pari_passu">Pari Passu</option>
-                  <option value="senior_stacked">Senior Stacked</option>
+                  <option value="pari_passu">Everyone together</option>
+                  <option value="senior_stacked">Newest investors first</option>
                 </select>
               </div>
             </div>
@@ -920,15 +906,15 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Anti-Dilution Protection</label>
+                <label className={labelCls}>Protection if the price falls</label>
                 <select
                   value={inputs.antiDilution}
                   onChange={(e) => updateField('antiDilution', e.target.value as AntiDilutionType)}
                   className={inputCls}
                 >
-                  <option value="broad_based_weighted_average">Broad-Based Weighted Avg</option>
-                  <option value="narrow_based_weighted_average">Narrow-Based Weighted Avg</option>
-                  <option value="full_ratchet">Full Ratchet</option>
+                  <option value="broad_based_weighted_average">Partial adjustment (usual)</option>
+                  <option value="narrow_based_weighted_average">Partial adjustment (stronger)</option>
+                  <option value="full_ratchet">Full reset to the new price (harsh)</option>
                   <option value="none">None</option>
                 </select>
               </div>
@@ -1000,7 +986,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 onChange={(e) => updateField('boardControlInvestorMajority', e.target.checked)}
                 className="rounded border-[#CFD3C8] accent-[#0B3B2E]"
               />
-              <span>Flag investor-majority board control in governance audit</span>
+              <span>Investors control the board</span>
             </label>
           </div>
 
@@ -1009,11 +995,11 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-3">
               <div>
                 <h2 className="text-sm font-semibold text-[#111715]">
-                  Saved Scenarios ({savedScenarios.length})
+                  Saved versions ({savedScenarios.length})
                 </h2>
-                <p className="text-[11px] text-[#7A857F]">
+                <p className="text-xs text-[#5F6B65]">
                   {authState.authenticated ? (
-                    'Synced with your isolated org in Neon PostgreSQL'
+                    'Saved to your account'
                   ) : (
                     <>
                       Browser sandbox active ·{' '}
@@ -1022,7 +1008,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         onClick={() => openOrgAuthDrawer('register')}
                         className="underline text-[#0B3B2E] hover:text-[#082B21] font-medium"
                       >
-                        Sign in to sync to Neon
+                        Sign in to save
                       </button>
                     </>
                   )}
@@ -1039,10 +1025,9 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             </div>
 
             {savedScenarios.length === 0 ? (
-              <div className="rounded-lg bg-[#F7F7F3] border border-[#E2E4DD] p-3.5 text-xs text-[#7A857F]">
-                No saved scenarios in this workspace yet. Adjust terms above and click{' '}
-                <strong className="text-[#111715]">Save Scenario</strong> to store a versioned
-                snapshot.
+              <div className="rounded-lg bg-[#F7F7F3] border border-[#E2E4DD] p-3.5 text-xs text-[#5F6B65]">
+                Nothing saved yet. Set the terms above and press{' '}
+                <strong className="text-[#111715]">Save</strong> to keep this version.
               </div>
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -1063,7 +1048,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         <FolderOpen className="w-3.5 h-3.5 text-[#0B3B2E] shrink-0" />
                         <span className="truncate">{sc.scenarioName}</span>
                       </div>
-                      <div className="font-mono text-[10px] text-[#7A857F] mt-0.5">
+                      <div className="font-mono text-xs text-[#5F6B65] mt-0.5">
                         {sc.companyName} · {sc.inputs.currency} · Post{' '}
                         {fmtVal(sc.result.roundSummary.postMoneyValuation, sc.result.currency, sc.result.unitLabel, 1)}
                       </div>
@@ -1071,7 +1056,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                     <button
                       type="button"
                       onClick={() => void handleDeleteScenario(sc.id, sc.scenarioName)}
-                      className="p-1.5 rounded-md text-[#7A857F] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      className="p-1.5 rounded-md text-[#5F6B65] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
                       aria-label={`Delete ${sc.scenarioName}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1090,39 +1075,39 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           {/* Top 4 KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-                Post-Money
+              <div className=" text-xs text-[#5F6B65]">
+                Value after the round
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-[#111715] tabular-nums">
                 {fmtVal(result.roundSummary.postMoneyValuation, currency, unit, 1)}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-[#4E5A54] tabular-nums">
+              <div className="mt-1 font-mono text-xs text-[#4E5A54] tabular-nums">
                 {fmtSharePrice(result.roundSummary.pricedRoundSharePrice, currency)} / sh
               </div>
             </div>
 
             <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-                Lead VC Ownership
+              <div className=" text-xs text-[#5F6B65]">
+                Your share
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-[#0B3B2E] tabular-nums">
                 {(leadVcRow?.postMoneyOwnershipPct ?? 0).toFixed(2)}%
               </div>
-              <div className="mt-1 font-mono text-[11px] text-[#4E5A54] tabular-nums">
+              <div className="mt-1 font-mono text-xs text-[#4E5A54] tabular-nums">
                 Check {fmtVal(result.roundSummary.leadVcCheck, currency, unit, 1)}
               </div>
             </div>
 
             <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-                Target Exit MOIC
+              <div className=" text-xs text-[#5F6B65]">
+                Times money back
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-[#111715] tabular-nums">
                 {result.targetExitWaterfall.leadVc.moic !== null
                   ? `${result.targetExitWaterfall.leadVc.moic.toFixed(2)}x`
                   : '—'}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-[#15803D] tabular-nums">
+              <div className="mt-1 font-mono text-xs text-[#15803D] tabular-nums">
                 IRR{' '}
                 {result.targetExitWaterfall.leadVc.annualizedIrrPct !== null
                   ? `${result.targetExitWaterfall.leadVc.annualizedIrrPct.toFixed(1)}%`
@@ -1131,12 +1116,12 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             </div>
 
             <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-                Market Audit
+              <div className=" text-xs text-[#5F6B65]">
+                How fair are the terms?
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-[#111715] tabular-nums">
                 {result.marketAudit.marketStandardnessScore}
-                <span className="text-xs font-normal text-[#7A857F]">/100</span>
+                <span className="text-xs font-normal text-[#5F6B65]">/100</span>
               </div>
               <span
                 className={`mt-1 inline-block rounded-full border px-2 py-0.5 font-mono text-[9px] font-medium ${
@@ -1152,9 +1137,9 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#111715]">
-                Post-Round Ownership &amp; Dilution Cap Table
+                Who owns what after the round
               </h2>
-              <span className="font-mono text-[11px] text-[#4E5A54] tabular-nums">
+              <span className="font-mono text-xs text-[#4E5A54] tabular-nums">
                 Total Shares: {result.roundSummary.totalPostMoneyShares.toLocaleString('en-US')} ·
                 Sum {result.roundSummary.ownershipSumPct.toFixed(2)}%
               </span>
@@ -1185,8 +1170,8 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-[#F0F1EC] text-[#4E5A54] font-mono text-[10px] uppercase tracking-wider">
-                    <th className="text-left py-2 px-3 rounded-l-md">Stakeholder</th>
+                  <tr className="bg-[#F0F1EC] text-[#4E5A54] text-xs ">
+                    <th className="text-left py-2 px-3 rounded-l-md">Shareholder</th>
                     <th className="text-right py-2 px-3">Shares</th>
                     <th className="text-right py-2 px-3">Capital ({currency})</th>
                     <th className="text-right py-2 px-3 rounded-r-md">Post-Money %</th>
@@ -1227,8 +1212,8 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             {/* Option Pool Shuffle Breakdown */}
             <div className="rounded-xl bg-[#F8F4EA]/60 border border-[#9A7B3E]/25 p-3.5 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] font-semibold text-[#9A7B3E]">
-                  Option Pool Shuffle Effect ({result.optionPoolShuffle.selectedTiming.replace('_', ' ')})
+                <span className=" text-xs font-semibold text-[#9A7B3E]">
+                  Who pays for staff shares? ({result.optionPoolShuffle.selectedTiming.replace('_', ' ')})
                 </span>
                 <span className="font-mono text-xs font-semibold text-[#111715] tabular-nums">
                   Founders: {result.optionPoolShuffle.preMoneyPoolFounderOwnershipPct.toFixed(2)}% (pre) vs{' '}
@@ -1243,13 +1228,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             {/* SAFE Conversion Breakdown */}
             {result.safeConversions.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-[#F0F1EC]">
-                <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#4E5A54]">
-                  SAFE / Note Conversion Math
+                <div className=" text-xs text-[#4E5A54]">
+                  How earlier money turns into shares
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="bg-[#F0F1EC] text-[#4E5A54] font-mono text-[10px] uppercase">
+                      <tr className="bg-[#F0F1EC] text-[#4E5A54] text-xs ">
                         <th className="text-left py-2 px-2.5">Instrument</th>
                         <th className="text-right py-2 px-2.5">Accrued</th>
                         <th className="text-center py-2 px-2.5">Driver</th>
@@ -1263,7 +1248,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         <tr key={sc.id}>
                           <td className="py-2 px-2.5 font-sans text-[#111715]">
                             {sc.label}{' '}
-                            <span className="font-mono text-[10px] text-[#7A857F]">
+                            <span className="font-mono text-xs text-[#5F6B65]">
                               ({sc.postMoney ? 'Post' : 'Pre'})
                             </span>
                           </td>
@@ -1271,7 +1256,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                             {fmtVal(sc.accruedPrincipal, currency, unit, 2)}
                           </td>
                           <td className="py-2 px-2.5 text-center">
-                            <span className="rounded bg-[#ECF3F0] px-1.5 py-0.5 text-[10px] text-[#0B3B2E]">
+                            <span className="rounded bg-[#ECF3F0] px-1.5 py-0.5 text-xs text-[#0B3B2E]">
                               {sc.conversionDriver.replace('_', ' ')}
                             </span>
                           </td>
@@ -1298,13 +1283,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-[#111715]">
-                  8-Point Liquidation Preference Exit Waterfall (0.5x – 25x Post-Money)
+                  Who is paid what at different sale prices
                 </h2>
-                <p className="text-[11px] text-[#7A857F]">
+                <p className="text-xs text-[#5F6B65]">
                   Click any multiple bar to inspect optimal preferred-vs-common conversion proceeds.
                 </p>
               </div>
-              <span className="font-mono text-[11px] text-[#0B3B2E] font-medium">
+              <span className="font-mono text-xs text-[#0B3B2E] font-medium">
                 {activeCurvePoint.label}: {fmtVal(activeCurvePoint.exitValuation, currency, unit, 1)}
               </span>
             </div>
@@ -1352,8 +1337,8 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         />
                       </div>
                       <span
-                        className={`mt-2 font-mono text-[10px] ${
-                          isSel ? 'font-semibold text-[#0B3B2E]' : 'text-[#7A857F]'
+                        className={`mt-2 font-mono text-xs ${
+                          isSel ? 'font-semibold text-[#0B3B2E]' : 'text-[#5F6B65]'
                         }`}
                       >
                         {pt.exitMultipleOfPostMoney}x
@@ -1366,31 +1351,31 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
               {/* Inspected Breakpoint Detail Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-[#E2E4DD] font-mono text-xs tabular-nums">
                 <div>
-                  <span className="text-[10px] text-[#7A857F] block">Lead VC</span>
+                  <span className="text-xs text-[#5F6B65] block">Lead VC</span>
                   <span className="font-semibold text-[#0B3B2E]">
                     {fmtVal(activeCurvePoint.leadVc.proceeds, currency, unit, 1)}
                   </span>{' '}
-                  <span className="text-[10px] text-[#4E5A54]">
+                  <span className="text-xs text-[#4E5A54]">
                     ({activeCurvePoint.leadVc.moic?.toFixed(2)}x)
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#7A857F] block">SAFEs / Co-Inv.</span>
+                  <span className="text-xs text-[#5F6B65] block">Other investors</span>
                   <span className="font-semibold text-[#2C6453]">
                     {fmtVal(activeCurvePoint.convertedSafesAndCoInvestors.proceeds, currency, unit, 1)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#7A857F] block">Founders</span>
+                  <span className="text-xs text-[#5F6B65] block">Founders</span>
                   <span className="font-semibold text-[#111715]">
                     {fmtVal(activeCurvePoint.founders.proceeds, currency, unit, 1)}
                   </span>{' '}
-                  <span className="text-[10px] text-[#4E5A54]">
+                  <span className="text-xs text-[#4E5A54]">
                     ({activeCurvePoint.founders.shareOfExitPct.toFixed(1)}%)
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-[#7A857F] block">ESOP Pool</span>
+                  <span className="text-xs text-[#5F6B65] block">Staff shares</span>
                   <span className="font-semibold text-[#9A7B3E]">
                     {fmtVal(activeCurvePoint.esopPool.proceeds, currency, unit, 1)}
                   </span>
@@ -1402,13 +1387,13 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-[#F0F1EC] text-[#4E5A54] font-mono text-[10px] uppercase">
+                  <tr className="bg-[#F0F1EC] text-[#4E5A54] text-xs ">
                     <th className="text-left py-2 px-2.5">Exit</th>
                     <th className="text-right py-2 px-2.5">Val ({unit})</th>
                     <th className="text-right py-2 px-2.5">Lead VC</th>
-                    <th className="text-right py-2 px-2.5">MOIC / IRR</th>
+                    <th className="text-right py-2 px-2.5">Return</th>
                     <th className="text-right py-2 px-2.5">Founders</th>
-                    <th className="text-right py-2 px-2.5">ESOP</th>
+                    <th className="text-right py-2 px-2.5">Staff</th>
                     <th className="text-center py-2 px-2.5">Mode</th>
                   </tr>
                 </thead>
@@ -1467,9 +1452,9 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-[#111715]">
-                  Down-Round Anti-Dilution Comparison Matrix
+                  If the next round is at a lower price
                 </h2>
-                <p className="text-[11px] text-[#7A857F]">
+                <p className="text-xs text-[#5F6B65]">
                   Hypothetical follow-on at{' '}
                   {fmtVal(result.antiDilutionSimulation.downRoundPreMoneyValuation, currency, unit, 1)}{' '}
                   pre-money ({result.antiDilutionSimulation.downRoundPriceDropPct.toFixed(1)}% price
@@ -1485,7 +1470,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                 }`}
               >
                 {result.antiDilutionSimulation.downRoundTriggered
-                  ? 'Anti-Dilution Triggered'
+                  ? 'Protection kicks in'
                   : 'Up / Flat Round (Inactive)'}
               </span>
             </div>
@@ -1493,7 +1478,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-[#F0F1EC] text-[#4E5A54] font-mono text-[10px] uppercase">
+                  <tr className="bg-[#F0F1EC] text-[#4E5A54] text-xs ">
                     <th className="text-left py-2 px-2.5">Mechanism</th>
                     <th className="text-right py-2 px-2.5">Adj. Price</th>
                     <th className="text-right py-2 px-2.5">Conv. Ratio</th>
@@ -1513,7 +1498,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                         <td className="py-2.5 px-2.5 font-sans text-[#111715]">
                           {row.label}
                           {isSelected && (
-                            <span className="ml-1.5 rounded bg-[#0B3B2E] px-1.5 py-0.5 font-mono text-[9px] text-[#F7F7F3]">
+                            <span className="ml-1.5 rounded bg-[#0B3B2E] px-1.5 py-0.5 font-mono text-xs text-[#F7F7F3]">
                               ACTIVE
                             </span>
                           )}
@@ -1546,7 +1531,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#111715] flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#0B3B2E]" />
-                <span>Market-Standardness &amp; Clause Audit</span>
+                <span>Are these terms normal?</span>
               </h2>
               <span className="font-mono text-xs text-[#4E5A54]">
                 {result.marketAudit.redFlagCount} red flag(s) · Score{' '}
@@ -1558,8 +1543,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
               <div className="rounded-xl border border-[#15803D]/25 bg-[#15803D]/8 p-4 flex items-center gap-3 text-xs text-[#15803D]">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
-                  Clean institutional structure — 1x non-participating preference, broad-based
-                  weighted average anti-dilution, and balanced pool sizing.
+                  These are standard, fair terms.
                 </span>
               </div>
             ) : (
@@ -1587,19 +1571,19 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${badgeCls}`}
+                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${badgeCls}`}
                           >
                             {flag.severity}
                           </span>
                           <span className="text-xs font-semibold text-[#111715]">{flag.title}</span>
                         </div>
-                        <span className="font-mono text-[10px] uppercase text-[#4E5A54]">
+                        <span className=" text-xs text-[#4E5A54]">
                           Affects: {flag.affectedParty}
                         </span>
                       </div>
                       <p className="text-xs leading-relaxed text-[#4E5A54]">{flag.gpFounderTradeOff}</p>
-                      <div className="text-[11px] text-[#0B3B2E] font-medium">
-                        Standard alternative: {flag.marketStandardAlternative}
+                      <div className="text-xs text-[#0B3B2E] font-medium">
+                        More usual: {flag.marketStandardAlternative}
                       </div>
                     </div>
                   );
@@ -1609,7 +1593,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
 
             {/* Jurisdiction Notes */}
             <div className="rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-4 space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#4E5A54] flex items-center gap-1.5">
+              <div className=" text-xs text-[#4E5A54] flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-[#0B3B2E]" />
                 <span>Jurisdiction Structuring Notes</span>
               </div>
@@ -1622,7 +1606,7 @@ export function TermSheetLabView({ defaultCurrency = 'USD', onNotify }: TermShee
           </div>
 
           {/* Non-Legal-Advice Disclaimer */}
-          <div className="rounded-xl bg-[#F0F1EC] border border-[#E2E4DD] p-4 text-[11px] leading-relaxed text-[#4E5A54] flex items-start gap-2.5">
+          <div className="rounded-xl bg-[#F0F1EC] border border-[#E2E4DD] p-4 text-xs leading-relaxed text-[#4E5A54] flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-[#9A7B3E] shrink-0 mt-0.5" />
             <span>{result.legalDisclaimer}</span>
           </div>

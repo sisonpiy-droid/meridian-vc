@@ -37,7 +37,7 @@ function Side({ title, side, strong }: { title: string; side: DeckCheckSide; str
   );
 }
 
-export function DeckCheckPanel() {
+export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
   const [deck, setDeck] = useState<File | null>(null);
   const [accounts, setAccounts] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -198,6 +198,12 @@ export function DeckCheckPanel() {
               ) : null}
             </div>
           ) : null}
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#CFD3C8] pt-6">
+            <p className="text-[15px] text-[#4E5A54]">{isExample ? 'Now try it with your own files, or' : 'Worth following up?'}</p>
+            <button type="button" onClick={onAddDeal} className="inline-flex min-h-[44px] items-center rounded-lg border border-[#CFD3C8] bg-white px-4 text-[15px] font-medium text-[#111715] transition-colors hover:border-[#0B3B2E]">
+              Add a startup to your pipeline
+            </button>
+          </div>
           {result.notes.map((t) => <p key={t} className="mt-4 max-w-[70ch] text-[15px] text-[#4E5A54]">{t}</p>)}
         </div>
       ) : null}

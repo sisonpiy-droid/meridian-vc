@@ -9,6 +9,7 @@ import {
 } from '@/lib/vc/dealRoomStore';
 import {
   applyExtractedUpdateToCompany,
+  toFundUnits,
   parseFounderUpdateEmail,
   runPortfolioAnalysis,
 } from '@/lib/vc/portfolio';
@@ -197,7 +198,7 @@ export async function POST(req: Request) {
         );
       }
       if (target) {
-        const extracted = parseFounderUpdateEmail(body.rawUpdateEmail, target.companyName);
+        const extracted = toFundUnits(parseFounderUpdateEmail(body.rawUpdateEmail, target.companyName), fundProfile.currency);
         updatedCompany = applyExtractedUpdateToCompany(target, extracted, body.rawUpdateEmail);
       }
     }

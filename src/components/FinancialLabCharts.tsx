@@ -47,17 +47,17 @@ const SCENARIO_STYLE: Record<
   },
   base: {
     shortLabel: 'Base Case',
-    fill: '#4A67E8',
-    tint: '#EEF1FD',
+    fill: '#0B3B2E',
+    tint: '#ECF3F0',
     patternId: 'meridian-irr-stripe-base',
-    badgeCls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]',
+    badgeCls: 'bg-[#ECF3F0] text-[#0B3B2E] border-[#D6C39A]',
   },
   upside: {
     shortLabel: 'Upside',
-    fill: '#0E1A36',
+    fill: '#0B3B2E',
     tint: '#E8EAF1',
     patternId: 'meridian-irr-stripe-upside',
-    badgeCls: 'bg-[#E8EAF1] text-[#0E1A36] border-[#A7AFC9]',
+    badgeCls: 'bg-[#E8EAF1] text-[#0B3B2E] border-[#A7AFC9]',
   },
 };
 
@@ -83,7 +83,7 @@ export function FinancialLabVisualCharts({
     if (!capTable.valid || capTable.rounds.length === 0 || capTable.finalOwnershipPct === null) {
       return [];
     }
-    const barPalette = ['#0E1A36', '#1E2743', '#2E3B66'];
+    const barPalette = ['#0B3B2E', '#1E2743', '#2E3B66'];
     const steps: DilutionBridgeStep[] = capTable.rounds.map((r, idx) => {
       const prev = idx === 0 ? r.ownershipAfterPct : r.ownershipBeforePct;
       const deltaPp = idx === 0 ? null : Number((r.ownershipAfterPct - prev).toFixed(2));
@@ -118,7 +118,7 @@ export function FinancialLabVisualCharts({
       valuePct: capTable.finalOwnershipPct,
       prevPct: entryOwn,
       deltaPp: netDeltaPp,
-      color: '#4A67E8',
+      color: '#0B3B2E',
       postMoneyM: null,
       fundCheckM: null,
       cumulativeInvestedM: capTable.totalFundInvestedM,
@@ -205,27 +205,27 @@ export function FinancialLabVisualCharts({
       <div className="dossier-sheet rounded-2xl p-5 flex flex-col justify-between space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
-              Chart A · Cap Table Dilution Bridge
+            <p className="text-xs text-[#0B3B2E] font-semibold">
+              
             </p>
-            <h3 className="font-serif text-lg font-semibold text-[#121A2E] leading-snug">
-              Ownership Dilution Bridge
+            <h3 className="font-serif text-lg font-semibold text-[#111715] leading-snug">
+              How your share shrinks over time
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {capTable.valid && capTable.totalDilutionPct !== null && (
-              <span className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0E1A36] tabular-nums">
+              <span className="rounded-full bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0B3B2E] tabular-nums">
                 -{capTable.totalDilutionPct}% Cum. Dilution
               </span>
             )}
             <button
               type="button"
               onClick={onInspectProvenance}
-              className="inline-flex items-center gap-1 rounded-full border border-[#4A67E8]/50 bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#1E3FBF] transition-colors"
-              title="Open Evidence Provenance Inspector"
+              className="inline-flex items-center gap-1 rounded-full border border-[#0B3B2E]/50 bg-[#ECF3F0] hover:bg-[#0B3B2E] hover:text-[#0B3B2E] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#0B3B2E] transition-colors"
+              title="See where this came from"
             >
               <FileCheck2 className="h-2.5 w-2.5" />
-              {provenanceLabel || 'Inspect Provenance'}
+              {provenanceLabel || 'See the source'}
             </button>
           </div>
         </div>
@@ -257,7 +257,7 @@ export function FinancialLabVisualCharts({
                       x={x}
                       y={bridgePadT - 10}
                       textAnchor="middle"
-                      className="fill-[#5E6680] text-[9px] font-mono tabular-nums"
+                      className="fill-[#5F6B65] text-xs font-mono tabular-nums"
                     >
                       {tickVal}%
                     </text>
@@ -277,7 +277,7 @@ export function FinancialLabVisualCharts({
                     x2={xEnd}
                     y1={y1}
                     y2={y2}
-                    stroke="#4A67E8"
+                    stroke="#0B3B2E"
                     strokeWidth={1.1}
                     strokeDasharray="2.5 2.5"
                     opacity={0.85}
@@ -309,8 +309,8 @@ export function FinancialLabVisualCharts({
                       width={bridgeW - 4}
                       height={barH + 14}
                       rx={7}
-                      fill={isSelected ? '#EEF1FD' : 'transparent'}
-                      stroke={isSelected ? '#B8C4F5' : 'transparent'}
+                      fill={isSelected ? '#ECF3F0' : 'transparent'}
+                      stroke={isSelected ? '#D6C39A' : 'transparent'}
                       strokeWidth={1}
                     />
 
@@ -319,7 +319,7 @@ export function FinancialLabVisualCharts({
                       x={10}
                       y={yTop + 10}
                       className={`text-[10.5px] font-sans font-semibold ${
-                        step.isFinal ? 'fill-[#1E3FBF]' : 'fill-[#121A2E]'
+                        step.isFinal ? 'fill-[#0B3B2E]' : 'fill-[#111715]'
                       }`}
                     >
                       {step.label}
@@ -327,7 +327,7 @@ export function FinancialLabVisualCharts({
                     <text
                       x={10}
                       y={yTop + 21}
-                      className="fill-[#5E6680] text-[8.5px] font-mono"
+                      className="fill-[#5F6B65] text-[8.5px] font-mono"
                     >
                       {step.sublabel.length > 30 ? `${step.sublabel.slice(0, 29)}…` : step.sublabel}
                     </text>
@@ -339,8 +339,8 @@ export function FinancialLabVisualCharts({
                       width={bridgePlotW}
                       height={barH}
                       rx={4}
-                      fill="#F2F4F8"
-                      stroke="#E3E6EE"
+                      fill="#F0F1EC"
+                      stroke="#E2E4DD"
                       strokeWidth={0.9}
                     />
 
@@ -379,7 +379,7 @@ export function FinancialLabVisualCharts({
                         width={4}
                         height={barH}
                         rx={1.5}
-                        fill="#0E1A36"
+                        fill="#0B3B2E"
                       />
                     )}
 
@@ -388,8 +388,8 @@ export function FinancialLabVisualCharts({
                       x={bridgeW - 8}
                       y={yTop + 11}
                       textAnchor="end"
-                      className={`text-[11px] font-mono font-bold tabular-nums ${
-                        step.isFinal ? 'fill-[#1E3FBF]' : 'fill-[#0E1A36]'
+                      className={`text-xs font-mono font-bold tabular-nums ${
+                        step.isFinal ? 'fill-[#0B3B2E]' : 'fill-[#0B3B2E]'
                       }`}
                     >
                       {step.valuePct.toFixed(2)}%
@@ -401,7 +401,7 @@ export function FinancialLabVisualCharts({
                       className={`text-[8.5px] font-mono tabular-nums ${
                         step.deltaPp !== null && step.deltaPp < 0
                           ? 'fill-[#9E3B2B]'
-                          : 'fill-[#5E6680]'
+                          : 'fill-[#5F6B65]'
                       }`}
                     >
                       {step.deltaPp === null
@@ -416,8 +416,8 @@ export function FinancialLabVisualCharts({
 
               {/* Legend strip inside SVG bottom */}
               <g transform={`translate(${bridgePadL}, ${bridgeH - 12})`}>
-                <rect x={0} y={-7} width={9} height={7} rx={1.5} fill="#0E1A36" />
-                <text x={13} y={0} className="fill-[#4D5670] text-[8.5px] font-mono">
+                <rect x={0} y={-7} width={9} height={7} rx={1.5} fill="#0B3B2E" />
+                <text x={13} y={0} className="fill-[#4E5A54] text-[8.5px] font-mono">
                   Retained Stake
                 </text>
                 <rect
@@ -431,37 +431,37 @@ export function FinancialLabVisualCharts({
                   stroke="#9E3B2B"
                   strokeDasharray="2 1.5"
                 />
-                <text x={105} y={0} className="fill-[#4D5670] text-[8.5px] font-mono">
+                <text x={105} y={0} className="fill-[#4E5A54] text-[8.5px] font-mono">
                   Round Dilution
                 </text>
-                <rect x={184} y={-7} width={9} height={7} rx={1.5} fill="#4A67E8" />
-                <text x={197} y={0} className="fill-[#4D5670] text-[8.5px] font-mono">
+                <rect x={184} y={-7} width={9} height={7} rx={1.5} fill="#0B3B2E" />
+                <text x={197} y={0} className="fill-[#4E5A54] text-[8.5px] font-mono">
                   Exit Ownership
                 </text>
               </g>
             </svg>
           </div>
         ) : (
-          <div className="rounded-xl bg-[#FBFBFC] border border-[#D9DCE5] p-4 text-xs text-[#4D5670]">
-            Enter positive Entry Check and Pre-Money Valuation to render the multi-round ownership dilution bridge.
+          <div className="rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-4 text-xs text-[#4E5A54]">
+            Enter your cheque and the valuation to see how your share changes.
           </div>
         )}
 
         {/* Interactive Formula Readout Footer */}
-        <div className="pt-2.5 border-t border-[#EEF0F5] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="pt-2.5 border-t border-[#F0F1EC] flex flex-wrap items-center justify-between gap-2 text-xs">
           {focusedStep ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[#3F4863]">
-              <span className="font-sans font-semibold text-[#121A2E]">{focusedStep.label}:</span>
-              <span className="text-[#0E1A36] font-bold">{focusedStep.valuePct.toFixed(2)}%</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[#4E5A54]">
+              <span className="font-sans font-semibold text-[#111715]">{focusedStep.label}:</span>
+              <span className="text-[#0B3B2E] font-bold">{focusedStep.valuePct.toFixed(2)}%</span>
               {focusedStep.cumulativeInvestedM !== null && (
                 <span>Cum. Deployed ${focusedStep.cumulativeInvestedM}M</span>
               )}
               {focusedStep.optionPoolPct !== null && (
-                <span className="text-[#1E3FBF]">Pool {focusedStep.optionPoolPct}%</span>
+                <span className="text-[#0B3B2E]">Pool {focusedStep.optionPoolPct}%</span>
               )}
             </div>
           ) : (
-            <span className="text-[#5E6680]">Hover or click any round bar to inspect dilution math.</span>
+            <span className="text-[#5F6B65]">Click a bar to see the sums.</span>
           )}
         </div>
       </div>
@@ -472,28 +472,28 @@ export function FinancialLabVisualCharts({
       <div className="dossier-sheet rounded-2xl p-5 flex flex-col justify-between space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
+            <p className="text-xs text-[#0B3B2E] font-semibold">
               Chart B · 3-Case Exit Return Comparison ({horizonYears}Y Net)
             </p>
-            <h3 className="font-serif text-lg font-semibold text-[#121A2E] leading-snug">
-              Downside / Base / Upside MOIC &amp; Net IRR
+            <h3 className="font-serif text-lg font-semibold text-[#111715] leading-snug">
+              Bad, expected and good outcomes
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#3F4863]">
-              <span className="inline-block h-2 w-2 rounded-sm bg-[#0E1A36]" /> MOIC
+            <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#4E5A54]">
+              <span className="inline-block h-2 w-2 rounded-sm bg-[#0B3B2E]" /> Times money back
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#3F4863]">
-              <span className="inline-block h-2 w-2 rounded-sm border border-[#0E1A36] bg-[#E8EAF1]" /> Net IRR
+            <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-[#4E5A54]">
+              <span className="inline-block h-2 w-2 rounded-sm border border-[#0B3B2E] bg-[#E8EAF1]" /> Yearly return
             </span>
             <button
               type="button"
               onClick={onInspectProvenance}
-              className="inline-flex items-center gap-1 rounded-full border border-[#4A67E8]/50 bg-[#EEF1FD] hover:bg-[#0E1A36] hover:text-[#B8C4F5] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#1E3FBF] transition-colors"
-              title="Open Evidence Provenance Inspector"
+              className="inline-flex items-center gap-1 rounded-full border border-[#0B3B2E]/50 bg-[#ECF3F0] hover:bg-[#0B3B2E] hover:text-[#0B3B2E] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#0B3B2E] transition-colors"
+              title="See where this came from"
             >
               <FileCheck2 className="h-2.5 w-2.5" />
-              {provenanceLabel || 'Inspect Provenance'}
+              {provenanceLabel || 'See the source'}
             </button>
           </div>
         </div>
@@ -524,8 +524,8 @@ export function FinancialLabVisualCharts({
                   patternUnits="userSpaceOnUse"
                   patternTransform="rotate(45)"
                 >
-                  <rect width="6" height="6" fill="#EEF1FD" />
-                  <line x1="0" y1="0" x2="0" y2="6" stroke="#4A67E8" strokeWidth="2.2" strokeOpacity="0.58" />
+                  <rect width="6" height="6" fill="#ECF3F0" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#0B3B2E" strokeWidth="2.2" strokeOpacity="0.58" />
                 </pattern>
                 <pattern
                   id="meridian-irr-stripe-upside"
@@ -535,7 +535,7 @@ export function FinancialLabVisualCharts({
                   patternTransform="rotate(45)"
                 >
                   <rect width="6" height="6" fill="#E8EAF1" />
-                  <line x1="0" y1="0" x2="0" y2="6" stroke="#0E1A36" strokeWidth="2.2" strokeOpacity="0.48" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#0B3B2E" strokeWidth="2.2" strokeOpacity="0.48" />
                 </pattern>
               </defs>
 
@@ -544,17 +544,17 @@ export function FinancialLabVisualCharts({
                 x={compPadL - 6}
                 y={16}
                 textAnchor="end"
-                className="fill-[#0E1A36] text-[8.5px] font-mono font-bold uppercase"
+                className="fill-[#0B3B2E] text-[8.5px] font-bold "
               >
-                MOIC (x)
+                Times money back
               </text>
               <text
                 x={compW - compPadR + 6}
                 y={16}
                 textAnchor="start"
-                className="fill-[#1E3FBF] text-[8.5px] font-mono font-bold uppercase"
+                className="fill-[#0B3B2E] text-[8.5px] font-bold "
               >
-                Net IRR
+                Yearly return
               </text>
 
               {/* Dual-axis horizontal gridlines */}
@@ -577,7 +577,7 @@ export function FinancialLabVisualCharts({
                       x={compPadL - 7}
                       y={y + 3}
                       textAnchor="end"
-                      className="fill-[#5E6680] text-[9px] font-mono tabular-nums"
+                      className="fill-[#5F6B65] text-xs font-mono tabular-nums"
                     >
                       {mTick}x
                     </text>
@@ -585,7 +585,7 @@ export function FinancialLabVisualCharts({
                       x={compW - compPadR + 7}
                       y={y + 3}
                       textAnchor="start"
-                      className="fill-[#1E3FBF] text-[9px] font-mono tabular-nums"
+                      className="fill-[#0B3B2E] text-xs font-mono tabular-nums"
                     >
                       {iTick}%
                     </text>
@@ -627,8 +627,8 @@ export function FinancialLabVisualCharts({
                       width={barW * 2 + gap + 24}
                       height={compPlotH + 58}
                       rx={8}
-                      fill={isHovered ? '#FBFBFC' : 'transparent'}
-                      stroke={isHovered ? '#B8C4F5' : 'transparent'}
+                      fill={isHovered ? '#F7F7F3' : 'transparent'}
+                      stroke={isHovered ? '#D6C39A' : 'transparent'}
                       strokeWidth={1}
                     />
 
@@ -647,7 +647,7 @@ export function FinancialLabVisualCharts({
                       y={Math.max(compPadT - 4, yM - 5)}
                       textAnchor="middle"
                       fill={st.fill}
-                      className="text-[10px] font-mono font-bold tabular-nums"
+                      className="text-xs font-mono font-bold tabular-nums"
                     >
                       {s.netMoic !== null ? `${s.netMoic.toFixed(1)}x` : '—'}
                     </text>
@@ -668,8 +668,8 @@ export function FinancialLabVisualCharts({
                       x={irrX + barW / 2}
                       y={Math.max(compPadT - 4, yI - 5)}
                       textAnchor="middle"
-                      fill={irrVal < 0 ? '#9E3B2B' : '#121A2E'}
-                      className="text-[10px] font-mono font-bold tabular-nums"
+                      fill={irrVal < 0 ? '#9E3B2B' : '#111715'}
+                      className="text-xs font-mono font-bold tabular-nums"
                     >
                       {s.netIrrPct !== null ? `${s.netIrrPct.toFixed(1)}%` : '—'}
                     </text>
@@ -680,7 +680,7 @@ export function FinancialLabVisualCharts({
                       y={compPadT + compPlotH + 17}
                       textAnchor="middle"
                       fill={st.fill}
-                      className="text-[11px] font-serif font-bold"
+                      className="text-xs font-serif font-bold"
                     >
                       {st.shortLabel}
                     </text>
@@ -688,7 +688,7 @@ export function FinancialLabVisualCharts({
                       x={centerX}
                       y={compPadT + compPlotH + 30}
                       textAnchor="middle"
-                      className="fill-[#4D5670] text-[8.5px] font-mono tabular-nums"
+                      className="fill-[#4E5A54] text-[8.5px] font-mono tabular-nums"
                     >
                       {s.arrCagrPct}% CAGR · {s.exitMultiple}x
                     </text>
@@ -696,7 +696,7 @@ export function FinancialLabVisualCharts({
                       x={centerX}
                       y={compPadT + compPlotH + 41}
                       textAnchor="middle"
-                      className="fill-[#1E3FBF] text-[8.5px] font-mono tabular-nums"
+                      className="fill-[#0B3B2E] text-[8.5px] font-mono tabular-nums"
                     >
                       EV {s.exitValuationM !== null ? `$${s.exitValuationM}M` : '—'}
                     </text>
@@ -706,15 +706,15 @@ export function FinancialLabVisualCharts({
             </svg>
           </div>
         ) : (
-          <div className="rounded-xl bg-[#FBFBFC] border border-[#D9DCE5] p-4 text-xs text-[#4D5670]">
-            Return comparison unavailable — provide positive Current ARR, Entry Check, and Pre-Money Valuation.
+          <div className="rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-4 text-xs text-[#4E5A54]">
+            Enter yearly revenue, your cheque and the valuation to see this.
           </div>
         )}
 
         {/* Interactive Scenario Readout Footer */}
-        <div className="pt-2.5 border-t border-[#EEF0F5] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="pt-2.5 border-t border-[#F0F1EC] flex flex-wrap items-center justify-between gap-2 text-xs">
           {focusedScenario && focusedScenario.netMoic !== null ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[#3F4863]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums text-[#4E5A54]">
               <span
                 className={`rounded-full border px-2 py-0.5 text-[9.5px] font-bold ${
                   SCENARIO_STYLE[focusedScenario.id].badgeCls
@@ -723,18 +723,18 @@ export function FinancialLabVisualCharts({
                 {focusedScenario.label}
               </span>
               <span>
-                Term ARR <strong className="text-[#121A2E]">${focusedScenario.terminalArrM}M</strong>
+                Term ARR <strong className="text-[#111715]">${focusedScenario.terminalArrM}M</strong>
               </span>
               <span>
-                Net Proceeds <strong className="text-[#0E1A36]">${focusedScenario.netFundProceedsM}M</strong>
+                Net Proceeds <strong className="text-[#0B3B2E]">${focusedScenario.netFundProceedsM}M</strong>
               </span>
               <span>
-                Gross <strong className="text-[#4D5670]">{focusedScenario.grossMoic}x</strong> → Net{' '}
-                <strong className="text-[#1E3FBF]">{focusedScenario.netMoic}x</strong>
+                Gross <strong className="text-[#4E5A54]">{focusedScenario.grossMoic}x</strong> → Net{' '}
+                <strong className="text-[#0B3B2E]">{focusedScenario.netMoic}x</strong>
               </span>
             </div>
           ) : (
-            <span className="text-[#5E6680]">Hover or click any scenario cluster to inspect net waterfall proceeds.</span>
+            <span className="text-[#5F6B65]">Click a group to see the payouts.</span>
           )}
         </div>
       </div>

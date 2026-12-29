@@ -71,14 +71,14 @@ interface FounderSubmissionView {
 
 const REQUEST_CATEGORIES = [
   { id: 'financial_statements', label: 'Financial Statements & P&L' },
-  { id: 'cap_table', label: 'Cap Table & SAFE Schedule' },
-  { id: 'contradiction_explanation', label: 'Contradiction Reconciliation' },
-  { id: 'customer_references', label: 'Customer References & Cohorts' },
+  { id: 'cap_table', label: 'Share ownership table' },
+  { id: 'contradiction_explanation', label: 'Explain a mismatch' },
+  { id: 'customer_references', label: 'Customer references and repeat rates' },
   { id: 'legal_regulatory', label: 'Legal & Regulatory Compliance' },
   { id: 'product_technical', label: 'Product & Technical Architecture' },
   { id: 'commercial_gtm', label: 'Commercial & GTM Economics' },
-  { id: 'governance', label: 'Board & Governance' },
-  { id: 'general', label: 'General Diligence' },
+  { id: 'governance', label: 'Board papers' },
+  { id: 'general', label: 'Something else' },
 ] as const;
 
 interface FounderPortalManagerViewProps {
@@ -157,7 +157,7 @@ export function FounderPortalManagerView({
       setInvites(data.invites || []);
       setSubmissions(data.submissions || []);
     } catch {
-      setErrorMsg('Network error loading /api/founder-portal.');
+      setErrorMsg('Could not load. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -200,7 +200,7 @@ export function FounderPortalManagerView({
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setErrorMsg(data.error || 'Failed to create diligence request.');
+        setErrorMsg(data.error || 'The request could not be saved.');
         return;
       }
       setReqTitle('');
@@ -208,7 +208,7 @@ export function FounderPortalManagerView({
       setReqDueDate('');
       setReqContradictionId('');
       await loadPortalAdmin();
-      onNotify?.('Created scoped diligence request.', 'success');
+      onNotify?.('Request added.', 'success');
     } finally {
       setCreatingReq(false);
     }
@@ -238,7 +238,7 @@ export function FounderPortalManagerView({
         error?: string;
       };
       if (!res.ok || !data.signedToken || !data.invite) {
-        setErrorMsg(data.error || 'Failed to issue expiring HMAC founder invite.');
+        setErrorMsg(data.error || 'The link could not be created. Please try again.');
         return;
       }
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -277,33 +277,14 @@ export function FounderPortalManagerView({
   return (
     <div className="space-y-6">
       {/* Masthead */}
-      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
-                Ascension V4 · Section 23 Founder Data Portal
-              </span>
-              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
-                HMAC Expiring Links · Zero Internal IC Exposure · Targeted Reruns
-              </span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
-              Founder Data Requests &amp; External Portal Manager
-            </h2>
-            <p className="text-xs text-[#C2C6D3] max-w-3xl">
-              Create structured diligence requests linked to open contradictions, issue expiring
-              HMAC-signed <code>/founder-portal/[token]</code> links (only SHA-256 hash stored in
-              SQL), and inspect uploads plus triggered incremental diligence workflows.
-            </p>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             {!fixedDealRoomId && (
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC]"
+                className="rounded-lg border border-[#CFD3C8] bg-white px-3 py-2 text-xs text-[#111715]"
               >
                 <option value="">All Deal Rooms</option>
                 {rooms.map((r) => (
@@ -316,42 +297,42 @@ export function FounderPortalManagerView({
             <button
               type="button"
               onClick={() => void loadPortalAdmin()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:border-[#0B3B2E] border border-[#CFD3C8] px-3 py-2 text-xs text-[#111715]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Sync Portal
+              Refresh
             </button>
           </div>
         </div>
       </section>
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C]">
           {errorMsg}
         </div>
       )}
 
       {/* One-Time Newly Issued Link Banner */}
       {issuedLink && (
-        <section className="rounded-2xl border-2 border-[#4A67E8] bg-[#FBFBFC] p-5 space-y-3 shadow-md">
+        <section className="rounded-2xl border-2 border-[#0B3B2E] bg-[#F7F7F3] p-5 space-y-3 shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase text-[#1E3FBF] font-bold">
+            <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-bold">
               <KeyRound className="w-4 h-4" />
-              One-Time Expiring HMAC Founder Portal URL (Only SHA-256 Hash Stored in DB)
+              Link for the founder. Copy it now, it is shown only once
             </div>
             <button
               type="button"
               onClick={() => setIssuedLink(null)}
-              className="font-mono text-[10px] underline text-[#5E6680]"
+              className="font-mono text-xs underline text-[#5F6B65]"
             >
               Dismiss
             </button>
           </div>
-          <div className="rounded-xl border border-[#D9DCE5] bg-white p-3 font-mono text-xs text-[#0E1A36] break-all">
+          <div className="rounded-xl border border-[#E2E4DD] bg-white p-3 font-mono text-xs text-[#0B3B2E] break-all">
             {issuedLink.url}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#4D5670]">
+            <span className="text-[#4E5A54]">
               Recipient: <strong>{issuedLink.founderEmail}</strong> · Company:{' '}
               <strong>{issuedLink.companyName}</strong> · Expires:{' '}
               <span className="font-mono">{issuedLink.expiresAt.slice(0, 19).replace('T', ' ')} UTC</span>
@@ -366,16 +347,16 @@ export function FounderPortalManagerView({
                     ok ? 'success' : 'warn'
                   );
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-3 py-1.5 text-xs font-semibold"
               >
-                <Copy className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                <Copy className="w-3.5 h-3.5 text-[#D6C39A]" />
                 Copy Link
               </button>
               <a
                 href={`/founder-portal/${encodeURIComponent(issuedLink.token)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0E1A36] bg-white text-[#0E1A36] hover:bg-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B2E] bg-white text-[#0B3B2E] hover:bg-[#F7F7F3] px-3 py-1.5 text-xs font-semibold"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open External Portal
@@ -388,12 +369,12 @@ export function FounderPortalManagerView({
       {/* Create Request & Issue Invite Forms */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <form onSubmit={handleCreateRequest} className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-            <Plus className="w-3.5 h-3.5" /> Create Founder Diligence Request
+          <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-semibold">
+            <Plus className="w-3.5 h-3.5" /> What do you need?
           </div>
           {!selectedRoomId && (
             <p className="text-xs text-[#92400E]">
-              Select a Deal Room above before creating a request.
+              Choose a deal above first.
             </p>
           )}
           <input
@@ -401,14 +382,14 @@ export function FounderPortalManagerView({
             required
             value={reqTitle}
             onChange={(e) => setReqTitle(e.target.value)}
-            placeholder="Request Title (e.g., Audited FY26 P&L & Cash Flow Workbook)"
-            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+            placeholder="e.g. Audited accounts for FY26"
+            className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <select
               value={reqCategory}
               onChange={(e) => setReqCategory(e.target.value)}
-              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
+              className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 text-xs"
             >
               {REQUEST_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -420,16 +401,16 @@ export function FounderPortalManagerView({
               type="date"
               value={reqDueDate}
               onChange={(e) => setReqDueDate(e.target.value)}
-              className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-2 font-mono text-xs"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-2 font-mono text-xs"
             />
           </div>
           {activeRoom && activeRoom.contradictions.length > 0 && (
             <select
               value={reqContradictionId}
               onChange={(e) => setReqContradictionId(e.target.value)}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 text-xs"
             >
-              <option value="">Link Open Contradiction (Optional)…</option>
+              <option value="">Link a mismatch (optional)</option>
               {activeRoom.contradictions.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.metricLabel} ({c.id})
@@ -441,19 +422,19 @@ export function FounderPortalManagerView({
             rows={2}
             value={reqDescription}
             onChange={(e) => setReqDescription(e.target.value)}
-            placeholder="Specific questions, required schedules, or reconciliation period…"
-            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+            placeholder="Any details for the founder"
+            className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
           />
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={creatingReq || !selectedRoomId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {creatingReq ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                <Plus className="w-3.5 h-3.5 text-[#D6C39A]" />
               )}
               Create Request
             </button>
@@ -461,8 +442,8 @@ export function FounderPortalManagerView({
         </form>
 
         <form onSubmit={handleIssueInvite} className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-            <Send className="w-3.5 h-3.5" /> Issue Expiring HMAC Founder Portal Invite
+          <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-semibold">
+            <Send className="w-3.5 h-3.5" /> Send the founder a link
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
@@ -471,12 +452,12 @@ export function FounderPortalManagerView({
               value={founderEmail}
               onChange={(e) => setFounderEmail(e.target.value)}
               placeholder="founder@company.com"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
             />
             <select
               value={expiresHours}
               onChange={(e) => setExpiresHours(Number(e.target.value))}
-              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono text-xs"
+              className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 font-mono text-xs"
             >
               <option value={24}>Expires in 24 hours</option>
               <option value={72}>Expires in 72 hours (3 days)</option>
@@ -487,12 +468,12 @@ export function FounderPortalManagerView({
 
           {requests.length > 0 && (
             <div className="space-y-1.5">
-              <div className="font-mono text-[10px] uppercase text-[#5E6680]">
+              <div className=" text-xs text-[#5F6B65]">
                 Scope Specific Requests (Leave Unchecked for All Room Requests)
               </div>
-              <div className="max-h-24 overflow-y-auto rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] p-2 space-y-1">
+              <div className="max-h-24 overflow-y-auto rounded-lg border border-[#F0F1EC] bg-[#F7F7F3] p-2 space-y-1">
                 {requests.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-xs text-[#121A2E]">
+                  <label key={r.id} className="flex items-center gap-2 text-xs text-[#111715]">
                     <input
                       type="checkbox"
                       checked={selectedRequestIds.includes(r.id)}
@@ -501,7 +482,7 @@ export function FounderPortalManagerView({
                           e.target.checked ? [...prev, r.id] : prev.filter((x) => x !== r.id)
                         )
                       }
-                      className="accent-[#0E1A36]"
+                      className="accent-[#0B3B2E]"
                     />
                     <span className="truncate">{r.title}</span>
                   </label>
@@ -511,20 +492,20 @@ export function FounderPortalManagerView({
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#0E7A55]">
-              <ShieldCheck className="w-3.5 h-3.5" /> Internal IC data strictly isolated
+            <span className="inline-flex items-center gap-1 text-xs text-[#15803D]">
+              <ShieldCheck className="w-3.5 h-3.5" /> The founder sees only your requests, never your notes or votes
             </span>
             <button
               type="submit"
               disabled={issuingInvite || !selectedRoomId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-4 py-2 text-xs font-bold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-white px-4 py-2 text-xs font-bold disabled:opacity-50"
             >
               {issuingInvite ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <KeyRound className="w-3.5 h-3.5" />
               )}
-              Generate Expiring Link
+              Create link
             </button>
           </div>
         </form>
@@ -532,43 +513,42 @@ export function FounderPortalManagerView({
 
       {/* Diligence Requests Table */}
       <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-        <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
-          Scoped Diligence Requests ({requests.length})
+        <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
+          Requests ({requests.length})
         </h3>
         {requests.length === 0 ? (
-          <p className="text-xs text-[#4D5670] py-4 text-center">
-            No diligence requests created yet. Create a request above or dispatch one directly from
-            a 20-Check Financial Forensics finding.
+          <p className="text-xs text-[#4E5A54] py-4 text-center">
+            Nothing requested yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
+                <tr className="border-b border-[#F0F1EC] text-xs text-[#5F6B65]">
                   <th className="py-2 pr-3">Request</th>
                   <th className="py-2 pr-3">Category / Due</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">Founder Output &amp; Triggered Workflows</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF0F5]">
+              <tbody className="divide-y divide-[#F0F1EC]">
                 {requests.map((r) => (
                   <tr key={r.id} className="align-top">
                     <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-[#121A2E]">{r.title}</div>
+                      <div className="font-semibold text-[#111715]">{r.title}</div>
                       {r.description && (
-                        <div className="text-[#4D5670] mt-0.5 line-clamp-2">{r.description}</div>
+                        <div className="text-[#4E5A54] mt-0.5 line-clamp-2">{r.description}</div>
                       )}
                       {r.linkedContradictionId && (
-                        <div className="font-mono text-[10px] text-[#991B1B] mt-0.5">
-                          Linked Contradiction: {r.linkedContradictionId}
+                        <div className="font-mono text-xs text-[#B91C1C] mt-0.5">
+                          Mismatch: {r.linkedContradictionId}
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-[11px] text-[#4D5670]">
+                    <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-xs text-[#4E5A54]">
                       <div>{r.category.replace(/_/g, ' ')}</div>
                       {r.dueDate && (
-                        <div className="inline-flex items-center gap-1 text-[#1E3FBF]">
+                        <div className="inline-flex items-center gap-1 text-[#0B3B2E]">
                           <CalendarClock className="w-3 h-3" /> {r.dueDate}
                         </div>
                       )}
@@ -577,24 +557,24 @@ export function FounderPortalManagerView({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                           r.status === 'submitted' || r.status === 'accepted'
-                            ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
-                            : 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]'
+                            ? 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]'
+                            : 'bg-[#ECF3F0] text-[#92400E] border-[#FDE68A]'
                         }`}
                       >
                         {r.status.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="py-2.5 text-[11px] space-y-1">
+                    <td className="py-2.5 text-xs space-y-1">
                       {r.founderResponse && (
-                        <div className="text-[#121A2E]">{r.founderResponse}</div>
+                        <div className="text-[#111715]">{r.founderResponse}</div>
                       )}
                       {r.submittedDocumentIds.length > 0 && (
-                        <div className="font-mono text-[10px] text-[#0E7A55]">
-                          Docs ingested: {r.submittedDocumentIds.join(', ')}
+                        <div className="font-mono text-xs text-[#15803D]">
+                          Files: {r.submittedDocumentIds.join(', ')}
                         </div>
                       )}
                       {r.triggeredWorkflowIds.length > 0 && (
-                        <div className="font-mono text-[10px] text-[#1E3FBF]">
+                        <div className="font-mono text-xs text-[#0B3B2E]">
                           Incremental workflows triggered: {r.triggeredWorkflowIds.join(', ')}
                         </div>
                       )}
@@ -613,11 +593,11 @@ export function FounderPortalManagerView({
       {/* Invites & Submissions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
-            Active &amp; Historical Invites ({invites.length})
+          <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
+            Links sent ({invites.length})
           </h3>
           {invites.length === 0 ? (
-            <p className="text-xs text-[#4D5670]">No founder portal invites issued yet.</p>
+            <p className="text-xs text-[#4E5A54]">No links sent yet.</p>
           ) : (
             <div className="space-y-2.5">
               {invites.map((inv) => {
@@ -625,29 +605,29 @@ export function FounderPortalManagerView({
                 return (
                   <div
                     key={inv.id}
-                    className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-[#121A2E]">
+                      <div className="font-semibold text-[#111715]">
                         {inv.companyName} · {inv.founderEmail}
                       </div>
-                      <div className="font-mono text-[10px] text-[#4D5670] mt-0.5">
+                      <div className="font-mono text-xs text-[#4E5A54] mt-0.5">
                         ID: {inv.id} · Expires: {inv.expiresAt.slice(0, 16).replace('T', ' ')} UTC
                       </div>
                     </div>
                     {inv.revokedAt ? (
-                      <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-0.5 font-mono text-[10px] text-[#991B1B]">
+                      <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-0.5 font-mono text-xs text-[#B91C1C]">
                         Revoked
                       </span>
                     ) : expired ? (
-                      <span className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px] text-[#5E6680]">
+                      <span className="rounded-full bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-0.5 font-mono text-xs text-[#5F6B65]">
                         Expired
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => void handleRevokeInvite(inv.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-2.5 py-1 text-[11px] font-semibold text-[#991B1B]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#B91C1C]"
                       >
                         <Ban className="w-3 h-3" /> Revoke
                       </button>
@@ -660,37 +640,37 @@ export function FounderPortalManagerView({
         </section>
 
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
-            Incoming Founder Submissions ({submissions.length})
+          <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
+            Received from founders ({submissions.length})
           </h3>
           {submissions.length === 0 ? (
-            <p className="text-xs text-[#4D5670]">No founder uploads or responses received yet.</p>
+            <p className="text-xs text-[#4E5A54]">No founder uploads or responses received yet.</p>
           ) : (
             <div className="space-y-2.5">
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 text-xs space-y-1"
+                  className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#0E1A36]">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#0B3B2E]">
                       {sub.filename ? (
                         <>
-                          <FileText className="w-3.5 h-3.5 text-[#1E3FBF]" /> {sub.filename}
+                          <FileText className="w-3.5 h-3.5 text-[#0B3B2E]" /> {sub.filename}
                         </>
                       ) : (
                         <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A55]" /> Written Response
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" /> Written Response
                         </>
                       )}
                     </span>
-                    <span className="font-mono text-[10px] text-[#5E6680]">
+                    <span className="font-mono text-xs text-[#5F6B65]">
                       {sub.submittedAt.slice(0, 16).replace('T', ' ')}
                     </span>
                   </div>
-                  {sub.answerText && <p className="text-[#343A4E]">{sub.answerText}</p>}
-                  <div className="font-mono text-[10px] text-[#5E6680]">
-                    By {sub.submittedByEmail} · SHA-256: {sub.payloadHash.slice(0, 16)}…
+                  {sub.answerText && <p className="text-[#4E5A54]">{sub.answerText}</p>}
+                  <div className="font-mono text-xs text-[#5F6B65]">
+                    By {sub.submittedByEmail} · File check: {sub.payloadHash.slice(0, 16)}…
                   </div>
                 </div>
               ))}

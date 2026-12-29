@@ -75,7 +75,6 @@ interface AscensionPlatformDockProps {
   uxLayer: UxLayer;
   onUxLayerChange: (layer: UxLayer) => void;
   onPrincipalChange?: (principal: RequestPrincipal) => void;
-  defaultCollapsed?: boolean;
 }
 
 type DrawerMode = null | 'assistant' | 'evidence' | 'ops' | 'org';
@@ -122,13 +121,8 @@ export function AscensionPlatformDock({
   uxLayer,
   onUxLayerChange,
   onPrincipalChange,
-  defaultCollapsed = true,
 }: AscensionPlatformDockProps) {
   const [drawer, setDrawer] = useState<DrawerMode>(null);
-  const [dockCollapsed, setDockCollapsed] = useState(defaultCollapsed);
-  useEffect(() => {
-    if (window.matchMedia('(max-width: 767px)').matches) setDockCollapsed(true);
-  }, []);
   const [opsTab, setOpsTab] = useState<OpsSubTab>('runs');
 
   const [principal, setPrincipal] = useState<RequestPrincipal | null>(null);
@@ -519,14 +513,15 @@ export function AscensionPlatformDock({
     });
     const data = await res.json();
     if (!res.ok) {
-      flash(data.error || 'Login failed', 'err');
+      flash(data.error || 'That did not work. Check your email and password.', 'err');
       return;
     }
     await loadAuthMe();
     await loadOrg();
     await loadRuns();
     window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
-    flash(`Signed in as ${data.principal.email} (${data.principal.role})`);
+    setLoginPassword('');
+    setDrawer(null);
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -543,7 +538,7 @@ export function AscensionPlatformDock({
     });
     const data = await res.json();
     if (!res.ok) {
-      flash(data.error || 'Registration failed', 'err');
+      flash(data.error || 'The account could not be created. Please try again.', 'err');
       return;
     }
     await loadAuthMe();
@@ -552,14 +547,15 @@ export function AscensionPlatformDock({
     await loadEvidence();
     await loadMemory();
     window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
-    flash(`Created isolated organisation "${data.principal.orgName}"`);
+    setRegPassword('');
+    setDrawer(null);
   };
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     await loadAuthMe();
     window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
-    flash('Signed out to default workspace preview.');
+    flash('You are signed out.');
   };
 
   const handleInvite = async (e: React.FormEvent) => {
@@ -598,7 +594,7 @@ export function AscensionPlatformDock({
       await loadEvidence();
       await loadMemory();
       window.dispatchEvent(new CustomEvent('ascension:auth-changed'));
-      flash('Switched active tenant organisation.');
+      flash('Switched account.');
     }
   };
 
@@ -607,14 +603,12 @@ export function AscensionPlatformDock({
       const custom = ev as CustomEvent<{ query?: string }>;
       const q = custom.detail?.query ?? '';
       setEvidenceSearch(q);
-      setDockCollapsed(false);
       setDrawer('evidence');
       void loadEvidence(q);
     };
     const orgHandler = (ev: Event) => {
       const custom = ev as CustomEvent<{ tab?: 'login' | 'register' }>;
       setAuthTab(custom.detail?.tab ?? 'register');
-      setDockCollapsed(false);
       setDrawer('org');
       void loadOrg();
     };
@@ -635,117 +629,17 @@ export function AscensionPlatformDock({
   return (
     <>
       {/* Quiet Bottom-Right Sovereign Ivory Assistant Pill (Collapsed by Default) */}
-      {dockCollapsed ? (
-        <button
-          type="button"
-          onClick={() => setDockCollapsed(false)}
-          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#E2E4DD] bg-[#FFFFFF]/95 backdrop-blur-md px-3.5 py-2 text-xs font-medium text-[#111715] shadow-md hover:border-[#0B3B2E]/50 hover:shadow-lg transition"
-          title="Open MeridianVC Assistant, Evidence & Organisation Controls"
-        >
-          <span className="h-2 w-2 rounded-full bg-[#0B3B2E]" />
-          <span>Assistant</span>
-          {pendingApprovals > 0 && (
-            <span className="rounded-full bg-[#B45309] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
-              {pendingApprovals}
-            </span>
-          )}
-        </button>
-      ) : (
-      <div
-        className={`fixed bottom-4 right-4 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border px-2.5 py-2 shadow-2xl backdrop-blur-md ${theme.panelBg} ${theme.borderColor}`}
+      <button
+        type="button"
+        onClick={() => setDrawer('assistant')}
+        className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#CFD3C8] bg-white px-4 py-2.5 text-xs font-medium text-[#111715] shadow-md transition-colors hover:border-[#0B3B2E]"
       >
-        {/* Progressive Disclosure UX Layer Switch */}
-        <div
-          className={`hidden sm:flex items-center rounded-xl border p-0.5 text-[10px] font-mono ${theme.cardBg} ${theme.borderColor}`}
-          title="Progressive Disclosure Depth"
-        >
-          {(['executive', 'operator', 'advanced'] as UxLayer[]).map((layer) => (
-            <button
-              key={layer}
-              type="button"
-              onClick={() => onUxLayerChange(layer)}
-              className={`rounded-lg px-2 py-1 uppercase tracking-wider transition ${
-                uxLayer === layer
-                  ? `${theme.accentBg} ${theme.accentText} font-semibold`
-                  : `${theme.mutedText} hover:opacity-100`
-              }`}
-            >
-              {layer === 'executive' ? 'Exec' : layer === 'operator' ? 'Ops' : 'Adv'}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setDrawer(drawer === 'assistant' ? null : 'assistant')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
-            drawer === 'assistant'
-              ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
-          }`}
-        >
-          <Bot className="h-3.5 w-3.5" />
-          <span>AI Workspace</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setDrawer(drawer === 'evidence' ? null : 'evidence')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-            drawer === 'evidence'
-              ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
-          }`}
-        >
-          <FileCheck2 className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Evidence</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setDrawer(drawer === 'ops' ? null : 'ops')}
-          className={`relative inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-            drawer === 'ops'
-              ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
-          }`}
-        >
-          <Brain className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Control &amp; Memory</span>
-          {pendingApprovals > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.2 font-mono text-[9px] font-bold text-black">
-              {pendingApprovals}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setDrawer(drawer === 'org' ? null : 'org')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
-            drawer === 'org'
-              ? `${theme.accentBg} ${theme.accentText}`
-              : `${theme.cardBg} ${theme.primaryText} border ${theme.borderColor} hover:opacity-90`
-          }`}
-          title="Organisation, Auth & RBAC"
-        >
-          <Lock className="h-3.5 w-3.5" />
-          <span className="max-w-[110px] truncate font-mono text-[10px]">
-            {principal ? `${principal.orgSlug} · ${principal.role}` : 'Org'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setDockCollapsed(true)}
-          className={`rounded-xl border px-2 py-1.5 text-xs font-mono leading-none transition hover:opacity-80 ${theme.cardBg} ${theme.mutedText} ${theme.borderColor}`}
-          title="Minimize platform dock"
-          aria-label="Minimize platform dock"
-        >
-          −
-        </button>
-      </div>
-      )}
+        <Bot className="h-4 w-4 text-[#0B3B2E]" aria-hidden />
+        Ask a question
+        {pendingApprovals > 0 && (
+          <span className="rounded-full bg-[#B45309] px-1.5 py-0.5 text-xs font-semibold text-white">{pendingApprovals}</span>
+        )}
+      </button>
 
       {/* Slide-Over Enterprise Platform Drawer */}
       {drawer && (
@@ -757,24 +651,19 @@ export function AscensionPlatformDock({
             <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.borderColor}`}>
               <div>
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 opacity-80" />
-                  <h2 className="text-sm font-bold tracking-tight">
-                    {drawer === 'assistant' && `${appName} Context-Aware AI Workspace`}
-                    {drawer === 'evidence' && 'Evidence & Provenance Inspector'}
-                    {drawer === 'ops' && 'Agent Control Plane, Org Memory & Impact Ledger'}
-                    {drawer === 'org' && 'Organisation Auth, Multi-Tenancy & RBAC'}
+                                    <h2 className="font-serif text-[24px]">
+                    {drawer === 'assistant' && 'Ask a question'}
+                    {drawer === 'evidence' && 'Sources'}
+                    {drawer === 'ops' && 'Activity'}
+                    {drawer === 'org' && 'Your account'}
                   </h2>
                 </div>
-                <p className={`mt-0.5 font-mono text-[10px] ${theme.mutedText}`}>
-                  Org: {principal?.orgName || 'Loading'} · Role: {principal?.role || 'guest'} · Store: {storageMode}
-                  {activeEntityName ? ` · Focus: ${activeEntityName}` : ''}
-                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawer(null)}
                 className={`rounded-lg border p-1.5 ${theme.cardBg} ${theme.borderColor}`}
-                aria-label="Close platform drawer"
+                aria-label="Close"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -792,20 +681,31 @@ export function AscensionPlatformDock({
               </div>
             )}
 
+            {drawer !== 'org' && (
+              <div className="flex gap-1.5 px-5 pt-3">
+                {([['assistant', 'Ask'], ['evidence', 'Sources'], ['ops', 'Activity']] as const).map(([id, label]) => (
+                  <button key={id} type="button" onClick={() => setDrawer(id)} aria-pressed={drawer === id}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium ${drawer === id ? 'bg-[#0B3B2E] text-[#F7F7F3]' : 'text-[#4E5A54] hover:bg-[#F0F1EC]'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               {/* ================= ASSISTANT DRAWER ================= */}
               {drawer === 'assistant' && (
                 <div className="space-y-4">
                   <form onSubmit={handleAssistantSubmit} className="space-y-2.5">
-                    <label className={`block font-mono text-[10px] uppercase tracking-wider ${theme.mutedText}`}>
-                      Ask across scoped Evidence, Organisational Memory &amp; Active Context
+                    <label className={`block text-xs ${theme.mutedText}`}>
+                      Ask a question about your deals
                     </label>
                     <textarea
                       rows={3}
                       value={assistantQuery}
                       onChange={(e) => setAssistantQuery(e.target.value)}
-                      placeholder="e.g. What discrepancies or historical lessons apply to this company, and should we run an adversarial check?"
+                      placeholder="e.g. What should I ask this founder?"
                       className={inputCls}
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -850,12 +750,12 @@ export function AscensionPlatformDock({
                               className={`block w-full rounded-lg border p-2 text-left text-xs transition hover:opacity-90 ${theme.panelBg} ${theme.borderColor}`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-[10px] font-bold">{ev.id}</span>
-                                <span className={`font-mono text-[10px] ${theme.mutedText}`}>
+                                <span className="font-mono text-xs font-bold">{ev.id}</span>
+                                <span className={`font-mono text-xs ${theme.mutedText}`}>
                                   {ev.classification} · {ev.freshness}
                                 </span>
                               </div>
-                              <div className="mt-0.5 text-[11px]">{ev.claim}</div>
+                              <div className="mt-0.5 text-xs">{ev.claim}</div>
                             </button>
                           ))}
                         </div>
@@ -867,7 +767,7 @@ export function AscensionPlatformDock({
                             <AlertTriangle className="h-3.5 w-3.5" />
                             Detected Knowledge Gaps / Uncertainty
                           </div>
-                          <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11px]">
+                          <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs">
                             {assistantReply.knowledgeGaps.map((g, i) => (
                               <li key={i}>{g}</li>
                             ))}
@@ -885,19 +785,19 @@ export function AscensionPlatformDock({
                   {evidenceAudit && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Total Claims</div>
+                        <div className={` text-xs ${theme.mutedText}`}>Total Claims</div>
                         <div className="text-lg font-bold tabular-nums">{evidenceAudit.totalClaims}</div>
                       </div>
                       <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Verified Facts</div>
+                        <div className={` text-xs ${theme.mutedText}`}>Verified Facts</div>
                         <div className="text-lg font-bold text-emerald-500 tabular-nums">{evidenceAudit.verifiedCount}</div>
                       </div>
                       <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Contradictions</div>
+                        <div className={` text-xs ${theme.mutedText}`}>Contradictions</div>
                         <div className="text-lg font-bold text-amber-500 tabular-nums">{evidenceAudit.contradictionPairs.length}</div>
                       </div>
                       <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Stale / Circular</div>
+                        <div className={` text-xs ${theme.mutedText}`}>Stale / Circular</div>
                         <div className="text-lg font-bold text-rose-500 tabular-nums">
                           {evidenceAudit.staleIds.length}/{evidenceAudit.circularCitationChains.length}
                         </div>
@@ -930,7 +830,7 @@ export function AscensionPlatformDock({
                       <div key={ev.id} className={`rounded-xl border p-3 space-y-1.5 ${theme.cardBg} ${theme.borderColor}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[10px] font-bold">{ev.id}</span>
+                            <span className="font-mono text-xs font-bold">{ev.id}</span>
                             <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold ${
                               ev.classification === 'verified_fact'
                                 ? 'bg-emerald-500/20 text-emerald-500'
@@ -940,26 +840,26 @@ export function AscensionPlatformDock({
                             }`}>
                               {CLASSIFICATION_LABELS[ev.classification]}
                             </span>
-                            <span className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>
+                            <span className={` text-xs ${theme.mutedText}`}>
                               {ev.freshness} · rel {ev.sourceReliability}/100 · v{ev.evidenceVersion}
                             </span>
                           </div>
                           {ev.restrictedRoomId && (
-                            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] text-rose-400">
+                            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-xs text-rose-400">
                               RESTRICTED: {ev.restrictedRoomId}
                             </span>
                           )}
                         </div>
                         <div className="text-xs font-medium">{ev.claim}</div>
-                        <blockquote className={`border-l-2 pl-2.5 text-[11px] italic ${theme.mutedText} ${theme.borderColor}`}>
+                        <blockquote className={`border-l-2 pl-2.5 text-xs italic ${theme.mutedText} ${theme.borderColor}`}>
                           &ldquo;{ev.excerpt}&rdquo;
                         </blockquote>
-                        <div className={`flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] ${theme.mutedText}`}>
+                        <div className={`flex flex-wrap items-center justify-between gap-2 font-mono text-xs ${theme.mutedText}`}>
                           <span>Source: {ev.documentRef}{ev.sectionRef ? ` (${ev.sectionRef})` : ''}</span>
                           <span>Retrieved: {ev.retrievedAt.slice(0, 10)}</span>
                         </div>
                         {ev.contradictsEvidenceIds.length > 0 && (
-                          <div className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 font-mono text-[10px] text-amber-500">
+                          <div className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 font-mono text-xs text-amber-500">
                             Contradicts: {ev.contradictsEvidenceIds.join(', ')}
                           </div>
                         )}
@@ -969,7 +869,7 @@ export function AscensionPlatformDock({
 
                   {/* Record New Evidence */}
                   <form onSubmit={handleAddEvidence} className={`space-y-2 rounded-xl border p-3.5 ${theme.cardBg} ${theme.borderColor}`}>
-                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+                    <div className=" text-xs font-semibold ">
                       + Record Traceable Evidence Claim
                     </div>
                     <input
@@ -1003,7 +903,7 @@ export function AscensionPlatformDock({
                       type="text"
                       value={newExcerpt}
                       onChange={(e) => setNewExcerpt(e.target.value)}
-                      placeholder="Verbatim supporting excerpt"
+                      placeholder="The exact words"
                       className={inputCls}
                     />
                     <button
@@ -1011,7 +911,7 @@ export function AscensionPlatformDock({
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${theme.accentBg} ${theme.accentText}`}
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Commit Evidence to Provenance Ledger
+                      Save source
                     </button>
                   </form>
                 </div>
@@ -1023,7 +923,7 @@ export function AscensionPlatformDock({
                   <div className={`flex flex-wrap gap-1.5 rounded-xl border p-1 ${theme.cardBg} ${theme.borderColor}`}>
                     {([
                       { id: 'runs', label: 'Control Plane', icon: Activity },
-                      { id: 'memory', label: 'Org Memory & Graph', icon: Database },
+                      { id: 'memory', label: 'Notes', icon: Database },
                       { id: 'impact', label: 'Outcome Impact', icon: TrendingUp },
                       { id: 'monitor', label: 'Monitor Loop F', icon: Radio },
                     ] as const).map((t) => {
@@ -1047,7 +947,7 @@ export function AscensionPlatformDock({
                   {opsTab === 'runs' && (
                     <div className="space-y-4">
                       <form onSubmit={handleCreateRun} className={`space-y-2.5 rounded-xl border p-3.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">
+                        <div className=" text-xs font-semibold ">
                           Launch Bounded Agentic Loop (Server-Durable)
                         </div>
                         <input
@@ -1064,7 +964,7 @@ export function AscensionPlatformDock({
                             className={`${inputCls} !w-auto`}
                           >
                             <option value="A_research" className="text-black">Loop A: Research</option>
-                            <option value="B_adversarial" className="text-black">Loop B: Adversarial Critic</option>
+                            <option value="B_adversarial" className="text-black">Argue against it</option>
                             <option value="C_decision" className="text-black">Loop C: Decision Gate</option>
                             <option value="D_execution" className="text-black">Loop D: Approved Execution</option>
                             <option value="E_outcome_learning" className="text-black">Loop E: Outcome Learning</option>
@@ -1094,8 +994,8 @@ export function AscensionPlatformDock({
                           <div key={r.id} className={`rounded-xl border p-3 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-[10px] font-bold">{r.id}</span>
-                                <span className="rounded bg-current/10 px-1.5 py-0.5 font-mono text-[9px]">{r.loopType}</span>
+                                <span className="font-mono text-xs font-bold">{r.id}</span>
+                                <span className="rounded bg-current/10 px-1.5 py-0.5 font-mono text-xs">{r.loopType}</span>
                                 <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase ${
                                   r.state === 'completed'
                                     ? 'bg-emerald-500/20 text-emerald-500'
@@ -1108,18 +1008,18 @@ export function AscensionPlatformDock({
                                   {r.state.replace(/_/g, ' ')}
                                 </span>
                               </div>
-                              <span className={`font-mono text-[10px] ${theme.mutedText}`}>
+                              <span className={`font-mono text-xs ${theme.mutedText}`}>
                                 {r.resourceUsage.iterationsUsed}/{r.budget.maxIterations} iters · {r.resourceUsage.elapsedMs}ms
                               </span>
                             </div>
                             <div className="text-xs font-medium">{r.objective}</div>
                             <div className="space-y-1">
                               {r.steps.map((s) => (
-                                <div key={s.stepId} className={`flex items-center justify-between text-[11px] ${theme.mutedText}`}>
+                                <div key={s.stepId} className={`flex items-center justify-between text-xs ${theme.mutedText}`}>
                                   <span>
                                     {s.iteration}. {s.name} ({s.status})
                                   </span>
-                                  <span className="font-mono text-[10px]">
+                                  <span className="font-mono text-xs">
                                     {s.durationMs !== null && s.durationMs !== undefined ? `${s.durationMs}ms` : 'pending'}
                                   </span>
                                 </div>
@@ -1131,14 +1031,14 @@ export function AscensionPlatformDock({
                                   <button
                                     type="button"
                                     onClick={() => void handleRunAction(r.id, 'approve')}
-                                    className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                                    className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
                                   >
                                     <CheckCircle2 className="h-3 w-3" /> Approve
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => void handleRunAction(r.id, 'reject')}
-                                    className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                                    className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white"
                                   >
                                     <XCircle className="h-3 w-3" /> Reject
                                   </button>
@@ -1157,7 +1057,7 @@ export function AscensionPlatformDock({
                                 <button
                                   type="button"
                                   onClick={() => void handleRunAction(r.id, 'resume')}
-                                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] ${theme.borderColor}`}
+                                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${theme.borderColor}`}
                                 >
                                   <Play className="h-3 w-3" /> Resume
                                 </button>
@@ -1166,7 +1066,7 @@ export function AscensionPlatformDock({
                                 <button
                                   type="button"
                                   onClick={() => void handleRunAction(r.id, 'retry_dlq')}
-                                  className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-black"
+                                  className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold text-black"
                                 >
                                   <RotateCcw className="h-3 w-3" /> Retry DLQ
                                 </button>
@@ -1178,7 +1078,7 @@ export function AscensionPlatformDock({
 
                       {agents.length > 0 && (
                         <div className={`rounded-xl border p-3 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
-                          <div className="font-mono text-[10px] font-semibold uppercase">
+                          <div className=" text-xs font-semibold ">
                             Scoped Agent Registry ({agents.length} Specialist Agents)
                           </div>
                           {agents.map((ag) => (
@@ -1189,7 +1089,7 @@ export function AscensionPlatformDock({
                                   Tools: {ag.allowedTools.join(', ')} · Approval gates: {ag.requiresApprovalFor.join(', ')}
                                 </div>
                               </div>
-                              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] text-emerald-500">
+                              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-500">
                                 {ag.healthStatus}
                               </span>
                             </div>
@@ -1226,7 +1126,7 @@ export function AscensionPlatformDock({
                         {memories.map((m) => (
                           <div key={m.id} className={`rounded-xl border p-3 space-y-1 ${theme.cardBg} ${theme.borderColor}`}>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="rounded bg-current/10 px-1.5 py-0.5 font-mono text-[9px] uppercase font-semibold">
+                              <span className="rounded bg-current/10 px-1.5 py-0.5 text-xs font-semibold">
                                 {m.layer}
                               </span>
                               <span className={`font-mono text-[10px] ${theme.mutedText}`}>
@@ -1240,7 +1140,7 @@ export function AscensionPlatformDock({
                       </div>
 
                       <div className={`rounded-xl border p-3 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">
+                        <div className=" text-xs font-semibold ">
                           Entity Relationship Graph ({entities.length} Nodes · {edges.length} Temporal Edges)
                         </div>
                         {entities.map((ent) => (
@@ -1252,7 +1152,7 @@ export function AscensionPlatformDock({
                               </span>
                             </div>
                             {ent.snapshots[ent.snapshots.length - 1] && (
-                              <div className={`mt-0.5 text-[11px] ${theme.mutedText}`}>
+                              <div className={`mt-0.5 text-xs ${theme.mutedText}`}>
                                 Latest: {ent.snapshots[ent.snapshots.length - 1].summary}
                               </div>
                             )}
@@ -1261,7 +1161,7 @@ export function AscensionPlatformDock({
                       </div>
 
                       <form onSubmit={handleWriteMemory} className={`space-y-2 rounded-xl border p-3 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">+ Write Immutable Org Memory</div>
+                        <div className=" text-xs font-semibold ">Add a note</div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <input
                             type="text"
@@ -1285,14 +1185,14 @@ export function AscensionPlatformDock({
                           rows={2}
                           value={newMemContent}
                           onChange={(e) => setNewMemContent(e.target.value)}
-                          placeholder="Verified organisational rule, historical lesson, or context..."
+                          placeholder="A rule or lesson for your team"
                           className={inputCls}
                         />
                         <button
                           type="submit"
                           className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${theme.accentBg} ${theme.accentText}`}
                         >
-                          Save to Org Memory
+                          Save note
                         </button>
                       </form>
                     </div>
@@ -1304,26 +1204,26 @@ export function AscensionPlatformDock({
                         <>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                              <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Measured Logs</div>
+                              <div className={` text-xs ${theme.mutedText}`}>Measured Logs</div>
                               <div className="text-lg font-bold text-emerald-500 tabular-nums">{impactSummary.measuredCount}</div>
                             </div>
                             <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                              <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Acceptance Rate</div>
+                              <div className={` text-xs ${theme.mutedText}`}>Acceptance Rate</div>
                               <div className="text-lg font-bold tabular-nums">
                                 {impactSummary.acceptanceRatePct !== null ? `${impactSummary.acceptanceRatePct}%` : '—'}
                               </div>
                             </div>
                             <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                              <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Measured Time Saved</div>
+                              <div className={` text-xs ${theme.mutedText}`}>Measured Time Saved</div>
                               <div className="text-lg font-bold tabular-nums">{impactSummary.measuredMinutesRecovered}m</div>
                             </div>
                             <div className={`rounded-xl border p-2.5 ${theme.cardBg} ${theme.borderColor}`}>
-                              <div className={`font-mono text-[9px] uppercase ${theme.mutedText}`}>Loop E Corrections</div>
+                              <div className={` text-xs ${theme.mutedText}`}>Loop E Corrections</div>
                               <div className="text-lg font-bold text-amber-500 tabular-nums">{impactSummary.correctionCount}</div>
                             </div>
                           </div>
-                          <div className={`rounded-lg border p-2.5 text-[11px] ${theme.cardBg} ${theme.borderColor} ${theme.mutedText}`}>
-                            <strong>Epistemic Separation:</strong> {impactSummary.policyDisclosure}
+                          <div className={`rounded-lg border p-2.5 text-xs ${theme.cardBg} ${theme.borderColor} ${theme.mutedText}`}>
+                            <strong>Note:</strong> {impactSummary.policyDisclosure}
                           </div>
                           <a
                             href="/api/outcomes?format=markdown"
@@ -1336,7 +1236,7 @@ export function AscensionPlatformDock({
                       )}
 
                       <form onSubmit={handleLogOutcome} className={`space-y-2 rounded-xl border p-3.5 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">
+                        <div className=" text-xs font-semibold ">
                           + Log Real Outcome &amp; User Correction (Loop E)
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -1414,8 +1314,8 @@ export function AscensionPlatformDock({
                       <div className="space-y-2">
                         {outcomes.slice(0, 10).map((o) => (
                           <div key={o.id} className={`rounded-xl border p-2.5 text-xs ${theme.cardBg} ${theme.borderColor}`}>
-                            <div className="flex items-center justify-between font-mono text-[10px]">
-                              <span className="uppercase font-bold">{o.metricBasis} · {o.category}</span>
+                            <div className="flex items-center justify-between font-mono text-xs">
+                              <span className=" font-bold">{o.metricBasis} · {o.category}</span>
                               <span className={theme.mutedText}>{o.createdAt.slice(0, 10)}</span>
                             </div>
                             <div className="mt-1">Expected: {o.expectedOutcome}</div>
@@ -1451,29 +1351,29 @@ export function AscensionPlatformDock({
                         <div key={m.id} className={`rounded-xl border p-3 text-xs ${theme.cardBg} ${theme.borderColor}`}>
                           <div className="flex items-center justify-between">
                             <span className="font-semibold">{m.label}</span>
-                            <span className="font-mono text-[10px] uppercase text-emerald-500">{m.lastStatus}</span>
+                            <span className=" text-xs text-emerald-500">{m.lastStatus}</span>
                           </div>
-                          <div className={`mt-1 font-mono text-[10px] ${theme.mutedText}`}>
+                          <div className={`mt-1 font-mono text-xs ${theme.mutedText}`}>
                             Every {m.cadenceMinutes}m · Fingerprints tracked: {m.seenFingerprints.length} · Last deltas: {m.lastDeltaCount}
                           </div>
                         </div>
                       ))}
 
                       <div className="space-y-2">
-                        <div className="font-mono text-[10px] uppercase font-semibold">
+                        <div className=" text-xs font-semibold">
                           Proactive Notifications ({notifications.length})
                         </div>
                         {notifications.map((n) => (
                           <div key={n.id} className={`rounded-xl border p-3 text-xs ${theme.cardBg} ${theme.borderColor}`}>
                             <div className="flex items-center justify-between">
                               <span className="font-semibold">{n.title}</span>
-                              <span className={`font-mono text-[9px] uppercase ${
-                                n.severity === 'critical' ? 'text-rose-400' : 'text-amber-500'
-                              }`}>
+                              <span className={` text-xs ${
+ n.severity === 'critical' ? 'text-rose-400' : 'text-amber-500'
+ }`}>
                                 {n.severity}
                               </span>
                             </div>
-                            <div className={`mt-1 text-[11px] ${theme.mutedText}`}>{n.body}</div>
+                            <div className={`mt-1 text-xs ${theme.mutedText}`}>{n.body}</div>
                           </div>
                         ))}
                       </div>
@@ -1485,12 +1385,12 @@ export function AscensionPlatformDock({
               {/* ================= ORG / AUTH / RBAC DRAWER ================= */}
               {drawer === 'org' && (
                 <div className="space-y-4">
-                  <div className={`rounded-xl border p-3.5 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
+                  {principal?.authenticated && (<div className={`rounded-xl border p-3.5 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold">{principal?.displayName}</div>
                         <div className={`font-mono text-[10px] ${theme.mutedText}`}>
-                          {principal?.email} · Auth: {principal?.authMode} · Audit records: {auditCount}
+                          {principal?.email}, {principal?.orgName}
                         </div>
                       </div>
                       {principal?.authenticated && (
@@ -1510,7 +1410,7 @@ export function AscensionPlatformDock({
                             key={o.id}
                             type="button"
                             onClick={() => void handleSwitchOrg(o.id)}
-                            className={`rounded-lg px-2.5 py-1 font-mono text-[10px] border ${
+                            className={`rounded-lg px-2.5 py-1 font-mono text-xs border ${
                               o.id === principal.orgId
                                 ? `${theme.accentBg} ${theme.accentText}`
                                 : theme.borderColor
@@ -1521,14 +1421,14 @@ export function AscensionPlatformDock({
                         ))}
                       </div>
                     )}
-                  </div>
+                  </div>)}
 
                   <div className={`flex gap-1 rounded-xl border p-1 ${theme.cardBg} ${theme.borderColor}`}>
                     {([
-                      { id: 'login', label: 'Sign In', icon: LogIn },
-                      { id: 'register', label: 'Create Isolated Org', icon: Layers },
-                      { id: 'team', label: 'Team & RBAC', icon: Users },
-                    ] as const).map((t) => {
+                      { id: 'login', label: 'Sign in', icon: LogIn },
+                      { id: 'register', label: 'Create account', icon: Layers },
+                      { id: 'team', label: 'Team', icon: Users },
+                    ] as const).filter((t) => (t.id === 'team') === Boolean(principal?.authenticated)).map((t) => {
                       const Icon = t.icon;
                       return (
                         <button
@@ -1536,7 +1436,7 @@ export function AscensionPlatformDock({
                           type="button"
                           onClick={() => setAuthTab(t.id)}
                           className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                            authTab === t.id ? `${theme.accentBg} ${theme.accentText}` : theme.mutedText
+                            (principal?.authenticated ? t.id === 'team' : authTab === t.id || (authTab === 'team' && t.id === 'login')) ? `${theme.accentBg} ${theme.accentText}` : theme.mutedText
                           }`}
                         >
                           <Icon className="h-3.5 w-3.5" />
@@ -1546,82 +1446,94 @@ export function AscensionPlatformDock({
                     })}
                   </div>
 
-                  {authTab === 'login' && (
+                  {!principal?.authenticated && authTab !== 'register' && (
                     <form onSubmit={handleLogin} className={`space-y-2.5 rounded-xl border p-3.5 ${theme.cardBg} ${theme.borderColor}`}>
-                      <div className="text-xs font-semibold">Sign In with Signed HttpOnly Session Cookie</div>
+                      <div className="text-xs font-semibold">Sign in</div>
+                      <label className="block space-y-1 text-xs font-medium"><span>Work email</span>
                       <input
+                          required autoComplete="email"
                         type="email"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="Work email"
                         className={inputCls}
                       />
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium"><span>Password</span>
                       <input
+                          required autoComplete="current-password"
                         type="password"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="Password"
                         className={inputCls}
                       />
+                      </label>
                       <div className={`font-mono text-[10px] ${theme.mutedText}`}>
-                        Sign in with your registered organisation credentials, or create a new tenant-isolated workspace under Register.
+                        New here? Choose Create account above.
                       </div>
                       <button
                         type="submit"
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${theme.accentBg} ${theme.accentText}`}
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
-                        Authenticate Session
+                        Sign in
                       </button>
                     </form>
                   )}
 
-                  {authTab === 'register' && (
+                  {!principal?.authenticated && authTab === 'register' && (
                     <form onSubmit={handleRegister} className={`space-y-2.5 rounded-xl border p-3.5 ${theme.cardBg} ${theme.borderColor}`}>
-                      <div className="text-xs font-semibold">Onboard a Brand-New Tenant-Isolated Organisation</div>
+                      <div className="text-xs font-semibold">Create your account</div>
+                      <label className="block space-y-1 text-xs font-medium"><span>Fund or team name</span>
                       <input
+                          required autoComplete="organization"
                         type="text"
                         value={regOrgName}
                         onChange={(e) => setRegOrgName(e.target.value)}
-                        placeholder="Organisation / Fund name"
                         className={inputCls}
                       />
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium"><span>Your full name</span>
                       <input
+                          required autoComplete="name"
                         type="text"
                         value={regName}
                         onChange={(e) => setRegName(e.target.value)}
-                        placeholder="Your full name"
                         className={inputCls}
                       />
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium"><span>Work email</span>
                       <input
+                          required autoComplete="email"
                         type="email"
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
-                        placeholder="Work email"
                         className={inputCls}
                       />
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium"><span>Password (at least 8 characters)</span>
                       <input
+                          required autoComplete="new-password" minLength={8}
                         type="password"
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder="Password (min 8 chars)"
                         className={inputCls}
                       />
+                      </label>
                       <button
                         type="submit"
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold ${theme.accentBg} ${theme.accentText}`}
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Create Organisation &amp; Sign In
+                        Create account
                       </button>
                     </form>
                   )}
 
-                  {authTab === 'team' && (
+                  {principal?.authenticated && (
                     <div className="space-y-3">
                       <div className={`rounded-xl border p-3 space-y-2 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">
-                          Organisation Members &amp; Restricted Room ACLs ({orgMembers.length})
+                        <div className=" text-xs font-semibold ">
+                          Team members ({orgMembers.length})
                         </div>
                         {orgMembers.map((m) => (
                           <div key={m.userId} className="flex items-center justify-between text-xs border-t pt-2 border-current/10">
@@ -1630,7 +1542,7 @@ export function AscensionPlatformDock({
                               <div className={`font-mono text-[10px] ${theme.mutedText}`}>{m.email}</div>
                             </div>
                             <div className="text-right">
-                              <span className="rounded bg-current/10 px-2 py-0.5 font-mono text-[10px] uppercase">{m.role}</span>
+                              <span className="rounded bg-current/10 px-2 py-0.5 text-xs ">{m.role}</span>
                               {m.restrictedRoomIds.length > 0 && (
                                 <div className={`mt-0.5 font-mono text-[9px] ${theme.mutedText}`}>
                                   Rooms: {m.restrictedRoomIds.length}
@@ -1642,8 +1554,8 @@ export function AscensionPlatformDock({
                       </div>
 
                       <form onSubmit={handleInvite} className={`space-y-2 rounded-xl border p-3 ${theme.cardBg} ${theme.borderColor}`}>
-                        <div className="font-mono text-[10px] font-semibold uppercase">
-                          Invite Team Member (Admin / Partner Only)
+                        <div className=" text-xs font-semibold ">
+                          Invite someone (partners only)
                         </div>
                         <input
                           type="text"
@@ -1676,7 +1588,7 @@ export function AscensionPlatformDock({
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${theme.accentBg} ${theme.accentText}`}
                         >
                           <UserPlus className="h-3.5 w-3.5" />
-                          Send RBAC Invite
+                          Send invite
                         </button>
                       </form>
 
@@ -1687,7 +1599,7 @@ export function AscensionPlatformDock({
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${theme.cardBg} ${theme.borderColor}`}
                       >
                         <Download className="h-3.5 w-3.5" />
-                        Export Full Scoped Organisation Data (JSON)
+                        Download all my data
                       </a>
                     </div>
                   )}

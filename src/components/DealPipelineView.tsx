@@ -50,6 +50,21 @@ function saveGuestPipelineDeals(deals: PipelineDealRecord[]): void {
   }
 }
 
+/** Three made-up startups, so a first visitor can see the page working. */
+function examplePipelineDeals(fundName: string): PipelineDealRecord[] {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const make = (n: number, d: Pick<PipelineDealRecord, 'companyName' | 'sector' | 'stage' | 'askingCheck' | 'proposedValuation' | 'convictionScore' | 'keyThesis' | 'openRisks' | 'sourceChannel'>, since: number): PipelineDealRecord => ({
+    id: `pipe_local_example_${n}`, orgId: 'org_guest_meridian-vc', fundName, currency: 'INR', partnerOwner: 'You',
+    passReasonCategory: null, passRationale: null, dealRoomId: null,
+    stageEnteredAt: daysAgo(since), updatedAt: daysAgo(since), createdAt: daysAgo(since + 7), createdBy: 'example', ...d,
+  });
+  return [
+    make(1, { companyName: 'Kesar Foods (example)', sector: 'Snacks', stage: 'deep_diligence', askingCheck: 3, proposedValuation: 60, convictionScore: 3, keyThesis: 'Healthy snacks with strong repeat orders.', openRisks: ['Revenue in the deck is really GMV'], sourceChannel: 'founder_referral' }, 18),
+    make(2, { companyName: 'Rasta Logistics (example)', sector: 'Logistics', stage: 'first_meeting', askingCheck: 2, proposedValuation: 35, convictionScore: 4, keyThesis: 'Fills empty return trucks between small cities.', openRisks: ['Two customers bring most of the revenue'], sourceChannel: 'inbound' }, 4),
+    make(3, { companyName: 'Neem Health (example)', sector: 'Health', stage: 'sourced', askingCheck: 1.5, proposedValuation: 20, convictionScore: 2, keyThesis: 'Low-cost clinics run by nurses.', openRisks: ['Not licensed in every state'], sourceChannel: 'outbound' }, 1),
+  ];
+}
+
 function computeLocalPipelineAnalytics(deals: PipelineDealRecord[]): PipelineAnalyticsSummary {
   const activeStages: PipelineStage[] = ['sourced', 'first_meeting', 'deep_diligence', 'ic_prep', 'term_sheet'];
   const stageCounts: Record<PipelineStage, number> = {
@@ -203,10 +218,10 @@ interface DealPipelineViewProps {
 }
 
 const STAGES: Array<{ id: PipelineStage; label: string; shortLabel: string; dotCls: string }> = [
-  { id: 'sourced', label: 'Sourced', shortLabel: 'Sourced', dotCls: 'bg-[#7A857F]' },
+  { id: 'sourced', label: 'Sourced', shortLabel: 'Sourced', dotCls: 'bg-[#5F6B65]' },
   { id: 'first_meeting', label: 'First Meeting', shortLabel: '1st Mtg', dotCls: 'bg-[#4E5A54]' },
-  { id: 'deep_diligence', label: 'Deep Diligence', shortLabel: 'Diligence', dotCls: 'bg-[#9A7B3E]' },
-  { id: 'ic_prep', label: 'IC Prep', shortLabel: 'IC Prep', dotCls: 'bg-[#0B3B2E]' },
+  { id: 'deep_diligence', label: 'Detailed checks', shortLabel: 'Diligence', dotCls: 'bg-[#9A7B3E]' },
+  { id: 'ic_prep', label: 'Ready to vote', shortLabel: 'Ready to vote', dotCls: 'bg-[#0B3B2E]' },
   { id: 'term_sheet', label: 'Term Sheet', shortLabel: 'Term Sheet', dotCls: 'bg-[#0B3B2E]' },
   { id: 'closed', label: 'Closed', shortLabel: 'Closed', dotCls: 'bg-[#15803D]' },
   { id: 'passed', label: 'Passed', shortLabel: 'Passed', dotCls: 'bg-[#B91C1C]' },
@@ -228,7 +243,7 @@ const PASS_REASON_LABELS: Record<PassReasonCategory, string> = {
   team_fit: 'Team Fit',
   timing: 'Timing',
   regulatory: 'Regulatory',
-  negative_thesis: 'Negative Thesis',
+  negative_thesis: 'Not something we invest in',
 };
 
 const CURRENCIES: SupportedCurrency[] = ['USD', 'INR', 'EUR', 'GBP', 'SGD', 'AED', 'JPY'];
@@ -271,7 +286,7 @@ function buildQuickIcDealFromPipeline(deal: PipelineDealRecord): DealInput {
   return {
     id: `pipe-ic-${deal.id}`,
     companyName: deal.companyName,
-    companyUrl: 'https://stripe.com',
+    companyUrl: '',
     sector: deal.sector || 'Enterprise Software',
     stage: 'Seed',
     geography: deal.currency === 'INR' ? 'India' : 'US & Global',
@@ -483,7 +498,7 @@ export function DealPipelineView({
       if (!res.ok) {
         if (res.status === 401) {
           onNotify(
-            'Sign in via the bottom-right Assistant -> Org drawer (analyst/partner role) to create pipeline deals in Neon PostgreSQL.',
+            'Sign in to add deals.',
             'warn'
           );
         } else {
@@ -549,7 +564,7 @@ export function DealPipelineView({
       if (!res.ok) {
         onNotify(
           res.status === 401
-            ? 'Sign in via Assistant -> Org to update pipeline deals.'
+            ? 'Sign in to change deals.'
             : data.error || 'Failed to update deal.',
           'warn'
         );
@@ -629,26 +644,13 @@ export function DealPipelineView({
     : [];
 
   const inputCls =
-    'w-full rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111715] placeholder:text-[#7A857F] focus:border-[#0B3B2E] focus:outline-none';
-  const labelCls = 'block font-mono text-[10px] uppercase tracking-[0.11em] text-[#4E5A54] mb-1';
+    'w-full rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111715] placeholder:text-[#5F6B65] focus:border-[#0B3B2E] focus:outline-none';
+  const labelCls = 'block text-xs text-[#4E5A54] mb-1';
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9A7B3E]">
-            Monday Partner Meeting · Native-Currency Ledger
-          </span>
-          <h1 className="font-serif text-3xl sm:text-[34px] font-normal text-[#111715] mt-0.5">
-            Partner Deal Pipeline
-          </h1>
-          <p className="text-sm text-[#4E5A54] mt-1 max-w-2xl">
-            Track opportunities from first touch to signed term sheet, enforce 14-day diligence
-            SLAs, and record structured anti-portfolio pass reasons.
-          </p>
-        </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center rounded-lg bg-[#F0F1EC] border border-[#E2E4DD] p-0.5">
             <button
@@ -695,7 +697,7 @@ export function DealPipelineView({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-4 py-2 text-xs font-medium transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Deal</span>
+            <span>Add a startup</span>
           </button>
         </div>
       </div>
@@ -704,15 +706,14 @@ export function DealPipelineView({
       {!authenticated && !loading && (
         <div className="rounded-xl border border-[#E2E4DD] bg-[#FFFFFF] px-4 py-3 text-xs text-[#4E5A54] flex flex-wrap items-center justify-between gap-2">
           <span>
-            Interactive browser sandbox active — add, advance, and pass deals immediately. Sign in
-            or create a private fund organisation to sync across your team in Neon PostgreSQL.
+            You are not signed in, so deals you add stay in this browser only. Sign in to keep them and share them with your team.
           </span>
           <button
             type="button"
             onClick={() => openOrgAuthDrawer('register')}
-            className="shrink-0 rounded-lg border border-[#0B3B2E] bg-[#0B3B2E]/5 hover:bg-[#0B3B2E] hover:text-[#F7F7F3] px-3 py-1.5 text-[11px] font-medium text-[#0B3B2E] transition-colors"
+            className="shrink-0 rounded-lg border border-[#0B3B2E] bg-[#0B3B2E]/5 hover:bg-[#0B3B2E] hover:text-[#F7F7F3] px-3 py-1.5 text-xs font-medium text-[#0B3B2E] transition-colors"
           >
-            Sign In / Create Org
+            Sign in
           </button>
         </div>
       )}
@@ -720,23 +721,23 @@ export function DealPipelineView({
       {/* Top Live Ledger Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-            Active Funnel
+          <div className=" text-xs text-[#5F6B65]">
+            Active deals
           </div>
           <div className="mt-1 font-mono text-2xl font-semibold text-[#111715] tabular-nums">
             {analytics?.activeDealsCount ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#4E5A54] tabular-nums">
+          <div className="mt-1 font-mono text-xs text-[#4E5A54] tabular-nums">
             {analytics?.closedDealsCount ?? 0} closed · {analytics?.passedDealsCount ?? 0} passed
           </div>
         </div>
 
         <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-            Active Capital Requested (Native)
+          <div className=" text-xs text-[#5F6B65]">
+            Money founders are asking for
           </div>
           {currencyBuckets.length === 0 ? (
-            <div className="mt-1 font-mono text-2xl font-semibold text-[#7A857F]">—</div>
+            <div className="mt-1 font-mono text-2xl font-semibold text-[#5F6B65]">—</div>
           ) : (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {currencyBuckets.map((b) => (
@@ -745,19 +746,19 @@ export function DealPipelineView({
                   className="inline-flex items-center gap-1 rounded-md bg-[#ECF3F0] border border-[#0B3B2E]/15 px-2 py-0.5 font-mono text-xs font-semibold text-[#0B3B2E] tabular-nums"
                 >
                   {formatNativeDealMoney(b.totalAskingCheck, b.currency)}
-                  <span className="text-[10px] font-normal text-[#4E5A54]">({b.dealCount})</span>
+                  <span className="text-xs font-normal text-[#4E5A54]">({b.dealCount})</span>
                 </span>
               ))}
             </div>
           )}
-          <div className="mt-1 font-mono text-[10px] text-[#7A857F]">
-            Separated by currency · zero silent FX
+          <div className="mt-1 font-mono text-xs text-[#5F6B65]">
+            Listed by currency
           </div>
         </div>
 
         <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-            Avg Conviction Score
+          <div className=" text-xs text-[#5F6B65]">
+            Average score
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-semibold text-[#111715] tabular-nums">
@@ -766,16 +767,16 @@ export function DealPipelineView({
                 ? analytics.activeAverageConvictionScore.toFixed(1)
                 : '—'}
             </span>
-            <span className="font-mono text-xs text-[#7A857F]">/ 5.0</span>
+            <span className="font-mono text-xs text-[#5F6B65]">/ 5.0</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#4E5A54]">
-            Active deals conviction average
+          <div className="mt-1 font-mono text-xs text-[#4E5A54]">
+            How keen you are, out of 5
           </div>
         </div>
 
         <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-4">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
-            14-Day Diligence SLA
+          <div className=" text-xs text-[#5F6B65]">
+            Waiting too long
           </div>
           <div
             className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
@@ -784,10 +785,10 @@ export function DealPipelineView({
           >
             {analytics?.slaAgingAlerts.length ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#4E5A54]">
+          <div className="mt-1 font-mono text-xs text-[#4E5A54]">
             {(analytics?.slaAgingAlerts.length ?? 0) === 0
-              ? 'All deals within 14d SLA'
-              : 'Stale in 1st meeting / diligence'}
+              ? 'No deal has waited over 14 days'
+              : 'No progress in over 14 days'}
           </div>
         </div>
       </div>
@@ -799,11 +800,11 @@ export function DealPipelineView({
             <div className="flex items-center gap-2 text-xs font-semibold text-[#B45309]">
               <Clock className="w-4 h-4 shrink-0" />
               <span>
-                SLA Aging Alerts — {analytics.slaAgingAlerts.length} deal(s) exceeding 14 days
+                Waiting over 14 days: {analytics.slaAgingAlerts.length} deal(s) exceeding 14 days
                 without stage progression
               </span>
             </div>
-            <span className="font-mono text-[10px] uppercase text-[#92400E]">Sorted oldest first</span>
+            <span className=" text-xs text-[#92400E]">Sorted oldest first</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {analytics.slaAgingAlerts.map((al) => (
@@ -824,7 +825,7 @@ export function DealPipelineView({
                       {al.daysInStage}d
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#4E5A54] truncate">
+                  <div className="text-xs text-[#4E5A54] truncate">
                     {al.stage.replace('_', ' ')} · Owner: {al.partnerOwner}
                   </div>
                 </div>
@@ -839,7 +840,7 @@ export function DealPipelineView({
                       `Advanced ${al.companyName} to ${nextSt.replace('_', ' ')}.`
                     );
                   }}
-                  className="shrink-0 rounded-md border border-[#0B3B2E]/30 bg-[#ECF3F0] hover:bg-[#0B3B2E] hover:text-[#F7F7F3] text-[#0B3B2E] px-2.5 py-1 text-[11px] font-medium transition-colors"
+                  className="shrink-0 rounded-md border border-[#0B3B2E]/30 bg-[#ECF3F0] hover:bg-[#0B3B2E] hover:text-[#F7F7F3] text-[#0B3B2E] px-2.5 py-1 text-xs font-medium transition-colors"
                 >
                   Advance
                 </button>
@@ -853,13 +854,13 @@ export function DealPipelineView({
       {deals.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-2.5 w-3.5 h-3.5 text-[#7A857F]" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 w-3.5 h-3.5 text-[#5F6B65]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by company, sector, owner, or thesis..."
-              className="w-full rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] pl-8 pr-3 py-2 text-xs text-[#111715] placeholder:text-[#7A857F] focus:border-[#0B3B2E] focus:outline-none"
+              placeholder="Search deals"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] pl-8 pr-3 py-2 text-xs text-[#111715] placeholder:text-[#5F6B65] focus:border-[#0B3B2E] focus:outline-none"
             />
           </div>
 
@@ -901,11 +902,10 @@ export function DealPipelineView({
           </div>
           <div className="max-w-md mx-auto space-y-1.5">
             <h2 className="font-serif text-2xl font-normal text-[#111715]">
-              Your partner pipeline is clear.
+              No deals yet
             </h2>
             <p className="text-sm text-[#4E5A54] leading-relaxed">
-              Log your first live opportunity to track conviction velocity, native-currency capital
-              asks, and 14-day diligence SLAs across Monday Partner Meetings.
+              {authenticated ? 'Add a startup you are looking at.' : 'Add a startup you are looking at, or load three made-up ones to see how this page works.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -918,15 +918,20 @@ export function DealPipelineView({
               className="inline-flex items-center gap-2 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-5 py-2.5 text-xs font-medium transition-colors"
             >
               <Plus className="w-4 h-4" />
-              <span>Log your first deal</span>
+              <span>Add a startup</span>
             </button>
             <button
               type="button"
-              onClick={onOpenDealRooms}
+              onClick={() => {
+                if (authenticated) return onOpenDealRooms();
+                const examples = examplePipelineDeals(activeFundName);
+                saveGuestPipelineDeals(examples);
+                setDeals(examples);
+                setAnalytics(computeLocalPipelineAnalytics(examples));
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7DBD2] bg-[#FFFFFF] hover:border-[#0B3B2E] px-4 py-2.5 text-xs font-medium text-[#111715] transition-colors"
             >
-              <FolderKanban className="w-3.5 h-3.5 text-[#0B3B2E]" />
-              <span>Open 10-Tab Deal Rooms</span>
+              <span>{authenticated ? 'Open deal rooms' : 'Show me an example'}</span>
             </button>
           </div>
         </div>
@@ -949,7 +954,7 @@ export function DealPipelineView({
                       <span className={`h-2 w-2 rounded-full ${stage.dotCls}`} />
                       <span className="text-xs font-semibold text-[#111715]">{stage.label}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#7A857F]">
+                    <div className="flex items-center gap-1.5 font-mono text-xs text-[#5F6B65]">
                       {avgDays !== null && avgDays !== undefined && <span>{avgDays}d avg</span>}
                       <span className="rounded-full bg-[#FFFFFF] border border-[#E2E4DD] px-1.5 py-0.5 text-[#111715] font-semibold">
                         {stageDeals.length}
@@ -958,7 +963,7 @@ export function DealPipelineView({
                   </div>
 
                   {stageDeals.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center text-[11px] text-[#7A857F] italic py-8">
+                    <div className="flex-1 flex items-center justify-center text-xs text-[#5F6B65] italic py-8">
                       No deals
                     </div>
                   ) : (
@@ -978,7 +983,7 @@ export function DealPipelineView({
                                 <div className="text-sm font-semibold text-[#111715] truncate">
                                   {deal.companyName}
                                 </div>
-                                <div className="text-[11px] text-[#7A857F] truncate">
+                                <div className="text-xs text-[#5F6B65] truncate">
                                   {deal.sector} · {SOURCE_LABELS[deal.sourceChannel]}
                                 </div>
                               </div>
@@ -994,15 +999,15 @@ export function DealPipelineView({
                             </div>
 
                             {/* Native Money Ask & Val */}
-                            <div className="flex items-center justify-between rounded-lg bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-1.5 font-mono text-[11px] tabular-nums">
+                            <div className="flex items-center justify-between rounded-lg bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-1.5 font-mono text-xs tabular-nums">
                               <div>
-                                <span className="text-[#7A857F] mr-1">Ask</span>
+                                <span className="text-[#5F6B65] mr-1">Ask</span>
                                 <span className="font-semibold text-[#0B3B2E]">
                                   {formatNativeDealMoney(deal.askingCheck, deal.currency)}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-[#7A857F] mr-1">Val</span>
+                                <span className="text-[#5F6B65] mr-1">Val</span>
                                 <span className="text-[#111715]">
                                   {formatNativeDealMoney(deal.proposedValuation, deal.currency)}
                                 </span>
@@ -1010,7 +1015,7 @@ export function DealPipelineView({
                             </div>
 
                             {/* Conviction Score Dots (Interactive) */}
-                            <div className="flex items-center justify-between text-[11px]">
+                            <div className="flex items-center justify-between text-xs">
                               <span className="text-[#4E5A54] truncate max-w-[130px]">
                                 {deal.partnerOwner}
                               </span>
@@ -1041,13 +1046,13 @@ export function DealPipelineView({
                             </div>
 
                             {deal.keyThesis && (
-                              <p className="text-[11px] leading-relaxed text-[#4E5A54] line-clamp-2">
+                              <p className="text-xs leading-relaxed text-[#4E5A54] line-clamp-2">
                                 {deal.keyThesis}
                               </p>
                             )}
 
                             {deal.stage === 'passed' && deal.passReasonCategory && (
-                              <div className="rounded-md bg-[#FEF2F2] border border-[#B91C1C]/20 px-2 py-1 text-[10px] font-mono text-[#B91C1C]">
+                              <div className="rounded-md bg-[#FEF2F2] border border-[#B91C1C]/20 px-2 py-1 text-xs font-mono text-[#B91C1C]">
                                 Pass: {PASS_REASON_LABELS[deal.passReasonCategory]}
                               </div>
                             )}
@@ -1059,7 +1064,7 @@ export function DealPipelineView({
                                 handleStageSelect(deal, e.target.value as PipelineStage)
                               }
                               aria-label={`Change stage for ${deal.companyName}`}
-                              className="w-full rounded-md border border-[#E2E4DD] bg-[#F7F7F3] px-2 py-1 text-[11px] text-[#111715] focus:border-[#0B3B2E] focus:outline-none"
+                              className="w-full rounded-md border border-[#E2E4DD] bg-[#F7F7F3] px-2 py-1 text-xs text-[#111715] focus:border-[#0B3B2E] focus:outline-none"
                             >
                               {STAGES.map((st) => (
                                 <option key={st.id} value={st.id}>
@@ -1073,15 +1078,15 @@ export function DealPipelineView({
                               <button
                                 type="button"
                                 onClick={() => onScreenInQuickIc(buildQuickIcDealFromPipeline(deal))}
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#0B3B2E] hover:bg-[#ECF3F0] transition-colors"
+                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#0B3B2E] hover:bg-[#ECF3F0] transition-colors"
                               >
                                 <ShieldCheck className="w-3 h-3" />
-                                <span>Quick IC</span>
+                                <span>Quick screen</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={onOpenDealRooms}
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#4E5A54] hover:bg-[#F0F1EC] hover:text-[#111715] transition-colors"
+                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#4E5A54] hover:bg-[#F0F1EC] hover:text-[#111715] transition-colors"
                               >
                                 <span>Deal Room</span>
                                 <ArrowRight className="w-3 h-3" />
@@ -1089,7 +1094,7 @@ export function DealPipelineView({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteDeal(deal)}
-                                className="p-1 rounded-md text-[#7A857F] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
+                                className="p-1 rounded-md text-[#5F6B65] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
                                 aria-label={`Delete ${deal.companyName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1113,13 +1118,13 @@ export function DealPipelineView({
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-[#F0F1EC] text-[#4E5A54] font-mono text-[10px] uppercase tracking-wider border-b border-[#E2E4DD]">
+                <tr className="bg-[#F0F1EC] text-[#4E5A54] text-xs border-b border-[#E2E4DD]">
                   <th className="text-left py-2.5 px-4">Company &amp; Sector</th>
                   <th className="text-left py-2.5 px-3">Stage</th>
                   <th className="text-right py-2.5 px-3">Asking Check</th>
                   <th className="text-right py-2.5 px-3">Valuation</th>
                   <th className="text-left py-2.5 px-3">Owner</th>
-                  <th className="text-center py-2.5 px-3">Conviction</th>
+                  <th className="text-center py-2.5 px-3">Score</th>
                   <th className="text-right py-2.5 px-3">Age</th>
                   <th className="text-right py-2.5 px-4">Actions</th>
                 </tr>
@@ -1133,7 +1138,7 @@ export function DealPipelineView({
                     <tr key={deal.id} className="hover:bg-[#F7F7F3]/70">
                       <td className="py-3 px-4">
                         <div className="font-semibold text-[#111715]">{deal.companyName}</div>
-                        <div className="text-[11px] text-[#7A857F]">
+                        <div className="text-xs text-[#5F6B65]">
                           {deal.sector} · {SOURCE_LABELS[deal.sourceChannel]}
                         </div>
                       </td>
@@ -1170,21 +1175,21 @@ export function DealPipelineView({
                           <button
                             type="button"
                             onClick={() => onScreenInQuickIc(buildQuickIcDealFromPipeline(deal))}
-                            className="rounded-md border border-[#0B3B2E]/25 bg-[#ECF3F0] px-2 py-1 text-[11px] font-medium text-[#0B3B2E] hover:bg-[#0B3B2E] hover:text-[#F7F7F3] transition-colors"
+                            className="rounded-md border border-[#0B3B2E]/25 bg-[#ECF3F0] px-2 py-1 text-xs font-medium text-[#0B3B2E] hover:bg-[#0B3B2E] hover:text-[#F7F7F3] transition-colors"
                           >
-                            Screen IC
+                            Screen
                           </button>
                           <button
                             type="button"
                             onClick={onOpenDealRooms}
-                            className="rounded-md border border-[#E2E4DD] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#4E5A54] hover:text-[#111715]"
+                            className="rounded-md border border-[#E2E4DD] bg-[#FFFFFF] px-2 py-1 text-xs text-[#4E5A54] hover:text-[#111715]"
                           >
                             Room
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDeleteDeal(deal)}
-                            className="p-1 rounded-md text-[#7A857F] hover:text-[#B91C1C]"
+                            className="p-1 rounded-md text-[#5F6B65] hover:text-[#B91C1C]"
                             aria-label={`Delete ${deal.companyName}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1206,15 +1211,15 @@ export function DealPipelineView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#111715]">
-                Anti-Portfolio Pass-Reason Ledger ({analytics.antiPortfolioBreakdown.totalPassed}{' '}
+                Deals you passed on ({analytics.antiPortfolioBreakdown.totalPassed}{' '}
                 passed)
               </h2>
-              <p className="text-[11px] text-[#7A857F]">
-                Institutional memory of why deals were declined across the fund.
+              <p className="text-xs text-[#5F6B65]">
+                Why each one was turned down.
               </p>
             </div>
             {analytics.antiPortfolioBreakdown.topPassReason && (
-              <span className="rounded-full bg-[#F0F1EC] border border-[#E2E4DD] px-2.5 py-0.5 font-mono text-[10px] text-[#111715]">
+              <span className="rounded-full bg-[#F0F1EC] border border-[#E2E4DD] px-2.5 py-0.5 font-mono text-xs text-[#111715]">
                 Top driver: {PASS_REASON_LABELS[analytics.antiPortfolioBreakdown.topPassReason]}
               </span>
             )}
@@ -1245,7 +1250,7 @@ export function DealPipelineView({
                       style={{ width: `${entry.pctOfPassed}%` }}
                     />
                   </div>
-                  <div className="text-[11px] text-[#7A857F] truncate">
+                  <div className="text-xs text-[#5F6B65] truncate">
                     {entry.companies.join(', ')}
                   </div>
                 </div>
@@ -1325,7 +1330,7 @@ export function DealPipelineView({
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Native Currency</label>
+                  <label className={labelCls}>Currency</label>
                   <select
                     value={formCurrency}
                     onChange={(e) => setFormCurrency(e.target.value as SupportedCurrency)}
@@ -1403,7 +1408,7 @@ export function DealPipelineView({
 
               {/* Conviction Dots Picker */}
               <div>
-                <label className={labelCls}>Initial Partner Conviction ({formConviction}/5)</label>
+                <label className={labelCls}>How keen are you? ({formConviction}/5)</label>
                 <div className="flex items-center gap-2 pt-1">
                   {[1, 2, 3, 4, 5].map((score) => (
                     <button
@@ -1423,7 +1428,7 @@ export function DealPipelineView({
               </div>
 
               <div>
-                <label className={labelCls}>Key Investment Thesis</label>
+                <label className={labelCls}>Why it could work</label>
                 <textarea
                   rows={3}
                   value={formThesis}
@@ -1434,7 +1439,7 @@ export function DealPipelineView({
               </div>
 
               <div>
-                <label className={labelCls}>Open Diligence Risks (comma or newline separated)</label>
+                <label className={labelCls}>Worries (one per line)</label>
                 <input
                   type="text"
                   value={formOpenRisks}
@@ -1447,7 +1452,7 @@ export function DealPipelineView({
               {formStage === 'passed' && (
                 <div className="rounded-xl bg-[#FEF2F2]/70 border border-[#B91C1C]/25 p-3.5 space-y-3">
                   <div>
-                    <label className={labelCls}>Anti-Portfolio Pass Category</label>
+                    <label className={labelCls}>Reason for passing</label>
                     <select
                       value={formPassCategory}
                       onChange={(e) => setFormPassCategory(e.target.value as PassReasonCategory)}
@@ -1466,7 +1471,7 @@ export function DealPipelineView({
                       rows={2}
                       value={formPassRationale}
                       onChange={(e) => setFormPassRationale(e.target.value)}
-                      placeholder="Concise institutional record for future review..."
+                      placeholder="A line or two you will understand a year from now"
                       className={inputCls}
                     />
                   </div>
@@ -1520,7 +1525,7 @@ export function DealPipelineView({
               <button
                 type="button"
                 onClick={() => setPassingDeal(null)}
-                className="p-1 text-[#7A857F] hover:text-[#111715]"
+                className="p-1 text-[#5F6B65] hover:text-[#111715]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1542,7 +1547,7 @@ export function DealPipelineView({
             </div>
 
             <div>
-              <label className={labelCls}>Institutional Rationale</label>
+              <label className={labelCls}>Why you passed</label>
               <textarea
                 rows={3}
                 value={passModalRationale}
@@ -1562,7 +1567,7 @@ export function DealPipelineView({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white px-4 py-2 text-xs font-medium"
+                className="rounded-lg bg-[#B91C1C] hover:bg-[#B91C1C] text-white px-4 py-2 text-xs font-medium"
               >
                 Confirm Pass
               </button>

@@ -283,7 +283,6 @@ export function extractDealMetricsFromPitch(params: {
   if (companyUrl && !/^https?:\/\//i.test(companyUrl)) {
     companyUrl = `https://${companyUrl}`;
   }
-  if (!companyUrl) companyUrl = 'https://stripe.com';
 
   const defaultSector = params.baseDeal?.sector || fund?.targetSectors[0] || 'Vertical AI SaaS';
   const sector = inferSector(text, defaultSector);

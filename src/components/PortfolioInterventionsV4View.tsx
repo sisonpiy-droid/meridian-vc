@@ -150,7 +150,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
         setSelectedCompanyId(data.companies[0].id);
       }
     } catch {
-      setErrorMsg('Network error loading /api/portfolio/interventions.');
+      setErrorMsg('Could not load. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -191,7 +191,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
       onNotify?.(successMsg, 'success');
       return true;
     } catch {
-      setErrorMsg('Network error posting to /api/portfolio/interventions.');
+      setErrorMsg('Could not save. Check your connection and try again.');
       return false;
     } finally {
       setBusyKey(null);
@@ -250,8 +250,8 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
             },
       },
       isMissing
-        ? 'Logged reporting_missing event (strictly separated from thesis_drift).'
-        : 'Recorded periodic metrics and evaluated underwriting thesis drift.'
+        ? 'Noted that the founder’s report is missing.'
+        : 'Update saved and compared with the plan.'
     );
     if (ok) {
       setMetricGm('');
@@ -285,31 +285,13 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
   return (
     <div className="space-y-6">
       {/* Masthead */}
-      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
-                Ascension V4 · Partner-Gated Portfolio Interventions
-              </span>
-              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
-                Proposed → Partner Approved → Completed → Observed Outcome
-              </span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
-              Portfolio Interventions &amp; Thesis Drift Timeline
-            </h2>
-            <p className="text-xs text-[#C2C6D3] max-w-3xl">
-              Enforces strict 4-step Partner-gated governance on portfolio interventions and tracks
-              chronological underwriting drift while keeping missing founder reporting strictly
-              separated from thesis drift.
-            </p>
-          </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedCompanyId}
               onChange={(e) => setSelectedCompanyId(e.target.value)}
-              className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC]"
+              className="rounded-lg border border-[#CFD3C8] bg-white px-3 py-2 text-xs text-[#111715]"
             >
               <option value="">All Portfolio Companies ({companies.length})</option>
               {companies.map((c) => (
@@ -321,15 +303,15 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
             <button
               type="button"
               onClick={() => setShowAddCompany((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-white px-3.5 py-2 text-xs font-bold"
             >
               <Plus className="w-3.5 h-3.5" />
-              Register Holding
+              Add a company
             </button>
             <button
               type="button"
               onClick={() => void loadData()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:border-[#0B3B2E] border border-[#CFD3C8] px-3 py-2 text-xs text-[#111715]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -339,12 +321,12 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
       </section>
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B] flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C] flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg(null)}
-            className="font-mono text-[10px] underline"
+            className="font-mono text-xs underline"
           >
             Dismiss
           </button>
@@ -354,8 +336,8 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
       {/* Register Holding Form */}
       {showAddCompany && (
         <form onSubmit={handleRegisterCompany} className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-            Register Portfolio Company &amp; Lock Entry Underwriting Baseline
+          <div className=" text-xs text-[#0B3B2E] font-semibold">
+            Add a company and the plan you agreed
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
             <input
@@ -364,26 +346,26 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               value={coName}
               onChange={(e) => setCoName(e.target.value)}
               placeholder="Company Name *"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2"
             />
             <input
               type="text"
               value={coSector}
               onChange={(e) => setCoSector(e.target.value)}
               placeholder="Sector"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2"
             />
             <input
               type="text"
               value={coStage}
               onChange={(e) => setCoStage(e.target.value)}
               placeholder="Stage"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2"
             />
             <select
               value={coCurrency}
               onChange={(e) => setCoCurrency(e.target.value as SupportedCurrency)}
-              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono"
+              className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 font-mono"
             >
               <option value="INR">INR (₹ Cr)</option>
               <option value="USD">USD ($M)</option>
@@ -396,7 +378,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               value={coInvested}
               onChange={(e) => setCoInvested(e.target.value)}
               placeholder="Invested Amount"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 font-mono"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 font-mono"
             />
             <input
               type="number"
@@ -404,7 +386,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               value={coOwnership}
               onChange={(e) => setCoOwnership(e.target.value)}
               placeholder="Ownership %"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 font-mono"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 font-mono"
             />
             <input
               type="number"
@@ -412,7 +394,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               value={coTargetGm}
               onChange={(e) => setCoTargetGm(e.target.value)}
               placeholder="Target Gross Margin %"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 font-mono"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 font-mono"
             />
             <input
               type="number"
@@ -420,31 +402,31 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               value={coTargetRunway}
               onChange={(e) => setCoTargetRunway(e.target.value)}
               placeholder="Target Min Runway (Mos)"
-              className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 font-mono"
+              className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 font-mono"
             />
           </div>
           <input
             type="text"
             value={coThesis}
             onChange={(e) => setCoThesis(e.target.value)}
-            placeholder="Core entry underwriting thesis summary…"
-            className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+            placeholder="Why you invested"
+            className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddCompany(false)}
-              className="rounded-lg border border-[#D9DCE5] px-3 py-1.5 text-xs"
+              className="rounded-lg border border-[#E2E4DD] px-3 py-1.5 text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={busyKey === 'upsert_company'}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
             >
               {busyKey === 'upsert_company' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Save Holding
+              Save company
             </button>
           </div>
         </form>
@@ -452,14 +434,12 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
 
       {companies.length === 0 ? (
         <div className="dossier-sheet rounded-2xl p-10 text-center space-y-2">
-          <Building2 className="w-7 h-7 text-[#1E3FBF] mx-auto" />
-          <div className="font-serif text-lg font-semibold text-[#121A2E]">
-            No Portfolio Companies Registered Yet
+          <Building2 className="w-7 h-7 text-[#0B3B2E] mx-auto" />
+          <div className="font-serif text-lg font-semibold text-[#111715]">
+            No companies yet
           </div>
-          <p className="text-xs text-[#4D5670] max-w-md mx-auto">
-            New fund workspaces start genuinely empty. Click &ldquo;Register Holding&rdquo; above to
-            lock an underwriting baseline, track periodic reporting vs thesis drift, and manage
-            Partner-approved portfolio interventions.
+          <p className="text-xs text-[#4E5A54] max-w-md mx-auto">
+            Add a company you have invested in, with the plan you agreed at the time.
           </p>
         </div>
       ) : (
@@ -468,11 +448,11 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <form onSubmit={handleRecordMetric} className="dossier-sheet rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-                  Record Periodic Report or Missing Disclosure
+                <span className=" text-xs text-[#0B3B2E] font-semibold">
+                  Record an update
                 </span>
-                <span className="font-mono text-[10px] text-[#0E7A55]">
-                  reporting_missing ≠ thesis_drift
+                <span className="font-mono text-xs text-[#15803D]">
+                  A late report does not mean the company is off plan
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -482,7 +462,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                   value={metricPeriod}
                   onChange={(e) => setMetricPeriod(e.target.value)}
                   placeholder="Period (e.g. Q3 FY26)"
-                  className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-2 font-mono"
+                  className="rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-2 font-mono"
                 />
                 <select
                   value={metricReportingStatus}
@@ -491,10 +471,10 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                       e.target.value as 'submitted' | 'reporting_missing' | 'stale_report'
                     )
                   }
-                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2"
+                  className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2"
                 >
                   <option value="submitted">Report Submitted</option>
-                  <option value="reporting_missing">Reporting Missing (No Drift)</option>
+                  <option value="reporting_missing">Report is late</option>
                   <option value="stale_report">Stale Report</option>
                 </select>
                 <select
@@ -509,11 +489,11 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                         | 'reporting_missing'
                     )
                   }
-                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 disabled:opacity-50"
+                  className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 disabled:opacity-50"
                 >
                   <option value="founder_update">Founder Update</option>
                   <option value="board_pack">Board Pack</option>
-                  <option value="audited_financials">Audited Financials</option>
+                  <option value="audited_financials">Audited accounts</option>
                 </select>
               </div>
               {metricReportingStatus !== 'reporting_missing' && (
@@ -524,7 +504,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                     value={metricGm}
                     onChange={(e) => setMetricGm(e.target.value)}
                     placeholder="Gross Margin %"
-                    className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+                    className="rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
                   />
                   <input
                     type="number"
@@ -532,7 +512,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                     value={metricRunway}
                     onChange={(e) => setMetricRunway(e.target.value)}
                     placeholder="Runway (Mos)"
-                    className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+                    className="rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
                   />
                   <input
                     type="number"
@@ -540,7 +520,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                     value={metricBurnMult}
                     onChange={(e) => setMetricBurnMult(e.target.value)}
                     placeholder="Burn Multiple (x)"
-                    className="rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+                    className="rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
                   />
                 </div>
               )}
@@ -549,13 +529,13 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                 value={metricNotes}
                 onChange={(e) => setMetricNotes(e.target.value)}
                 placeholder="Context / founder commentary…"
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={!selectedCompanyId || busyKey === 'record_metric'}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   {busyKey === 'record_metric' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Evaluate &amp; Log Period
@@ -567,7 +547,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
               onSubmit={handleProposeIntervention}
               className="dossier-sheet rounded-2xl p-5 space-y-3"
             >
-              <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
+              <div className=" text-xs text-[#0B3B2E] font-semibold">
                 Propose Portfolio Intervention (Requires Partner+ Approval)
               </div>
               <input
@@ -576,26 +556,26 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                 value={intTitle}
                 onChange={(e) => setIntTitle(e.target.value)}
                 placeholder="Intervention Title (e.g., Shift 40% ad spend off low-CM3 marketplace)"
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <select
                   value={intCategory}
                   onChange={(e) => setIntCategory(e.target.value)}
-                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2"
+                  className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2"
                 >
                   <option value="margin_recovery">Margin Recovery</option>
                   <option value="runway_extension">Runway Extension</option>
                   <option value="executive_hire">Executive Hire / Board Support</option>
                   <option value="follow_on_reserve">Follow-On Reserve Decision</option>
-                  <option value="reporting_governance">Reporting Cadence Governance</option>
+                  <option value="reporting_governance">How often they report</option>
                 </select>
                 <input
                   type="text"
                   value={intPartner}
                   onChange={(e) => setIntPartner(e.target.value)}
                   placeholder="Responsible Partner Name"
-                  className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2"
+                  className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2"
                 />
               </div>
               <textarea
@@ -604,13 +584,13 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                 value={intRationale}
                 onChange={(e) => setIntRationale(e.target.value)}
                 placeholder="Evidence-backed rationale and expected measurable impact…"
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={!selectedCompanyId || busyKey === 'propose'}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-4 py-1.5 text-xs font-bold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-white px-4 py-1.5 text-xs font-bold disabled:opacity-50"
                 >
                   {busyKey === 'propose' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Propose Intervention
@@ -621,14 +601,14 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
 
           {/* Partner-Gated Interventions Pipeline */}
           <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF0F5] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F1EC] pb-3">
               <div className="flex items-center gap-2">
-                <ClipboardCheck className="w-4 h-4 text-[#0E7A55]" />
-                <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
+                <ClipboardCheck className="w-4 h-4 text-[#15803D]" />
+                <h3 className="font-serif text-xl font-semibold text-[#0B3B2E]">
                   Partner-Gated Interventions ({interventions.length})
                 </h3>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-[#5E6680]">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#5F6B65]">
                 {PIPELINE_STEPS.map((s, idx) => (
                   <React.Fragment key={s.id}>
                     <span>{s.label}</span>
@@ -639,7 +619,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
             </div>
 
             {interventions.length === 0 ? (
-              <p className="text-xs text-[#4D5670] py-4 text-center">
+              <p className="text-xs text-[#4E5A54] py-4 text-center">
                 No portfolio interventions proposed yet.
               </p>
             ) : (
@@ -647,39 +627,39 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                 {interventions.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-3"
+                    className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-[#0E1A36] text-[#B8C4F5] px-2 py-0.5 font-mono text-[10px] uppercase">
+                          <span className="rounded bg-[#0B3B2E] text-[#D6C39A] px-2 py-0.5 text-xs ">
                             {item.status.replace(/_/g, ' ')}
                           </span>
-                          <span className="font-mono text-[10px] text-[#1E3FBF] uppercase">
+                          <span className=" text-xs text-[#0B3B2E] ">
                             {item.category.replace(/_/g, ' ')}
                           </span>
                           {item.companyName && (
-                            <span className="font-semibold text-xs text-[#0E1A36]">
+                            <span className="font-semibold text-xs text-[#0B3B2E]">
                               · {item.companyName}
                             </span>
                           )}
                         </div>
-                        <h4 className="font-serif text-base font-semibold text-[#121A2E] mt-1">
+                        <h4 className="font-serif text-base font-semibold text-[#111715] mt-1">
                           {item.title}
                         </h4>
-                        <p className="text-xs text-[#4F5361] mt-0.5">{item.rationale}</p>
+                        <p className="text-xs text-[#4E5A54] mt-0.5">{item.rationale}</p>
                       </div>
-                      <div className="text-right font-mono text-[10px] text-[#5E6680]">
+                      <div className="text-right font-mono text-xs text-[#5F6B65]">
                         <div>Lead: {item.responsiblePartner}</div>
                         {item.approvedBy && (
-                          <div className="text-[#0E7A55]">Approved by: {item.approvedBy}</div>
+                          <div className="text-[#15803D]">Approved by: {item.approvedBy}</div>
                         )}
                       </div>
                     </div>
 
                     {item.observedOutcome && (
-                      <div className="rounded-lg border border-[#9CA8D2] bg-[#EBF7F5] px-3 py-2 text-xs text-[#0E7A55]">
-                        <strong className="font-mono text-[10px] uppercase mr-2">
+                      <div className="rounded-lg border border-[#B9CFC6] bg-[#ECF3F0] px-3 py-2 text-xs text-[#15803D]">
+                        <strong className=" text-xs mr-2">
                           Observed Outcome:
                         </strong>
                         {item.observedOutcome}
@@ -698,9 +678,9 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                               `Partner approved "${item.title}".`
                             )
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#D6C39A]" />
                           Approve (Partner+ Gate)
                         </button>
                       )}
@@ -716,7 +696,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                               `Marked "${item.title}" completed.`
                             )
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E7A55] hover:bg-[#0D625B] text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] hover:bg-[#0D625B] text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Mark Completed
@@ -731,8 +711,8 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                             onChange={(e) =>
                               setOutcomeDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                             }
-                            placeholder="Record observed verified outcome (e.g., GM recovered +420 bps over 2 quarters)…"
-                            className="flex-1 min-w-[240px] rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
+                            placeholder="What happened?"
+                            className="flex-1 min-w-[240px] rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs"
                           />
                           <button
                             type="button"
@@ -752,7 +732,7 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                                 `Recorded observed outcome for "${item.title}".`
                               )
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                           >
                             Record Observed Outcome
                           </button>
@@ -767,22 +747,21 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
 
           {/* Chronological Thesis Drift Timeline */}
           <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EEF0F5] pb-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[#F0F1EC] pb-3">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#1E3FBF]" />
-                <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
-                  Chronological Thesis Drift &amp; Reporting Timeline ({timeline.length})
+                <Clock className="w-4 h-4 text-[#0B3B2E]" />
+                <h3 className="font-serif text-xl font-semibold text-[#0B3B2E]">
+                  Timeline ({timeline.length})
                 </h3>
               </div>
-              <span className="font-mono text-[10px] text-[#5E6680] uppercase">
+              <span className=" text-xs text-[#5F6B65] ">
                 Believed → Learned → Changed → Why → Implication
               </span>
             </div>
 
             {timeline.length === 0 ? (
-              <p className="text-xs text-[#4D5670] py-4 text-center">
-                No timeline events yet. Submit a periodic founder metric or missing-report audit
-                above.
+              <p className="text-xs text-[#4E5A54] py-4 text-center">
+                Nothing yet. Record an update above.
               </p>
             ) : (
               <div className="space-y-3">
@@ -796,8 +775,8 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                         isDrift
                           ? 'border-[#FECACA] bg-[#FEF2F2]/60'
                           : isMissing
-                            ? 'border-[#FDE68A] bg-[#EEF1FD]/70'
-                            : 'border-[#D9DCE5] bg-[#FBFBFC]'
+                            ? 'border-[#FDE68A] bg-[#ECF3F0]/70'
+                            : 'border-[#E2E4DD] bg-[#F7F7F3]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -805,18 +784,18 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                           {isMissing ? (
                             <FileWarning className="w-4 h-4 text-[#92400E]" />
                           ) : isDrift ? (
-                            <AlertTriangle className="w-4 h-4 text-[#991B1B]" />
+                            <AlertTriangle className="w-4 h-4 text-[#B91C1C]" />
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 text-[#0E7A55]" />
+                            <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                           )}
-                          <span className="font-mono text-[10px] uppercase font-bold text-[#0E1A36]">
+                          <span className=" text-xs font-bold text-[#0B3B2E]">
                             {ev.sourceCategory.replace(/_/g, ' ')}
                           </span>
-                          <span className="rounded-full bg-white border border-[#D9DCE5] px-2 py-0.5 font-mono text-[9px] uppercase text-[#4D5670]">
+                          <span className="rounded-full bg-white border border-[#E2E4DD] px-2 py-0.5 text-xs text-[#4E5A54]">
                             {ev.materiality}
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] text-[#5E6680]">
+                        <span className="font-mono text-xs text-[#5F6B65]">
                           {ev.createdAt.slice(0, 19).replace('T', ' ')} UTC
                         </span>
                       </div>
@@ -831,12 +810,12 @@ export function PortfolioInterventionsV4View({ onNotify }: PortfolioIntervention
                         ].map((c) => (
                           <div
                             key={c.label}
-                            className="rounded-lg bg-white border border-[#EEF0F5] p-2.5 space-y-0.5"
+                            className="rounded-lg bg-white border border-[#F0F1EC] p-2.5 space-y-0.5"
                           >
-                            <div className="font-mono text-[9px] uppercase text-[#1E3FBF] font-semibold">
+                            <div className=" text-xs text-[#0B3B2E] font-semibold">
                               {c.label}
                             </div>
-                            <p className="text-[11px] text-[#121A2E]">{c.val}</p>
+                            <p className="text-xs text-[#111715]">{c.val}</p>
                           </div>
                         ))}
                       </div>

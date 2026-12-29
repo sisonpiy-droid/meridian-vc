@@ -24,6 +24,8 @@ import {
   Plug,
   Plus,
   Scale,
+  Search,
+  UserRound,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -85,13 +87,16 @@ import { FinancialForensicsV4View } from './FinancialForensicsV4View';
 import { formatMoneyM } from './formatters';
 import { FounderPortalManagerView } from './FounderPortalManagerView';
 import { FundConstructionLabView } from './FundConstructionLabView';
-import { HomeShowcaseView } from './HomeShowcaseView';
-import { HowToUseView } from './HowToUseView';
+import { GuideView } from './GuideView';
+import { HomeView } from './HomeView';
+import { PageIntro, SignInToUse } from './PageIntro';
+import { QuickScreenPanel } from './QuickScreenPanel';
+import { VIEW_INFO } from './viewInfo';
 import { IcDiligenceView } from './IcDiligenceView';
 import { InstitutionalMemoryV4View } from './InstitutionalMemoryV4View';
 import { IntegrationsView } from './IntegrationsView';
 import type { NavGroupId, WorkspaceView } from './navTypes';
-import { AscensionPlatformDock, type PlatformTheme } from './platform/AscensionPlatformDock';
+import { openOrgAuthDrawer, AscensionPlatformDock, type PlatformTheme } from './platform/AscensionPlatformDock';
 import { PortfolioInterventionsV4View } from './PortfolioInterventionsV4View';
 import { PortfolioReserveView } from './PortfolioReserveView';
 import { ProviderCenterV4View } from './ProviderCenterV4View';
@@ -128,6 +133,12 @@ interface NavItemDef {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+const nav = (id: Exclude<WorkspaceView, 'home'>, icon: NavItemDef['icon']): NavItemDef => ({
+  id,
+  label: VIEW_INFO[id].title,
+  icon,
+});
+
 const PRIMARY_WORKBENCH_GROUPS: Array<{
   id: 'deals' | 'models' | 'portfolio';
   label: string;
@@ -138,31 +149,19 @@ const PRIMARY_WORKBENCH_GROUPS: Array<{
     id: 'deals',
     label: 'Deals',
     defaultView: 'pipeline',
-    items: [
-      { id: 'pipeline', label: 'Partner Pipeline', icon: Kanban },
-      { id: 'deal-rooms', label: 'Deal Rooms (10-Tab)', icon: FolderKanban },
-      { id: 'ic', label: 'Quick IC Screen', icon: ShieldCheck },
-      { id: 'founder-portal', label: 'Founder Portal', icon: KeyRound },
-    ],
+    items: [nav('pipeline', Kanban), nav('ic', ShieldCheck), nav('deal-rooms', FolderKanban), nav('founder-portal', KeyRound)],
   },
   {
     id: 'models',
-    label: 'Models',
+    label: 'Numbers',
     defaultView: 'term-sheet',
-    items: [
-      { id: 'term-sheet', label: 'Term Sheet & Waterfall', icon: Scale },
-      { id: 'fund-lab', label: 'Fund Construction Lab', icon: Calculator },
-      { id: 'forensics', label: 'Financial Forensics', icon: FileSearch },
-    ],
+    items: [nav('term-sheet', Scale), nav('fund-lab', Calculator), nav('forensics', FileSearch)],
   },
   {
     id: 'portfolio',
     label: 'Portfolio',
     defaultView: 'portfolio',
-    items: [
-      { id: 'portfolio', label: 'Portfolio & Reserves', icon: Briefcase },
-      { id: 'interventions', label: 'Interventions & Drift', icon: ClipboardCheck },
-    ],
+    items: [nav('portfolio', Briefcase), nav('interventions', ClipboardCheck)],
   },
 ];
 
@@ -170,30 +169,9 @@ const MORE_DROPDOWN_SECTIONS: Array<{
   title: string;
   items: NavItemDef[];
 }> = [
-  {
-    title: 'Graph & Institutional Memory',
-    items: [
-      { id: 'decision-graph', label: 'Decision Graph', icon: Network },
-      { id: 'studio', label: 'Deep Lab & Handoff', icon: FlaskConical },
-      { id: 'memory', label: 'Institutional Memory', icon: BookMarked },
-    ],
-  },
-  {
-    title: 'Operations & Trust',
-    items: [
-      { id: 'providers', label: 'Providers & Readiness', icon: Plug },
-      { id: 'integrations', label: 'Webhooks', icon: Webhook },
-      { id: 'evals', label: 'AI Trust & Evals', icon: BarChart3 },
-      { id: 'architecture', label: 'Architecture', icon: Cpu },
-    ],
-  },
-  {
-    title: 'Firm & Onboarding',
-    items: [
-      { id: 'settings', label: 'Settings & Team', icon: Settings },
-      { id: 'guide', label: 'How to Use', icon: BookOpen },
-    ],
-  },
+  { title: 'Help', items: [nav('guide', BookOpen), nav('settings', Settings)] },
+  { title: 'Thinking it through', items: [nav('memory', BookMarked), nav('decision-graph', Network), nav('studio', FlaskConical)] },
+  { title: 'Technical', items: [nav('providers', Plug), nav('integrations', Webhook), nav('evals', BarChart3), nav('architecture', Cpu)] },
 ];
 
 function resolveGroupForView(view: WorkspaceView): NavGroupId {
@@ -208,6 +186,23 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   const initialDefaults = useMemo(() => buildDefaultFundWorkspaces(), []);
 
   const [hydrated, setHydrated] = useState(false);
+  // undefined while checking, null when signed out
+  const [account, setAccount] = useState<{ name: string } | null | undefined>(undefined);
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const { principal } = await (await fetch('/api/auth/me')).json();
+        setAccount(principal?.authenticated ? { name: String(principal.displayName || principal.email) } : null);
+      } catch {
+        setAccount(null);
+      }
+    };
+    void check();
+    const onChange = () => void check();
+    window.addEventListener('ascension:auth-changed', onChange);
+    return () => window.removeEventListener('ascension:auth-changed', onChange);
+  }, []);
+
   const [activeView, setActiveView] = useState<WorkspaceView>('home');
   const [hasWorked, setHasWorked] = useState(false);
   const [onboardingMeta, setOnboardingMeta] = useState<OnboardingProgressMeta>({
@@ -789,9 +784,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       markActivated();
       setPendingDealInput({ ...deal });
       setActiveView('ic');
-      void handleRunDiligence({ ...deal });
     },
-    [markActivated, handleRunDiligence]
+    [markActivated]
   );
 
   const handleQuickLaunchStarterDeal = useCallback(
@@ -876,7 +870,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
         }
         return { ...ws, portfolio: next };
       });
-      notify('Removed company from portfolio ledger.', 'info');
+      notify('Company removed.', 'info');
     },
     [selectedPortfolioCompanyId, updateActiveWorkspace, notify]
   );
@@ -944,7 +938,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
     setWebhookLogs([]);
     setLlmConfig({ provider: 'local', apiKey: '', model: '' });
     setActiveView('home');
-    notify('Workspace reset to default Multi-Fund MeridianVC setup.', 'info');
+    notify('Everything has been reset.', 'info');
   }, [notify]);
 
   const handleUpdateWebhookConfig = useCallback(
@@ -974,6 +968,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
   }, []);
 
   const navigate = useCallback((view: WorkspaceView) => {
+    if (view !== 'ic') setPendingDealInput(null);
     setActiveView(view);
     setMoreMenuOpen(false);
     setMobileDrawerOpen(false);
@@ -1025,10 +1020,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </span>
             </button>
 
-            <span className="hidden sm:inline-block h-4 w-px bg-[#D7DBD2]" />
+            
 
             {/* Compact Active Fund Switcher Pill */}
-            <div ref={fundDropdownRef} className="relative min-w-0">
+            <div ref={fundDropdownRef} className={activeView === 'home' || activeView === 'guide' ? 'hidden' : 'relative hidden min-w-0 sm:block'}>
               <button
                 type="button"
                 onClick={() => {
@@ -1043,11 +1038,11 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 <span className="text-xs font-medium text-[#111715] truncate">
                   {fundProfile.fundName}
                 </span>
-                <span className="hidden md:inline font-mono text-[10px] text-[#7A857F] shrink-0">
+                <span className="hidden md:inline font-mono text-xs text-[#5F6B65] shrink-0">
                   {formatMoneyM(fundProfile.fundSizeM, fundProfile.currency, 0)}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#7A857F] shrink-0 transition-transform ${
+                  className={`w-3.5 h-3.5 text-[#5F6B65] shrink-0 transition-transform ${
                     fundDropdownOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -1056,10 +1051,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               {fundDropdownOpen && (
                 <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow overflow-hidden z-50">
                   <div className="px-3.5 py-2.5 border-b border-[#F0F1EC] bg-[#F7F7F3] flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B3B2E] font-semibold">
-                      Fund Workspaces ({workspaces.length})
+                    <span className="text-xs text-[#0B3B2E] font-semibold">
+                      Your funds ({workspaces.length})
                     </span>
-                    <span className="text-[10px] font-mono text-[#7A857F]">Isolated Ledgers</span>
+                    <span className="text-xs font-mono text-[#5F6B65]">Kept separate</span>
                   </div>
                   <div className="max-h-64 overflow-y-auto p-1.5 space-y-1">
                     {workspaces.map((ws) => {
@@ -1077,7 +1072,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold truncate">{ws.fundProfile.fundName}</div>
-                            <div className="text-[10px] font-mono text-[#4E5A54] mt-0.5">
+                            <div className="text-xs font-mono text-[#4E5A54] mt-0.5">
                               {formatMoneyM(ws.fundProfile.fundSizeM, ws.fundProfile.currency, 0)} ·{' '}
                               {ws.fundProfile.stageFocus} · {ws.portfolio.length} cos
                             </div>
@@ -1097,7 +1092,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-2 text-xs font-medium transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Create New Fund</span>
+                      <span>Add a fund</span>
                     </button>
                   </div>
                 </div>
@@ -1168,7 +1163,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                 <div className="absolute right-0 mt-2 w-72 rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] sovereign-sheet-shadow p-2 space-y-2.5 z-50">
                   {MORE_DROPDOWN_SECTIONS.map((sec) => (
                     <div key={sec.title} className="space-y-0.5">
-                      <div className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#7A857F]">
+                      <div className="px-2.5 py-1 text-xs text-[#5F6B65]">
                         {sec.title}
                       </div>
                       {sec.items.map((item) => {
@@ -1206,20 +1201,18 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             <button
               type="button"
               onClick={() => setCmdKOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-[#FFFFFF] hover:border-[#0B3B2E]/50 px-2.5 py-1.5 text-xs text-[#4E5A54] hover:text-[#111715] transition-colors"
-              title="Open Command Palette (Cmd+K)"
+              className="hidden items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs text-[#4E5A54] transition-colors hover:border-[#0B3B2E]/50 hover:text-[#111715] sm:inline-flex"
             >
-              <span className="hidden sm:inline text-[11px]">Search</span>
-              <kbd className="kbd-cap">⌘K</kbd>
+              <Search className="h-3.5 w-3.5" aria-hidden />
+              Search
             </button>
-
             <button
               type="button"
-              onClick={handleNewDealCta}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-1.5 text-xs font-medium transition-colors shadow-sm"
+              onClick={() => openOrgAuthDrawer('login')}
+              className="inline-flex max-w-[160px] items-center gap-1.5 rounded-lg border border-[#CFD3C8] bg-white px-3 py-1.5 text-xs font-medium text-[#111715] transition-colors hover:border-[#0B3B2E]"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Deal</span>
+              <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{account ? account.name : 'Sign in'}</span>
             </button>
           </div>
         </div>
@@ -1248,12 +1241,12 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                     }`}
                   >
                     <Icon
-                      className={`w-3.5 h-3.5 ${isActive ? 'text-[#D6C39A]' : 'text-[#7A857F]'}`}
+                      className={`w-3.5 h-3.5 ${isActive ? 'text-[#D6C39A]' : 'text-[#5F6B65]'}`}
                     />
                     <span>{item.label}</span>
                     {item.id === 'portfolio' && (
                       <span
-                        className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                        className={`rounded-full px-1.5 py-0.2 font-mono text-xs ${
                           isActive
                             ? 'bg-white/15 text-[#F7F7F3]'
                             : 'bg-[#F0F1EC] text-[#4E5A54]'
@@ -1265,15 +1258,6 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                   </button>
                 );
               })}
-            </div>
-
-            <div className="hidden md:flex items-center gap-2 font-mono text-[11px] text-[#7A857F] shrink-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
-              <span>
-                {llmConfig.provider === 'local'
-                  ? 'Deterministic Engine'
-                  : `BYOK · ${llmConfig.provider.toUpperCase()}`}
-              </span>
             </div>
           </div>
         </div>
@@ -1299,7 +1283,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
                   </span>
                   <div>
                     <div className="font-serif text-lg font-medium text-[#111715]">MeridianVC</div>
-                    <div className="text-[11px] font-mono text-[#4E5A54]">{firmIdentity.firmName}</div>
+                    <div className="text-xs font-mono text-[#4E5A54]">{firmIdentity.firmName}</div>
                   </div>
                 </div>
                 <button
@@ -1314,7 +1298,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
               {/* Mobile Fund Switcher */}
               <div className="rounded-xl bg-[#FFFFFF] border border-[#E2E4DD] p-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase text-[#7A857F]">
+                <div className="flex items-center justify-between text-xs text-[#5F6B65]">
                   <span>Active Fund ({workspaces.length})</span>
                   <button
                     type="button"
@@ -1357,7 +1341,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
                 {PRIMARY_WORKBENCH_GROUPS.map((grp) => (
                   <div key={grp.id} className="space-y-1 pt-2">
-                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#7A857F]">
+                    <div className="px-2 text-xs text-[#5F6B65]">
                       {grp.label}
                     </div>
                     {grp.items.map((item) => {
@@ -1384,7 +1368,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
 
                 {MORE_DROPDOWN_SECTIONS.map((sec) => (
                   <div key={sec.title} className="space-y-1 pt-2">
-                    <div className="px-2 font-mono text-[10px] uppercase tracking-wider text-[#7A857F]">
+                    <div className="px-2 text-xs text-[#5F6B65]">
                       {sec.title}
                     </div>
                     {sec.items.map((item) => {
@@ -1411,8 +1395,8 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#E2E4DD] text-[11px] font-mono text-[#7A857F]">
-              Press ⌘K anytime for Command Palette
+            <div className="pt-4 border-t border-[#E2E4DD] text-xs font-mono text-[#5F6B65]">
+              Press Ctrl K to search
             </div>
           </div>
         </div>
@@ -1423,43 +1407,28 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       {/* =================================================================== */}
       <main className="flex-1 min-w-0 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24">
         <div key={activeView} className="view-enter">
+          {activeView !== 'home' && (
+            <PageIntro info={VIEW_INFO[activeView]}>
+              {activeView === 'studio' && (
+                <label className="flex items-center gap-2 text-[15px] text-[#4E5A54]">
+                  Detail
+                  <select value={uxLayer} onChange={(e) => setUxLayer(e.target.value as UxLayer)} className="rounded-lg border border-[#CFD3C8] bg-white px-3 py-2 text-[15px] text-[#111715]">
+                    <option value="executive">Short</option>
+                    <option value="operator">Medium</option>
+                    <option value="advanced">Everything</option>
+                  </select>
+                </label>
+              )}
+            </PageIntro>
+          )}
+          {activeView !== 'home' && VIEW_INFO[activeView].needsSignIn && account === null && (
+            <SignInToUse info={VIEW_INFO[activeView]} onTryDeckCheck={() => navigate('home')} />
+          )}
           {activeView === 'home' && (
-            <HomeShowcaseView
-              firmIdentity={firmIdentity}
-              fundProfile={fundProfile}
-              workspacesCount={workspaces.length}
-              teamCount={teamRoster.length}
-              portfolioCount={portfolio.length}
-              diligenceCount={diligenceHistory.length}
-              remainingReserveM={remainingReserveM}
-              onNavigate={navigate}
-              onOpenCreateFund={() => setCreateFundOpen(true)}
-              onOpenSettingsTab={openSettingsTab}
-              onOpenCmdK={() => setCmdKOpen(true)}
-            />
+            <HomeView onNavigate={navigate} onAddDeal={handleNewDealCta} />
           )}
 
-          {activeView === 'guide' && (
-            <HowToUseView
-              firmIdentity={firmIdentity}
-              fundProfile={fundProfile}
-              workspacesCount={workspaces.length}
-              teamCount={teamRoster.length}
-              llmConfig={llmConfig}
-              hasWorked={hasWorked}
-              portfolioCount={portfolio.length}
-              activeLessonsCount={activePortfolioLessons.length}
-              diligenceCount={diligenceHistory.length}
-              checklistStatus={checklistStatus}
-              onNavigate={navigate}
-              onOpenSettingsTab={openSettingsTab}
-              onOpenCreateFund={() => setCreateFundOpen(true)}
-              onQuickLaunchCustomDeal={handleQuickLaunchCustomDeal}
-              onQuickLaunchStarterDeal={handleQuickLaunchStarterDeal}
-              onQuickLaunchFounderUpdate={handleQuickLaunchFounderUpdate}
-              onOpenCmdK={() => setCmdKOpen(true)}
-            />
-          )}
+          {activeView === 'guide' && <GuideView onNavigate={navigate} />}
 
           {/* Group 1: Deals */}
           {activeView === 'pipeline' && (
@@ -1474,7 +1443,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             />
           )}
 
-          {activeView === 'deal-rooms' && (
+          {activeView === 'deal-rooms' && account && (
             <AscensionV3Workspace
               onNotify={notify}
               onOpenFounderPortal={() => navigate('founder-portal')}
@@ -1482,6 +1451,26 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
           )}
 
           {activeView === 'ic' && (
+            <>
+              <QuickScreenPanel
+                fundSizeM={fundProfile.fundSizeM}
+                currency={fundProfile.currency}
+                prefill={
+                  pendingDealInput && {
+                    companyName: pendingDealInput.companyName,
+                    raise: pendingDealInput.askAmountM || null,
+                    valuation: pendingDealInput.preMoneyValuationM || null,
+                  }
+                }
+                onAddDeal={handleNewDealCta}
+              />
+              {/* The scored version does its market and exit sums in dollars, so rupee funds do not get it. */}
+              {fundProfile.currency === 'USD' && (
+                <details className="mt-12 border-t border-[#E2E4DD] pt-6">
+                  <summary className="cursor-pointer text-[17px] font-semibold text-[#111715]">Detailed version with a score</summary>
+                  <p className="mb-6 mt-1 max-w-[68ch] text-[15px] text-[#4E5A54]">
+                    This one fills blanks with typical figures. Check every figure before you rely on the score.
+                  </p>
             <IcDiligenceView
               firmIdentity={firmIdentity}
               teamRoster={teamRoster}
@@ -1491,7 +1480,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               diligenceHistory={diligenceHistory}
               icVotesByDeal={icVotes}
               activeResult={activeDiligence}
-              pendingDealInput={pendingDealInput}
+              pendingDealInput={null}
               running={diligenceRunning}
               errorMsg={diligenceError}
               onClearPendingDeal={() => setPendingDealInput(null)}
@@ -1503,9 +1492,12 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
               onOpenIntegrations={() => navigate('providers')}
               onNotify={notify}
             />
+                </details>
+              )}
+            </>
           )}
 
-          {activeView === 'founder-portal' && <FounderPortalManagerView onNotify={notify} />}
+          {activeView === 'founder-portal' && account && <FounderPortalManagerView onNotify={notify} />}
 
           {/* Group 2: Models & Forensics */}
           {activeView === 'term-sheet' && (
@@ -1526,7 +1518,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             />
           )}
 
-          {activeView === 'forensics' && (
+          {activeView === 'forensics' && account && (
             <FinancialForensicsV4View
               defaultCurrency={fundProfile.currency}
               onNotify={notify}
@@ -1557,10 +1549,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             />
           )}
 
-          {activeView === 'interventions' && <PortfolioInterventionsV4View onNotify={notify} />}
+          {activeView === 'interventions' && account && <PortfolioInterventionsV4View onNotify={notify} />}
 
           {/* Group 4: More */}
-          {activeView === 'decision-graph' && <DecisionGraphV4View onNotify={notify} />}
+          {activeView === 'decision-graph' && account && <DecisionGraphV4View onNotify={notify} />}
 
           {activeView === 'studio' && (
             <AscensionDiligenceStudio
@@ -1573,7 +1565,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             />
           )}
 
-          {activeView === 'memory' && <InstitutionalMemoryV4View onNotify={notify} />}
+          {activeView === 'memory' && account && <InstitutionalMemoryV4View onNotify={notify} />}
 
           {activeView === 'providers' && <ProviderCenterV4View onNotify={notify} />}
 
@@ -1623,16 +1615,10 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       </main>
 
       {/* Sovereign Ivory Editorial Footer */}
-      <footer className="border-t border-[#E2E4DD] bg-[#F7F7F3] mt-auto">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A857F] font-mono">
-          <span>
-            {firmIdentity.firmName} · MeridianVC · {workspaces.length} Fund Workspace(s)
-          </span>
-          <span>
-            Active Fund: <strong className="text-[#111715]">{fundProfile.fundName}</strong> (
-            {fundProfile.currency}) · {teamRoster.length} IC Members
-          </span>
-        </div>
+      <footer className="mt-auto border-t border-[#E2E4DD]">
+        <p className="mx-auto w-full max-w-[1380px] px-4 py-5 text-sm text-[#4E5A54] sm:px-6 lg:px-8">
+          Meridian shows what it found. People decide.
+        </p>
       </footer>
 
       {/* Multi-Fund Provisioning Modal */}
@@ -1665,7 +1651,6 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
       <AscensionPlatformDock
         appName="MeridianVC"
         theme={MERIDIAN_PLATFORM_THEME}
-        defaultCollapsed={true}
         activeEntityId={
           activeView === 'studio'
             ? studioFocus?.entityId
@@ -1699,7 +1684,7 @@ export function MeridianApp({ evalReport }: MeridianAppProps) {
             toast.tone === 'success'
               ? 'bg-[#0B3B2E] border-[#164E3E] text-[#F7F7F3]'
               : toast.tone === 'warn'
-                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
                 : 'bg-[#FFFFFF] border-[#E2E4DD] text-[#111715]'
           }`}
         >

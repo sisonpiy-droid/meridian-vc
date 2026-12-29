@@ -47,7 +47,7 @@ const DEFAULT_EXIT_SCENARIOS: ExitOutcomeScenarioBucket[] = [
 ];
 
 export function FundConstructionLabView({
-  defaultFundName = 'Primary Institutional Fund',
+  defaultFundName = 'My fund',
   defaultCurrency = 'INR',
   defaultFundSize = 300,
   defaultReserveRatioPct = 40,
@@ -159,7 +159,7 @@ export function FundConstructionLabView({
         'success'
       );
     } catch {
-      setServerError('Network error contacting /api/fund-construction.');
+      setServerError('Could not connect. Please try again.');
     } finally {
       setServerVerifying(false);
     }
@@ -170,39 +170,21 @@ export function FundConstructionLabView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
-                Ascension V4 · Deterministic Fund Construction Lab
-              </span>
-              <span className="rounded-full bg-[#FEF2F2]/15 border border-[#FCA5A5]/60 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FCA5A5]">
-                Hypothetical Scenario · Not a Forecast
-              </span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
-              Fund Return &amp; Portfolio Construction Simulator
-            </h2>
-            <p className="text-xs text-[#C2C6D3] max-w-3xl">
-              Deterministic institutional math for fee drag, cheque distribution, dilution defense,
-              fund-returner exit thresholds, 4 power-law scenarios, reserve-ratio simulations, and
-              LP public-market opportunity cost (PME).
-            </p>
-          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={serverVerifying || !result.validation.valid}
               onClick={() => void handleVerifyServerApi()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2447E0] hover:bg-[#8EA2F7] text-white px-3.5 py-2 text-xs font-bold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-white px-3.5 py-2 text-xs font-bold disabled:opacity-50"
             >
               {serverVerifying ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Server className="w-3.5 h-3.5" />
               )}
-              Verify on /api/fund-construction
+              Double-check on the server
             </button>
             <button
               type="button"
@@ -213,25 +195,25 @@ export function FundConstructionLabView({
                   'application/json'
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:border-[#0B3B2E] border border-[#CFD3C8] px-3 py-2 text-xs text-[#111715]"
             >
               <Download className="w-3.5 h-3.5" />
-              Export JSON
+              Download data
             </button>
           </div>
         </div>
       </section>
 
       {/* Strict Scenario vs Forecast Epistemic Banner */}
-      <div className="rounded-xl border border-[#FDE68A] bg-[#EEF1FD] px-4 py-3 flex items-start gap-2.5 text-xs text-[#92400E]">
+      <div className="rounded-xl border border-[#FDE68A] bg-[#ECF3F0] px-4 py-3 flex items-start gap-2.5 text-xs text-[#92400E]">
         <Info className="w-4 h-4 shrink-0 mt-0.5" />
         <div>
-          <strong className="font-mono uppercase text-[10px] tracking-wider mr-2">
-            [{result.epistemicClass}] {result.scenarioLabel}
+          <strong className=" text-xs mr-2">
+            This is a what-if, not a forecast.
           </strong>
-          <span>{result.disclaimer}</span>
+          <span>It shows what your numbers would lead to if everything went to plan.</span>
           {serverVerifiedAt && (
-            <span className="ml-2 font-mono text-[10px] text-[#0E7A55]">
+            <span className="ml-2 font-mono text-xs text-[#15803D]">
               · Server-verified {serverVerifiedAt.slice(11, 19)} UTC
             </span>
           )}
@@ -239,7 +221,7 @@ export function FundConstructionLabView({
       </div>
 
       {serverError && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B]">
+        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C]">
           {serverError}
         </div>
       )}
@@ -247,7 +229,7 @@ export function FundConstructionLabView({
       {(!result.validation.valid || result.validation.warnings.length > 0) && (
         <div className="rounded-xl border border-[#FDBA74] bg-[#FFF7ED] px-4 py-3 text-xs space-y-1">
           {result.validation.errors.map((e, i) => (
-            <div key={i} className="flex items-center gap-1.5 text-[#991B1B] font-semibold">
+            <div key={i} className="flex items-center gap-1.5 text-[#B91C1C] font-semibold">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {e}
             </div>
           ))}
@@ -261,31 +243,31 @@ export function FundConstructionLabView({
 
       {/* Parameters Grid */}
       <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold border-b border-[#EEF0F5] pb-2.5">
+        <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-semibold border-b border-[#F0F1EC] pb-2.5">
           <Calculator className="w-3.5 h-3.5" />
-          Fund Economics &amp; Portfolio Construction Assumptions
+          Your fund
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div className="lg:col-span-2">
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
+            <label className="block text-xs text-[#5F6B65] mb-1">
               Fund Name
             </label>
             <input
               type="text"
               value={fundName}
               onChange={(e) => setFundName(e.target.value)}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Native Currency
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Currency
             </label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as SupportedCurrency)}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-1.5 font-mono"
             >
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
@@ -295,7 +277,7 @@ export function FundConstructionLabView({
             </select>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
+            <label className="block text-xs text-[#5F6B65] mb-1">
               Fund Size ({unitLabel})
             </label>
             <input
@@ -304,12 +286,12 @@ export function FundConstructionLabView({
               step="any"
               value={fundSize}
               onChange={(e) => setFundSize(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Initial Deals Count
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Number of companies
             </label>
             <input
               type="number"
@@ -317,13 +299,13 @@ export function FundConstructionLabView({
               max={200}
               value={numberOfDeals}
               onChange={(e) => setNumberOfDeals(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
 
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Follow-On Reserve %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Kept back for later rounds %
             </label>
             <input
               type="number"
@@ -331,12 +313,12 @@ export function FundConstructionLabView({
               max={80}
               value={reserveRatioPct}
               onChange={(e) => setReserveRatioPct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Target Entry Ownership %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Share bought at entry %
             </label>
             <input
               type="number"
@@ -345,12 +327,12 @@ export function FundConstructionLabView({
               step="0.5"
               value={targetOwnershipPct}
               onChange={(e) => setTargetOwnershipPct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Expected Dilution %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Share lost to later rounds %
             </label>
             <input
               type="number"
@@ -358,12 +340,12 @@ export function FundConstructionLabView({
               max={85}
               value={expectedDilutionPct}
               onChange={(e) => setExpectedDilutionPct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Pro-Rata Defense (0–1)
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              How often you keep your share (0 to 1)
             </label>
             <input
               type="number"
@@ -372,12 +354,12 @@ export function FundConstructionLabView({
               step="0.05"
               value={proRataDefense}
               onChange={(e) => setProRataDefense(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Fund Horizon (Yrs)
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Fund life (years)
             </label>
             <input
               type="number"
@@ -385,13 +367,13 @@ export function FundConstructionLabView({
               max={15}
               value={horizonYears}
               onChange={(e) => setHorizonYears(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
 
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Mgmt Fee % / Yr
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Yearly fee %
             </label>
             <input
               type="number"
@@ -400,12 +382,12 @@ export function FundConstructionLabView({
               step="0.25"
               value={managementFeePct}
               onChange={(e) => setManagementFeePct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              Step-Down Yr / %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Fee drops in year / to %
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               <input
@@ -414,7 +396,7 @@ export function FundConstructionLabView({
                 max={12}
                 value={feeStepDownYear}
                 onChange={(e) => setFeeStepDownYear(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2 py-1.5 font-mono"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2 py-1.5 font-mono"
               />
               <input
                 type="number"
@@ -423,13 +405,13 @@ export function FundConstructionLabView({
                 step="0.25"
                 value={stepDownFeePct}
                 onChange={(e) => setStepDownFeePct(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2 py-1.5 font-mono"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2 py-1.5 font-mono"
               />
             </div>
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              GP Carry %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Fund manager’s share of profit %
             </label>
             <input
               type="number"
@@ -437,12 +419,12 @@ export function FundConstructionLabView({
               max={35}
               value={carryPct}
               onChange={(e) => setCarryPct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              LP Hurdle IRR %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Minimum yearly return owed to investors %
             </label>
             <input
               type="number"
@@ -450,12 +432,12 @@ export function FundConstructionLabView({
               max={20}
               value={hurdleRatePct}
               onChange={(e) => setHurdleRatePct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
           <div>
-            <label className="block font-mono text-[10px] uppercase text-[#5E6680] mb-1">
-              LP Benchmark PME %
+            <label className="block text-xs text-[#5F6B65] mb-1">
+              Stock market return to compare %
             </label>
             <input
               type="number"
@@ -463,15 +445,15 @@ export function FundConstructionLabView({
               max={30}
               value={benchmarkIrrPct}
               onChange={(e) => setBenchmarkIrrPct(Number(e.target.value))}
-              className="w-full rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1.5 font-mono"
+              className="w-full rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1.5 font-mono"
             />
           </div>
         </div>
 
         {/* Optional Custom Cheque Distribution Tiers */}
-        <div className="pt-3 border-t border-[#EEF0F5] space-y-2">
+        <div className="pt-3 border-t border-[#F0F1EC] space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase text-[#5E6680] font-semibold">
+            <span className=" text-xs text-[#5F6B65] font-semibold">
               Cheque Distribution Tiers ({chequeTiers.length === 0 ? 'Evenly Distributed' : `${chequeTiers.length} Custom Tiers`})
             </span>
             <button
@@ -487,9 +469,9 @@ export function FundConstructionLabView({
                   },
                 ])
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1 text-[11px] font-semibold text-[#0E1A36] hover:bg-white"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-1 text-xs font-semibold text-[#0B3B2E] hover:bg-white"
             >
-              <Plus className="w-3 h-3" /> Add Cheque Tier
+              <Plus className="w-3 h-3" /> Add a cheque size
             </button>
           </div>
           {chequeTiers.length > 0 && (
@@ -497,7 +479,7 @@ export function FundConstructionLabView({
               {chequeTiers.map((tier, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-2.5 flex flex-wrap items-center gap-2 text-xs"
+                  className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] p-2.5 flex flex-wrap items-center gap-2 text-xs"
                 >
                   <input
                     type="text"
@@ -507,7 +489,7 @@ export function FundConstructionLabView({
                         prev.map((t, i) => (i === idx ? { ...t, tierName: e.target.value } : t))
                       )
                     }
-                    className="flex-1 min-w-[110px] rounded border border-[#D9DCE5] bg-white px-2 py-1"
+                    className="flex-1 min-w-[110px] rounded border border-[#E2E4DD] bg-white px-2 py-1"
                   />
                   <input
                     type="number"
@@ -521,7 +503,7 @@ export function FundConstructionLabView({
                       )
                     }
                     title="Deals"
-                    className="w-16 rounded border border-[#D9DCE5] bg-white px-2 py-1 font-mono"
+                    className="w-16 rounded border border-[#E2E4DD] bg-white px-2 py-1 font-mono"
                   />
                   <input
                     type="number"
@@ -535,12 +517,12 @@ export function FundConstructionLabView({
                       )
                     }
                     title={`Initial check (${unitLabel})`}
-                    className="w-20 rounded border border-[#D9DCE5] bg-white px-2 py-1 font-mono"
+                    className="w-20 rounded border border-[#E2E4DD] bg-white px-2 py-1 font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setChequeTiers((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-[#991B1B]"
+                    className="text-[#B91C1C]"
                     aria-label="Remove tier"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -555,71 +537,71 @@ export function FundConstructionLabView({
       {/* Capital Deployment & Fund-Returner Math */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 dossier-sheet rounded-2xl p-5 space-y-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-            Capital Deployment &amp; Fee Drag
+          <div className=" text-xs text-[#0B3B2E] font-semibold">
+            Where the money goes
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-            <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
-              <div className="text-[10px] uppercase text-[#5E6680]">Investable Cap</div>
-              <div className="text-lg font-bold text-[#0E1A36] tabular-nums mt-0.5">
+            <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3">
+              <div className="text-xs text-[#5F6B65]">Money to invest</div>
+              <div className="text-lg font-bold text-[#0B3B2E] tabular-nums mt-0.5">
                 {fmtAmt(result.capitalDeployment.investableCapital)}
               </div>
-              <div className="text-[10px] text-[#92400E]">
+              <div className="text-xs text-[#92400E]">
                 Fee drag: {result.capitalDeployment.feeDragPctOfCommitted}%
               </div>
             </div>
-            <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
-              <div className="text-[10px] uppercase text-[#5E6680]">Initial Pool</div>
-              <div className="text-lg font-bold text-[#0E1A36] tabular-nums mt-0.5">
+            <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3">
+              <div className="text-xs text-[#5F6B65]">First cheques</div>
+              <div className="text-lg font-bold text-[#0B3B2E] tabular-nums mt-0.5">
                 {fmtAmt(result.capitalDeployment.initialDeploymentPool)}
               </div>
-              <div className="text-[10px] text-[#4D5670]">
+              <div className="text-xs text-[#4E5A54]">
                 Avg check: {fmtAmt(result.capitalDeployment.averageInitialCheck)}
               </div>
             </div>
-            <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
-              <div className="text-[10px] uppercase text-[#5E6680]">Reserve Pool</div>
-              <div className="text-lg font-bold text-[#0E7A55] tabular-nums mt-0.5">
+            <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3">
+              <div className="text-xs text-[#5F6B65]">Kept for later</div>
+              <div className="text-lg font-bold text-[#15803D] tabular-nums mt-0.5">
                 {fmtAmt(result.capitalDeployment.followOnReservePool)}
               </div>
-              <div className="text-[10px] text-[#4D5670]">
+              <div className="text-xs text-[#4E5A54]">
                 {result.capitalDeployment.effectiveReserveRatioOfCommittedPct}% of committed
               </div>
             </div>
-            <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3">
-              <div className="text-[10px] uppercase text-[#5E6680]">Implied Entry Post</div>
-              <div className="text-lg font-bold text-[#121A2E] tabular-nums mt-0.5">
+            <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3">
+              <div className="text-xs text-[#5F6B65]">Valuation this implies</div>
+              <div className="text-lg font-bold text-[#111715] tabular-nums mt-0.5">
                 {fmtAmt(result.capitalDeployment.impliedAverageEntryPostMoney)}
               </div>
-              <div className="text-[10px] text-[#4D5670]">At {targetOwnershipPct}% entry</div>
+              <div className="text-xs text-[#4E5A54]">At {targetOwnershipPct}% entry</div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-4 space-y-2 text-xs">
-            <div className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold">
-              LP Opportunity Cost / Public Market Equivalent (PME @ {benchmarkIrrPct}% IRR)
+          <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-4 space-y-2 text-xs">
+            <div className=" text-xs text-[#0B3B2E] font-semibold">
+              Compared with the stock market (at {benchmarkIrrPct}% IRR)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
               <div>
-                <span className="text-[10px] text-[#5E6680] block">Fund Net to LP</span>
-                <strong className="text-[#0E1A36]">
+                <span className="text-xs text-[#5F6B65] block">Paid to investors</span>
+                <strong className="text-[#0B3B2E]">
                   {fmtAmt(result.opportunityCostAnalysis.fundNetProceedsToLp)}
                 </strong>
               </div>
               <div>
-                <span className="text-[10px] text-[#5E6680] block">PME Benchmark</span>
-                <strong className="text-[#121A2E]">
+                <span className="text-xs text-[#5F6B65] block">Same money in the stock market</span>
+                <strong className="text-[#111715]">
                   {fmtAmt(result.opportunityCostAnalysis.publicMarketEquivalentValue)} (
                   {result.opportunityCostAnalysis.publicMarketEquivalentMultiple}x)
                 </strong>
               </div>
               <div>
-                <span className="text-[10px] text-[#5E6680] block">Excess Alpha IRR</span>
+                <span className="text-xs text-[#5F6B65] block">Difference per year</span>
                 <strong
                   className={
                     result.opportunityCostAnalysis.beatsBenchmark
-                      ? 'text-[#0E7A55]'
-                      : 'text-[#991B1B]'
+                      ? 'text-[#15803D]'
+                      : 'text-[#B91C1C]'
                   }
                 >
                   {result.opportunityCostAnalysis.excessAlphaIrrPct > 0 ? '+' : ''}
@@ -627,61 +609,61 @@ export function FundConstructionLabView({
                 </strong>
               </div>
               <div>
-                <span className="text-[10px] text-[#5E6680] block">Status</span>
+                <span className="text-xs text-[#5F6B65] block">Status</span>
                 <strong
                   className={
                     result.opportunityCostAnalysis.beatsBenchmark
-                      ? 'text-[#0E7A55]'
-                      : 'text-[#991B1B]'
+                      ? 'text-[#15803D]'
+                      : 'text-[#B91C1C]'
                   }
                 >
-                  {result.opportunityCostAnalysis.beatsBenchmark ? 'Beats PME' : 'Trails PME'}
+                  {result.opportunityCostAnalysis.beatsBenchmark ? 'Beats the market' : 'Behind the market'}
                 </strong>
               </div>
             </div>
-            <p className="text-[11px] text-[#4D5670]">{result.opportunityCostAnalysis.note}</p>
+            <p className="text-xs text-[#4E5A54]">{result.opportunityCostAnalysis.note}</p>
           </div>
         </section>
 
         <section className="lg:col-span-5 dossier-sheet rounded-2xl p-5 space-y-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-            Fund-Returner Ownership &amp; Exit Valuation Math
+          <div className=" text-xs text-[#0B3B2E] font-semibold">
+            How big must one winner be?
           </div>
           <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between border-b border-[#EEF0F5] pb-2">
-              <span className="text-[#4D5670]">Target Entry Ownership</span>
-              <span className="font-mono font-bold text-[#0E1A36]">
+            <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-2">
+              <span className="text-[#4E5A54]">Share at entry</span>
+              <span className="font-mono font-bold text-[#0B3B2E]">
                 {result.fundReturnerRequirements.targetEntryOwnershipPct}%
               </span>
             </div>
-            <div className="flex items-center justify-between border-b border-[#EEF0F5] pb-2">
-              <span className="text-[#4D5670]">Diluted Exit Ownership (No Follow-On)</span>
+            <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-2">
+              <span className="text-[#4E5A54]">Diluted Exit Ownership (No Follow-On)</span>
               <span className="font-mono font-bold text-[#92400E]">
                 {result.fundReturnerRequirements.dilutedExitOwnershipNoFollowOnPct}%
               </span>
             </div>
-            <div className="flex items-center justify-between border-b border-[#EEF0F5] pb-2">
-              <span className="text-[#4D5670]">Diluted Exit Ownership (With Pro-Rata)</span>
-              <span className="font-mono font-bold text-[#0E7A55]">
+            <div className="flex items-center justify-between border-b border-[#F0F1EC] pb-2">
+              <span className="text-[#4E5A54]">Your share at sale</span>
+              <span className="font-mono font-bold text-[#15803D]">
                 {result.fundReturnerRequirements.dilutedExitOwnershipWithProRataPct}%
               </span>
             </div>
-            <div className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 space-y-1.5 font-mono">
+            <div className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3 space-y-1.5 font-mono">
               <div className="flex justify-between">
-                <span className="text-[#5E6680]">1× Fund Exit (No Follow-On)</span>
-                <strong className="text-[#121A2E]">
+                <span className="text-[#5F6B65]">1× Fund Exit (No Follow-On)</span>
+                <strong className="text-[#111715]">
                   {fmtAmt(result.fundReturnerRequirements.requiredExitValFor1xFundNoFollowOn)}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5E6680]">1× Fund Exit (With Pro-Rata)</span>
-                <strong className="text-[#0E7A55]">
+                <span className="text-[#5F6B65]">Sale price that repays the fund</span>
+                <strong className="text-[#15803D]">
                   {fmtAmt(result.fundReturnerRequirements.requiredExitValFor1xFundWithProRata)}
                 </strong>
               </div>
-              <div className="flex justify-between pt-1 border-t border-[#EEF0F5]">
-                <span className="text-[#1E3FBF]">3× Fund Exit (With Pro-Rata)</span>
-                <strong className="text-[#0E1A36]">
+              <div className="flex justify-between pt-1 border-t border-[#F0F1EC]">
+                <span className="text-[#0B3B2E]">Sale price that triples the fund</span>
+                <strong className="text-[#0B3B2E]">
                   {fmtAmt(result.fundReturnerRequirements.requiredExitValFor3xFundWithProRata)}
                 </strong>
               </div>
@@ -692,53 +674,53 @@ export function FundConstructionLabView({
 
       {/* 4 Power-Law Scenarios */}
       <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF0F5] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F1EC] pb-3">
           <div>
-            <h3 className="font-serif text-xl font-semibold text-[#0E1A36]">
-              4 Power-Law Return Scenarios (Hypothetical Scenarios)
+            <h3 className="font-serif text-xl font-semibold text-[#0B3B2E]">
+              Four what-if results
             </h3>
-            <p className="text-xs text-[#4D5670]">
+            <p className="text-xs text-[#4E5A54]">
               Stress-tests fund returns across zero-outlier downside, probability-weighted base,
               single fund-returner, and dual fund-returner distributions.
             </p>
           </div>
-          <span className="rounded-full bg-[#FBFBFC] border border-[#D9DCE5] px-2.5 py-0.5 font-mono text-[10px] text-[#1E3FBF] uppercase">
-            European Whole-Fund Waterfall ({carryPct}% Carry / {hurdleRatePct}% Hurdle)
+          <span className="rounded-full bg-[#F7F7F3] border border-[#E2E4DD] px-2.5 py-0.5 text-xs text-[#0B3B2E] ">
+            How the money is shared out ({carryPct}% Carry / {hurdleRatePct}% Hurdle)
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[#EEF0F5] text-[10px] uppercase text-[#5E6680]">
-                <th className="py-2 pr-3 font-sans">Scenario</th>
+              <tr className="border-b border-[#F0F1EC] text-xs text-[#5F6B65]">
+                <th className="py-2 pr-3 font-sans">Case</th>
                 <th className="py-2 pr-3 text-right">Gross Proceeds</th>
-                <th className="py-2 pr-3 text-right">Gross TVPI</th>
-                <th className="py-2 pr-3 text-right">GP Carry</th>
-                <th className="py-2 pr-3 text-right">Net to LP</th>
-                <th className="py-2 pr-3 text-right">Net TVPI</th>
-                <th className="py-2 pr-3 text-right">Net IRR</th>
+                <th className="py-2 pr-3 text-right">Value per 1 paid in, before fees</th>
+                <th className="py-2 pr-3 text-right">Fund manager’s share</th>
+                <th className="py-2 pr-3 text-right">Paid to investors</th>
+                <th className="py-2 pr-3 text-right">Value per 1 paid in, after fees</th>
+                <th className="py-2 pr-3 text-right">Yearly return</th>
                 <th className="py-2 text-right">Top-2 Share</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF0F5]">
+            <tbody className="divide-y divide-[#F0F1EC]">
               {result.powerLawScenarios.map((sc) => (
                 <tr key={sc.scenarioId}>
                   <td className="py-2.5 pr-3 font-sans">
-                    <div className="font-semibold text-[#0E1A36]">{sc.label}</div>
-                    <div className="text-[11px] text-[#4D5670]">{sc.description}</div>
+                    <div className="font-semibold text-[#0B3B2E]">{sc.label}</div>
+                    <div className="text-xs text-[#4E5A54]">{sc.description}</div>
                   </td>
                   <td className="py-2.5 pr-3 text-right">{fmtAmt(sc.grossProceeds)}</td>
                   <td className="py-2.5 pr-3 text-right">{sc.grossTvpi.toFixed(2)}x</td>
-                  <td className="py-2.5 pr-3 text-right text-[#1E3FBF]">{fmtAmt(sc.carryAmount)}</td>
+                  <td className="py-2.5 pr-3 text-right text-[#0B3B2E]">{fmtAmt(sc.carryAmount)}</td>
                   <td className="py-2.5 pr-3 text-right font-semibold">{fmtAmt(sc.netProceedsToLp)}</td>
                   <td
                     className={`py-2.5 pr-3 text-right font-bold ${
                       sc.netTvpi >= 2.5
-                        ? 'text-[#0E7A55]'
+                        ? 'text-[#15803D]'
                         : sc.netTvpi >= 1
-                          ? 'text-[#0E1A36]'
-                          : 'text-[#991B1B]'
+                          ? 'text-[#0B3B2E]'
+                          : 'text-[#B91C1C]'
                     }`}
                   >
                     {sc.netTvpi.toFixed(2)}x
@@ -755,34 +737,34 @@ export function FundConstructionLabView({
       {/* Reserve Simulations + Editable Exit Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
+          <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
             Follow-On Reserve Ratio Simulations
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-[#EEF0F5] text-[10px] uppercase text-[#5E6680]">
+                <tr className="border-b border-[#F0F1EC] text-xs text-[#5F6B65]">
                   <th className="py-2 pr-2 font-sans">Strategy</th>
                   <th className="py-2 pr-2 text-right">Exit Own%</th>
-                  <th className="py-2 pr-2 text-right">Net TVPI</th>
-                  <th className="py-2 pr-2 text-right">Net IRR</th>
+                  <th className="py-2 pr-2 text-right">Value per 1 paid in, after fees</th>
+                  <th className="py-2 pr-2 text-right">Yearly return</th>
                   <th className="py-2 text-right">vs 0% Res</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF0F5]">
+              <tbody className="divide-y divide-[#F0F1EC]">
                 {result.reserveSimulations.map((rs) => (
                   <tr key={rs.strategyLabel}>
-                    <td className="py-2 pr-2 font-sans font-medium text-[#121A2E]">
+                    <td className="py-2 pr-2 font-sans font-medium text-[#111715]">
                       {rs.strategyLabel}
                     </td>
                     <td className="py-2 pr-2 text-right">{rs.effectiveExitOwnershipPct}%</td>
-                    <td className="py-2 pr-2 text-right font-bold text-[#0E1A36]">
+                    <td className="py-2 pr-2 text-right font-bold text-[#0B3B2E]">
                       {rs.netTvpi.toFixed(2)}x
                     </td>
                     <td className="py-2 pr-2 text-right">{rs.netIrrPct.toFixed(1)}%</td>
                     <td
                       className={`py-2 text-right font-semibold ${
-                        rs.tvpiLiftVsZeroReserve >= 0 ? 'text-[#0E7A55]' : 'text-[#991B1B]'
+                        rs.tvpiLiftVsZeroReserve >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
                       }`}
                     >
                       {rs.tvpiLiftVsZeroReserve >= 0 ? '+' : ''}
@@ -797,14 +779,14 @@ export function FundConstructionLabView({
 
         <section className="dossier-sheet rounded-2xl p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
+            <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
               Editable Exit Outcome Distribution
             </h3>
             <span
               className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border ${
                 Math.abs(probSum - 100) <= 0.1
-                  ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
-                  : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                  ? 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]'
+                  : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
               }`}
             >
               Sum: {probSum.toFixed(1)}% {Math.abs(probSum - 100) <= 0.1 ? '✓' : '(Must equal 100%)'}
@@ -814,7 +796,7 @@ export function FundConstructionLabView({
             {exitScenarios.map((b, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-2.5 grid grid-cols-12 gap-2 items-center text-xs"
+                className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] p-2.5 grid grid-cols-12 gap-2 items-center text-xs"
               >
                 <input
                   type="text"
@@ -824,7 +806,7 @@ export function FundConstructionLabView({
                       prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x))
                     )
                   }
-                  className="col-span-5 rounded border border-[#D9DCE5] bg-white px-2 py-1"
+                  className="col-span-5 rounded border border-[#E2E4DD] bg-white px-2 py-1"
                 />
                 <input
                   type="number"
@@ -838,7 +820,7 @@ export function FundConstructionLabView({
                     )
                   }
                   title="Probability %"
-                  className="col-span-2 rounded border border-[#D9DCE5] bg-white px-2 py-1 font-mono"
+                  className="col-span-2 rounded border border-[#E2E4DD] bg-white px-2 py-1 font-mono"
                 />
                 <input
                   type="number"
@@ -854,7 +836,7 @@ export function FundConstructionLabView({
                     )
                   }
                   title="Gross Multiple (x)"
-                  className="col-span-2 rounded border border-[#D9DCE5] bg-white px-2 py-1 font-mono"
+                  className="col-span-2 rounded border border-[#E2E4DD] bg-white px-2 py-1 font-mono"
                 />
                 <input
                   type="number"
@@ -867,7 +849,7 @@ export function FundConstructionLabView({
                     )
                   }
                   title="Exit Year"
-                  className="col-span-2 rounded border border-[#D9DCE5] bg-white px-2 py-1 font-mono"
+                  className="col-span-2 rounded border border-[#E2E4DD] bg-white px-2 py-1 font-mono"
                 />
                 <button
                   type="button"
@@ -876,7 +858,7 @@ export function FundConstructionLabView({
                       prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev
                     )
                   }
-                  className="col-span-1 text-[#991B1B] flex justify-center"
+                  className="col-span-1 text-[#B91C1C] flex justify-center"
                   aria-label="Remove exit bucket"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -899,12 +881,12 @@ export function FundConstructionLabView({
                   },
                 ])
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E1A36]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1 text-xs font-semibold text-[#0B3B2E]"
             >
               <Plus className="w-3 h-3" /> Add Bucket
             </button>
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#0E7A55]">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Base Net TVPI: {result.baseScenarioMetrics.netTvpi.toFixed(2)}x
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Expected value per 1 paid in: {result.baseScenarioMetrics.netTvpi.toFixed(2)}x
             </span>
           </div>
         </section>

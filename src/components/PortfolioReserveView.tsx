@@ -69,37 +69,37 @@ interface PortfolioReserveViewProps {
 const RECOMMENDATION_BADGE: Record<ReserveRecommendation, { label: string; cls: string }> = {
   DOUBLE_DOWN_LEAD: {
     label: 'DOUBLE-DOWN LEAD',
-    cls: 'bg-[#0E1A36] text-[#8EA2F7] border-[#0E1A36]',
+    cls: 'bg-[#0B3B2E] text-[#D6C39A] border-[#0B3B2E]',
   },
   PRO_RATA_ONLY: {
-    label: 'PRO-RATA ONLY',
-    cls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
+    label: 'KEEP OUR SHARE',
+    cls: 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]',
   },
   MILESTONE_BRIDGE: {
     label: 'MILESTONE BRIDGE',
-    cls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]',
+    cls: 'bg-[#ECF3F0] text-[#0B3B2E] border-[#D6C39A]',
   },
   DO_NOT_FOLLOW_ON: {
-    label: 'DO NOT FOLLOW-ON',
+    label: 'No more money',
     cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
   },
 };
 
 const HEALTH_BADGE: Record<CompanyHealthAssessment['healthStatus'], { label: string; cls: string }> = {
   OUTPERFORMER: {
-    label: 'Outperformer',
-    cls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
+    label: 'Growing fast',
+    cls: 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]',
   },
   ON_TRACK: {
-    label: 'Default-Alive',
-    cls: 'bg-[#FBFBFC] text-[#0E1A36] border-[#D9DCE5]',
+    label: 'Can fund itself',
+    cls: 'bg-[#F7F7F3] text-[#0B3B2E] border-[#E2E4DD]',
   },
   WATCHLIST: {
-    label: 'Watchlist Drift',
-    cls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#FDE68A]',
+    label: 'Keep an eye on',
+    cls: 'bg-[#ECF3F0] text-[#0B3B2E] border-[#FDE68A]',
   },
   CRITICAL_CLIFF: {
-    label: 'Critical Cliff',
+    label: 'Under 9 months of cash',
     cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
   },
 };
@@ -233,27 +233,14 @@ export function PortfolioReserveView({
     <div ref={containerRef} className="space-y-6 pb-12">
       {/* Page Header + Deliverable Actions */}
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
-            Post-Investment Command · {fundProfile.fundName}
-          </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#121A2E] mt-0.5">
-            Portfolio Thesis Drift &amp; Follow-On Reserves
-          </h1>
-          <p className="text-sm text-[#3F4863] mt-1">
-            Audit live founder updates against original IC underwriting baselines, catch missing disclosures, and optimize
-            power-law reserve deployment.
-          </p>
-        </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowAddCompanyModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#4A67E8] hover:bg-[#4A67E8] text-white px-3.5 py-2 text-xs font-bold shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-white px-3.5 py-2 text-xs font-bold shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Portfolio Company
+            Add a company
           </button>
 
           <button
@@ -262,10 +249,10 @@ export function PortfolioReserveView({
               setShowEmailDrawer((v) => !v);
               setShowCsvImport(false);
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-2 text-xs font-semibold shadow-sm"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3.5 py-2 text-xs font-semibold shadow-sm"
           >
-            <Mail className="w-3.5 h-3.5 text-[#8EA2F7]" />
-            Paste Founder Update Email
+            <Mail className="w-3.5 h-3.5 text-[#D6C39A]" />
+            Paste a founder’s update
           </button>
 
           <button
@@ -274,9 +261,9 @@ export function PortfolioReserveView({
               setShowCsvImport((v) => !v);
               setShowEmailDrawer(false);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] text-[#121A2E] px-3 py-2 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white hover:border-[#0B3B2E] text-[#111715] px-3 py-2 text-xs font-semibold"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#4A67E8]" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#0B3B2E]" />
             Import CSV
           </button>
 
@@ -290,11 +277,11 @@ export function PortfolioReserveView({
                     analysis.lpReportHtml,
                     'text/html;charset=utf-8'
                   );
-                  onNotify('Downloaded Printable Quarterly LP Report (HTML).', 'success');
+                  onNotify('Report downloaded.', 'success');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] text-[#121A2E] px-3 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white hover:border-[#0B3B2E] text-[#111715] px-3 py-2 text-xs font-semibold"
               >
-                <Download className="w-3.5 h-3.5" /> Quarterly LP Report
+                <Download className="w-3.5 h-3.5" /> Report for investors
               </button>
 
               <button
@@ -307,9 +294,9 @@ export function PortfolioReserveView({
                   );
                   onNotify('Exported Carta-compatible Portfolio CSV.', 'success');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white hover:border-[#0E1A36] text-[#121A2E] px-3 py-2 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white hover:border-[#0B3B2E] text-[#111715] px-3 py-2 text-xs font-semibold"
               >
-                <Download className="w-3.5 h-3.5" /> Carta CSV
+                <Download className="w-3.5 h-3.5" /> Download CSV
               </button>
             </>
           )}
@@ -322,106 +309,118 @@ export function PortfolioReserveView({
         </div>
       )}
 
+      {portfolio.length === 0 && (
+        <section className="rounded-2xl border border-[#E2E4DD] bg-white px-6 py-10 sm:px-10">
+          <h2 className="font-serif text-2xl text-[#111715]">No companies yet</h2>
+          <p className="mt-2 max-w-[60ch] text-[17px] leading-[1.55] text-[#4E5A54]">
+            Add a company you have invested in and the plan you agreed with its founder. After that, paste each update email here to see where it is ahead or behind.
+          </p>
+          <button type="button" onClick={() => setShowAddCompanyModal(true)} className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0B3B2E] px-5 text-[15px] font-medium text-[#F7F7F3] transition-colors hover:bg-[#082B21]">
+            <Plus className="h-4 w-4" aria-hidden /> Add a company
+          </button>
+        </section>
+      )}
+
       {/* Top Fund Health Strip (4 KPI Cards) */}
-      <section data-gsap-card="" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {portfolio.length > 0 && <section data-gsap-card="" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="dossier-sheet rounded-xl p-4">
-          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
-            <span>Optimized Fund TVPI</span>
-            {loading && <Loader2 className="w-3 h-3 animate-spin text-[#4A67E8]" />}
+          <div className="flex items-center justify-between text-xs text-[#5F6B65]">
+            <span>Fund value per ₹1 paid in</span>
+            {loading && <Loader2 className="w-3 h-3 animate-spin text-[#0B3B2E]" />}
           </div>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="font-mono text-3xl font-bold text-[#0E1A36] tabular-nums">
+            <span className="font-mono text-3xl font-bold text-[#0B3B2E] tabular-nums">
               {analysis ? `${analysis.reservePlan.optimizedTvpi.toFixed(2)}x` : '—'}
             </span>
             {analysis && (
-              <span className="font-mono text-xs font-semibold text-[#0E7A55] tabular-nums">
-                +{analysis.reservePlan.tvpiLiftDelta.toFixed(2)}x lift
+              <span className="font-mono text-xs font-semibold text-[#15803D] tabular-nums">
+                {analysis.reservePlan.tvpiLiftDelta >= 0 ? '+' : ''}{analysis.reservePlan.tvpiLiftDelta.toFixed(2)} against spreading evenly
               </span>
             )}
           </div>
-          <p className="text-xs text-[#3F4863] mt-1 font-mono tabular-nums">
+          <p className="text-xs text-[#4E5A54] mt-1 font-mono tabular-nums">
             Target {fundProfile.targetTvpi.toFixed(1)}x · Net IRR{' '}
             {analysis ? `${analysis.reservePlan.projectedNetIrrPct.toFixed(1)}%` : '—'}
           </p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
-            Deployed vs. Reserve Pool
+          <span className="text-xs text-[#5F6B65]">
+            Invested so far
           </span>
-          <div className="font-mono text-2xl font-bold text-[#121A2E] mt-1 tabular-nums">
+          <div className="font-mono text-2xl font-bold text-[#111715] mt-1 tabular-nums">
             {formatMoneyM(
               analysis?.reservePlan.totalDeployedM ?? fundProfile.deployedCapitalM,
               fundProfile.currency,
               1
             )}{' '}
-            <span className="text-sm font-normal text-[#5E6680]">
+            <span className="text-sm font-normal text-[#5F6B65]">
               / {formatMoneyM(analysis?.reservePlan.totalReservePoolM ?? (fundProfile.fundSizeM * fundProfile.reserveRatioPct) / 100, fundProfile.currency, 1)} res
             </span>
           </div>
-          <p className="text-xs text-[#3F4863] mt-1 font-mono tabular-nums">
-            Dry Powder:{' '}
+          <p className="text-xs text-[#4E5A54] mt-1 font-mono tabular-nums">
+            Left to invest:{' '}
             {formatMoneyM(analysis?.reservePlan.unallocatedDryPowderM ?? 0, fundProfile.currency, 1)}
           </p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
-            Critical Runway Alerts (&lt;9m)
+          <span className="text-xs text-[#5F6B65]">
+            Low on cash
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span
               className={`font-mono text-3xl font-bold tabular-nums ${
-                criticalCount > 0 ? 'text-[#B91C1C]' : 'text-[#0E7A55]'
+                criticalCount > 0 ? 'text-[#B91C1C]' : 'text-[#15803D]'
               }`}
             >
               {criticalCount}
             </span>
-            <span className="text-xs text-[#1E3FBF] font-mono">{watchlistCount} watchlist</span>
+            <span className="text-xs text-[#0B3B2E] font-mono">{watchlistCount} watchlist</span>
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">
+          <p className="text-xs text-[#4E5A54] mt-1">
             {criticalCount > 0
               ? 'Immediate founder intervention & bridge gate required'
-              : 'All companies above 9-month runway cliff'}
+              : 'Every company has over 9 months of cash'}
           </p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
-            Avg Burn Multiple · Alive Ratio
+          <span className="text-xs text-[#5F6B65]">
+            Cash burned per ₹1 of growth
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span
               className={`font-mono text-3xl font-bold tabular-nums ${
-                avgBurnMultiple <= 1.8 ? 'text-[#0E7A55]' : avgBurnMultiple <= 3 ? 'text-[#1E3FBF]' : 'text-[#B91C1C]'
+                avgBurnMultiple <= 1.8 ? 'text-[#15803D]' : avgBurnMultiple <= 3 ? 'text-[#0B3B2E]' : 'text-[#B91C1C]'
               }`}
             >
               {avgBurnMultiple.toFixed(2)}x
             </span>
-            <span className="text-xs text-[#3F4863] font-mono">
+            <span className="text-xs text-[#4E5A54] font-mono">
               {defaultAliveCount}/{assessments.length} alive
             </span>
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">Bessemer efficiency monitored monthly</p>
+          <p className="text-xs text-[#4E5A54] mt-1">Lower is better</p>
         </div>
-      </section>
+      </section>}
 
       {/* Closed-Loop Active Portfolio Lessons Banner */}
       {analysis && analysis.activePortfolioLessons.length > 0 && (
         <section
           data-gsap-card=""
-          className="rounded-2xl bg-[#0E1A36] border border-[#202948] text-[#FBFBFC] p-5 flex flex-wrap items-center justify-between gap-4"
+          className="rounded-2xl bg-[#0B3B2E] border border-[#202948] text-[#F7F7F3] p-5 flex flex-wrap items-center justify-between gap-4"
         >
           <div className="space-y-1.5 flex-1 min-w-[260px]">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#8EA2F7] font-semibold">
+            <div className="inline-flex items-center gap-2 text-xs text-[#D6C39A] font-semibold">
               <GitCompareArrows className="w-3.5 h-3.5" />
-              Closed-Loop Active Portfolio Lessons · Auto-Fed Into IC Diligence
+              Lessons used when you screen new deals
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
               {analysis.activePortfolioLessons.map((lesson, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center rounded-lg bg-[#1C2A52] border border-[#273257] px-3 py-1 text-xs text-[#E5E7EF]"
+                  className="inline-flex items-center rounded-lg bg-[#082B21] border border-[#164E3E] px-3 py-1 text-xs text-[#E5E7EF]"
                 >
                   {lesson}
                 </span>
@@ -431,33 +430,32 @@ export function PortfolioReserveView({
           <button
             type="button"
             onClick={onNavigateToIc}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#4A67E8] hover:bg-[#1A38C0] text-white px-3.5 py-2 text-xs font-bold shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#1A38C0] text-white px-3.5 py-2 text-xs font-bold shrink-0"
           >
-            Test Against New IC Deal <ArrowUpRight className="w-3.5 h-3.5" />
+            Use in a new screen <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </section>
       )}
 
       {/* Messy Founder Update Email Ingestor Drawer */}
       {showEmailDrawer && (
-        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 border-l-4 border-l-[#0E1A36]">
+        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 ">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
-                Unstructured Founder Email NLP + Disclosure Trap Detector
+              <p className="text-xs text-[#0B3B2E] font-semibold">
+                
               </p>
-              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
-                Ingest Messy Founder Update Email
+              <h2 className="font-serif text-xl font-semibold text-[#111715]">
+                Paste a founder’s update
               </h2>
-              <p className="text-xs text-[#3F4863]">
-                Paste any raw monthly investor update. MeridianVC extracts MRR, MoM growth, burn, cash, and margin
-                changes, catches missing burn/cash disclosures, and updates live underwriting drift.
+              <p className="text-xs text-[#4E5A54]">
+                Paste the email as it is. The figures are picked out, compared with the plan, and anything the founder left out is pointed out.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowEmailDrawer(false)}
-              className="p-1.5 rounded-lg text-[#5E6680] hover:bg-[#FBFBFC]"
+              className="p-1.5 rounded-lg text-[#5F6B65] hover:bg-[#F7F7F3]"
               aria-label="Close founder update drawer"
             >
               <X className="w-4 h-4" />
@@ -466,13 +464,13 @@ export function PortfolioReserveView({
 
           {SAMPLE_FOUNDER_UPDATE_EMAILS.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-[#5E6680] font-medium">Sample emails:</span>
+              <span className="text-xs text-[#5F6B65] font-medium">Sample emails:</span>
               {SAMPLE_FOUNDER_UPDATE_EMAILS.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => handleLoadSampleEmail(s)}
-                  className="rounded-full border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white hover:border-[#4A67E8] px-3 py-1 text-xs font-medium text-[#121A2E] transition-colors"
+                  className="rounded-full border border-[#E2E4DD] bg-[#F7F7F3] hover:bg-white hover:border-[#0B3B2E] px-3 py-1 text-xs font-medium text-[#111715] transition-colors"
                 >
                   {s.label}
                 </button>
@@ -483,13 +481,13 @@ export function PortfolioReserveView({
           <form onSubmit={handleIngestEmail} className="space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#3F4863] mb-1">
-                  Target Portfolio Company
+                <label className="block text-xs font-semibold text-[#4E5A54] mb-1">
+                  Which company?
                 </label>
                 <select
                   value={emailCompanyId}
                   onChange={(e) => setEmailCompanyId(e.target.value)}
-                  className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-2 text-sm text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-3 py-2 text-sm text-[#111715] focus:border-[#0B3B2E] focus:bg-white focus:outline-none"
                 >
                   {portfolio.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -502,14 +500,14 @@ export function PortfolioReserveView({
                 <button
                   type="submit"
                   disabled={submittingEmail}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] disabled:opacity-60 text-[#FBFBFC] px-5 py-2 text-xs font-semibold"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] disabled:opacity-60 text-[#F7F7F3] px-5 py-2 text-xs font-semibold"
                 >
                   {submittingEmail ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#8EA2F7]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#D6C39A]" />
                   ) : (
-                    <Sparkles className="w-4 h-4 text-[#8EA2F7]" />
+                    <Sparkles className="w-4 h-4 text-[#D6C39A]" />
                   )}
-                  {submittingEmail ? 'Parsing Email & Auditing Drift…' : 'Extract Metrics & Audit Thesis Drift'}
+                  {submittingEmail ? 'Reading…' : 'Compare with the plan'}
                 </button>
               </div>
             </div>
@@ -519,41 +517,41 @@ export function PortfolioReserveView({
               value={emailText}
               onChange={(e) => setEmailText(e.target.value)}
               placeholder="Paste raw founder investor update email here (Subject, MRR, MoM %, burn, cash, qualitative highlights)..."
-              className="w-full rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 font-mono text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none leading-relaxed"
+              className="w-full rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3.5 font-mono text-xs text-[#111715] focus:border-[#0B3B2E] focus:bg-white focus:outline-none leading-relaxed"
             />
           </form>
 
           {/* Latest NLP Extraction Result Callout */}
           {analysis?.extractedUpdate && (
-            <div className="rounded-xl bg-[#FBFBFC] border border-[#D9DCE5] p-4 space-y-3">
+            <div className="rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-mono font-bold uppercase text-[#0E1A36]">
+                <span className="text-xs font-bold text-[#0B3B2E]">
                   NLP Extraction Confirmed · {analysis.extractedUpdate.companyName}
                 </span>
-                <div className="flex flex-wrap gap-2 font-mono text-[11px] tabular-nums">
+                <div className="flex flex-wrap gap-2 font-mono text-xs tabular-nums">
                   {analysis.extractedUpdate.parsedMrrK !== undefined && (
-                    <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5">
+                    <span className="rounded bg-white border border-[#E2E4DD] px-2 py-0.5">
                       MRR {formatMoneyK(analysis.extractedUpdate.parsedMrrK, fundProfile.currency)}
                     </span>
                   )}
                   {analysis.extractedUpdate.parsedMomGrowthPct !== undefined && (
-                    <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5">
+                    <span className="rounded bg-white border border-[#E2E4DD] px-2 py-0.5">
                       MoM {analysis.extractedUpdate.parsedMomGrowthPct > 0 ? '+' : ''}
                       {analysis.extractedUpdate.parsedMomGrowthPct}%
                     </span>
                   )}
                   {analysis.extractedUpdate.parsedBurnK !== undefined && (
-                    <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5">
+                    <span className="rounded bg-white border border-[#E2E4DD] px-2 py-0.5">
                       Burn {formatMoneyK(analysis.extractedUpdate.parsedBurnK, fundProfile.currency)}
                     </span>
                   )}
                   {analysis.extractedUpdate.parsedCashM !== undefined && (
-                    <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5">
+                    <span className="rounded bg-white border border-[#E2E4DD] px-2 py-0.5">
                       Cash {formatMoneyM(analysis.extractedUpdate.parsedCashM, fundProfile.currency, 2)}
                     </span>
                   )}
                   {analysis.extractedUpdate.parsedGrossMarginPct !== undefined && (
-                    <span className="rounded bg-white border border-[#D9DCE5] px-2 py-0.5">
+                    <span className="rounded bg-white border border-[#E2E4DD] px-2 py-0.5">
                       GM {analysis.extractedUpdate.parsedGrossMarginPct}%
                     </span>
                   )}
@@ -562,14 +560,14 @@ export function PortfolioReserveView({
 
               {analysis.extractedUpdate.missingDisclosures.length > 0 && (
                 <div className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs text-[#B91C1C]">
-                  <strong className="font-mono uppercase">Missing Disclosure Trap:</strong>{' '}
+                  <strong className=" ">Left out of the email:</strong>{' '}
                   {analysis.extractedUpdate.missingDisclosures.join(' · ')}
                 </div>
               )}
 
               {analysis.extractedUpdate.hiddenRiskCues.length > 0 && (
-                <div className="rounded-lg bg-[#EEF1FD] border border-[#FDE68A] px-3 py-2 text-xs text-[#1E3FBF]">
-                  <strong className="font-mono uppercase">Hidden Risk Cues Detected:</strong>{' '}
+                <div className="rounded-lg bg-[#ECF3F0] border border-[#FDE68A] px-3 py-2 text-xs text-[#0B3B2E]">
+                  <strong className=" ">Hidden Risk Cues Detected:</strong>{' '}
                   {analysis.extractedUpdate.hiddenRiskCues.join(' · ')}
                 </div>
               )}
@@ -580,19 +578,19 @@ export function PortfolioReserveView({
 
       {/* Collapsible Portfolio CSV Import Drawer */}
       {showCsvImport && (
-        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 border-l-4 border-l-[#4A67E8]">
+        <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4 ">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-serif text-xl font-semibold text-[#121A2E]">Import Portfolio Companies via CSV</h2>
-              <p className="text-xs text-[#3F4863]">
-                Append companies from Carta, Pulley, or your own fund spreadsheet into live drift &amp; reserve modeling.
+              <h2 className="font-serif text-xl font-semibold text-[#111715]">Import Portfolio Companies via CSV</h2>
+              <p className="text-xs text-[#4E5A54]">
+                Add companies from a spreadsheet or a Carta export.
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setCsvText(SAMPLE_PORTFOLIO_CSV)}
-                className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
+                className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-3 py-1.5 text-xs font-semibold text-[#111715]"
               >
                 Load Sample CSV
               </button>
@@ -600,7 +598,7 @@ export function PortfolioReserveView({
               <button
                 type="button"
                 onClick={() => csvFileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs font-semibold"
               >
                 <Upload className="w-3.5 h-3.5" /> Upload .csv
               </button>
@@ -611,20 +609,20 @@ export function PortfolioReserveView({
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             placeholder="companyName,sector,stage,investedM,currentValuationM,ownershipPct,mrrK,momGrowthPct,grossMarginPct,monthlyBurnK,cashOnHandM..."
-            className="w-full rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 font-mono text-xs"
+            className="w-full rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3 font-mono text-xs"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowCsvImport(false)}
-              className="rounded-lg border border-[#D9DCE5] px-3 py-1.5 text-xs font-semibold text-[#3F4863]"
+              className="rounded-lg border border-[#E2E4DD] px-3 py-1.5 text-xs font-semibold text-[#4E5A54]"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleImportCsvSubmit}
-              className="rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-1.5 text-xs font-semibold"
+              className="rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-4 py-1.5 text-xs font-semibold"
             >
               Import {parsePortfolioCsv(csvText).length} Companies
             </button>
@@ -633,18 +631,18 @@ export function PortfolioReserveView({
       )}
 
       {/* Interactive Reserve Slider + Chart 5 & Chart 4 Grid */}
-      <section data-gsap-card="" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {portfolio.length > 0 && <section data-gsap-card="" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Interactive Follow-On Reserve Slider + ReserveTvpiSimulatorChart */}
         <div className="lg:col-span-6 space-y-4">
           <div className="dossier-sheet rounded-xl p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-[#4A67E8]" />
-                <span className="font-serif text-base font-semibold text-[#121A2E]">
-                  Power-Law Winner Concentration Slider
+                <Sliders className="w-4 h-4 text-[#0B3B2E]" />
+                <span className="font-serif text-base font-semibold text-[#111715]">
+                  How much follow-on money goes to your winners?
                 </span>
               </div>
-              <span className="font-mono text-sm font-bold text-[#0E1A36] tabular-nums bg-[#EEF1FD] border border-[#B8C4F5] px-2.5 py-0.5 rounded-md">
+              <span className="font-mono text-sm font-bold text-[#0B3B2E] tabular-nums bg-[#ECF3F0] border border-[#D6C39A] px-2.5 py-0.5 rounded-md">
                 {winnerWeightPct}% Winners · {100 - winnerWeightPct}% Bridges/Pro-Rata
               </span>
             </div>
@@ -656,31 +654,31 @@ export function PortfolioReserveView({
               step={5}
               value={winnerWeightPct}
               onChange={(e) => onChangeWinnerWeight(Number(e.target.value))}
-              className="w-full accent-[#0E1A36] cursor-pointer"
+              className="w-full accent-[#0B3B2E] cursor-pointer"
               aria-label="Winner follow-on reserve allocation percentage"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <button
                 type="button"
                 onClick={() => onChangeWinnerWeight(40)}
-                className="rounded-md border border-[#D9DCE5] bg-[#FBFBFC] hover:border-[#0E1A36] px-2.5 py-1 font-mono text-[#3F4863]"
+                className="rounded-md border border-[#E2E4DD] bg-[#F7F7F3] hover:border-[#0B3B2E] px-2.5 py-1 font-mono text-[#4E5A54]"
               >
-                40% Even Pro-Rata
+                40% Spread evenly
               </button>
               <button
                 type="button"
                 onClick={() => onChangeWinnerWeight(70)}
-                className="rounded-md border border-[#D9DCE5] bg-[#FBFBFC] hover:border-[#0E1A36] px-2.5 py-1 font-mono text-[#3F4863]"
+                className="rounded-md border border-[#E2E4DD] bg-[#F7F7F3] hover:border-[#0B3B2E] px-2.5 py-1 font-mono text-[#4E5A54]"
               >
-                70% Institutional Core
+                70% Most funds
               </button>
               <button
                 type="button"
                 onClick={() => onChangeWinnerWeight(90)}
-                className="rounded-md border border-[#D9DCE5] bg-[#FBFBFC] hover:border-[#0E1A36] px-2.5 py-1 font-mono text-[#3F4863]"
+                className="rounded-md border border-[#E2E4DD] bg-[#F7F7F3] hover:border-[#0B3B2E] px-2.5 py-1 font-mono text-[#4E5A54]"
               >
-                90% Super-Pro-Rata Winners
+                90% Back the winners
               </button>
             </div>
           </div>
@@ -700,17 +698,17 @@ export function PortfolioReserveView({
             currency={fundProfile.currency}
           />
         </div>
-      </section>
+      </section>}
 
       {/* Interactive Portfolio Ledger Table */}
-      <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
+      {portfolio.length > 0 && <section data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
-              Live Portfolio Ledger · Click Any Row to Audit Drift
+            <p className="text-xs text-[#5F6B65] font-semibold">
+              Your companies. Click one to compare it with the plan
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
-              Underwriting Health &amp; Follow-On Recommendations ({portfolio.length} Companies)
+            <h2 className="font-serif text-xl font-semibold text-[#111715]">
+              Your companies ({portfolio.length} Companies)
             </h2>
           </div>
 
@@ -722,70 +720,69 @@ export function PortfolioReserveView({
                   await copyToClipboard(analysis.partnerWatchlistSlack);
                   onNotify('Copied Partner Watchlist Slack Brief.', 'success');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#121A2E]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] hover:bg-white px-3 py-1.5 text-xs font-semibold text-[#111715]"
               >
-                <Copy className="w-3.5 h-3.5" /> Copy Watchlist Slack
+                <Copy className="w-3.5 h-3.5" /> Copy list
               </button>
             )}
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'drift' | 'runway' | 'arr' | 'moic')}
-              className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-1.5 text-xs font-medium text-[#121A2E]"
+              className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-1.5 text-xs font-medium text-[#111715]"
             >
-              <option value="drift">Sort: Highest Thesis Drift</option>
-              <option value="runway">Sort: Shortest Runway</option>
-              <option value="arr">Sort: Highest ARR</option>
-              <option value="moic">Sort: Highest Projected MOIC</option>
+              <option value="drift">Furthest off plan first</option>
+              <option value="runway">Least cash first</option>
+              <option value="arr">Highest revenue first</option>
+              <option value="moic">Best expected return first</option>
             </select>
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
+        <div className="overflow-x-auto border border-[#E2E4DD] rounded-xl">
           {portfolio.length === 0 ? (
-            <div className="p-8 text-center space-y-3 bg-[#FBFBFC]">
-              <p className="font-serif text-lg font-semibold text-[#121A2E]">
+            <div className="p-8 text-center space-y-3 bg-[#F7F7F3]">
+              <p className="font-serif text-lg font-semibold text-[#111715]">
                 No portfolio companies in {fundProfile.fundName} yet.
               </p>
-              <p className="text-xs text-[#3F4863] max-w-md mx-auto">
-                Add your first portfolio holding in 15 seconds, upload a Carta CSV, or commit a deal directly from IC
-                Diligence.
+              <p className="text-xs text-[#4E5A54] max-w-md mx-auto">
+                Add a company to begin.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowAddCompanyModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-4 py-2 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-4 py-2 text-xs font-semibold"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                  <Plus className="w-3.5 h-3.5 text-[#D6C39A]" />
                   Add First Portfolio Company
                 </button>
                 <button
                   type="button"
                   onClick={onNavigateToIc}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white px-4 py-2 text-xs font-semibold text-[#121A2E]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white px-4 py-2 text-xs font-semibold text-[#111715]"
                 >
-                  Screen &amp; Commit from IC Desk
+                  Screen a startup
                 </button>
               </div>
             </div>
           ) : (
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+              <thead className="bg-[#F7F7F3] border-b border-[#E2E4DD] text-xs text-[#5F6B65]">
                 <tr>
                   <th className="px-4 py-3">Company</th>
-                  <th className="px-3 py-3">Partner Lead</th>
+                  <th className="px-3 py-3">Looked after by</th>
                   <th className="px-3 py-3">Health</th>
                   <th className="px-3 py-3 text-right">ARR</th>
                   <th className="px-3 py-3 text-right">Runway</th>
-                  <th className="px-3 py-3 text-right">Burn Mult.</th>
-                  <th className="px-3 py-3 text-right">Drift Score</th>
-                  <th className="px-3 py-3">Follow-On Call</th>
-                  <th className="px-3 py-3 text-right">Rec. Check</th>
-                  <th className="px-4 py-3 text-right">Proj. MOIC</th>
+                  <th className="px-3 py-3 text-right">Cash per 1 of growth</th>
+                  <th className="px-3 py-3 text-right">Off plan by</th>
+                  <th className="px-3 py-3">Invest more?</th>
+                  <th className="px-3 py-3 text-right">Suggested cheque</th>
+                  <th className="px-4 py-3 text-right">Times money back</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF0F5]">
+              <tbody className="divide-y divide-[#F0F1EC]">
                 {sortedAssessments.map((a) => {
                   const comp = portfolio.find((c) => c.id === a.companyId);
                   const leadMember =
@@ -810,40 +807,40 @@ export function PortfolioReserveView({
                       key={a.companyId}
                       onClick={() => onSelectCompany(a.companyId)}
                       className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-[#EEF1FD]/80' : 'bg-white hover:bg-[#FBFBFC]'
+                        isSelected ? 'bg-[#ECF3F0]/80' : 'bg-white hover:bg-[#F7F7F3]'
                       }`}
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span
                             className={`w-1.5 h-6 rounded-full ${
-                              isSelected ? 'bg-[#4A67E8]' : 'bg-transparent'
+                              isSelected ? 'bg-[#0B3B2E]' : 'bg-transparent'
                             }`}
                           />
                           <div>
-                            <div className="font-semibold text-[#121A2E] flex items-center gap-1.5">
+                            <div className="font-semibold text-[#111715] flex items-center gap-1.5">
                               {a.companyName}
                               {comp?.source === 'ic-committed' && (
-                                <span className="rounded bg-[#0E1A36] text-[#8EA2F7] px-1.5 py-0.5 text-[9px] font-mono uppercase">
-                                  IC Committed
+                                <span className="rounded bg-[#0B3B2E] text-[#D6C39A] px-1.5 py-0.5 text-xs ">
+                                  Invested
                                 </span>
                               )}
                               {comp?.source === 'manual' && (
-                                <span className="rounded bg-[#EEF1FD] border border-[#B8C4F5] text-[#1E3FBF] px-1.5 py-0.5 text-[9px] font-mono uppercase">
-                                  Direct Add
+                                <span className="rounded bg-[#ECF3F0] border border-[#D6C39A] text-[#0B3B2E] px-1.5 py-0.5 text-xs ">
+                                  Added by hand
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#5E6680]">{a.sector}</div>
+                            <div className="text-xs text-[#5F6B65]">{a.sector}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <span className="w-6 h-6 rounded-full bg-[#0E1A36] text-[#B8C4F5] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded-full bg-[#0B3B2E] text-[#D6C39A] font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">
                             {leadInitials}
                           </span>
-                          <span className="text-[11px] font-medium text-[#121A2E]">{leadLabel}</span>
+                          <span className="text-xs font-medium text-[#111715]">{leadLabel}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
@@ -851,9 +848,9 @@ export function PortfolioReserveView({
                           {hBadge.label}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#121A2E]">
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#111715]">
                         <div>{formatMoneyM(a.arrM, fundProfile.currency, 2)}</div>
-                        <div className="text-[10px] text-[#5E6680]">{a.annualizedGrowthPct.toFixed(0)}%/yr</div>
+                        <div className="text-xs text-[#5F6B65]">{a.annualizedGrowthPct.toFixed(0)}%/yr</div>
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <div
@@ -861,15 +858,15 @@ export function PortfolioReserveView({
                             a.runwayMonths < 9
                               ? 'text-[#B91C1C]'
                               : a.runwayMonths < 14
-                              ? 'text-[#1E3FBF]'
-                              : 'text-[#0E7A55]'
+                              ? 'text-[#0B3B2E]'
+                              : 'text-[#15803D]'
                           }`}
                         >
                           {a.runwayMonths.toFixed(1)} mo
                         </div>
-                        <div className="text-[10px] text-[#5E6680]">{a.cashOutDate}</div>
+                        <div className="text-xs text-[#5F6B65]">{a.cashOutDate}</div>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#121A2E]">
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#111715]">
                         {a.burnMultiple.toFixed(2)}x
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums">
@@ -878,24 +875,24 @@ export function PortfolioReserveView({
                             a.thesisDriftScore >= 60
                               ? 'text-[#B91C1C]'
                               : a.thesisDriftScore >= 30
-                              ? 'text-[#1E3FBF]'
-                              : 'text-[#0E7A55]'
+                              ? 'text-[#0B3B2E]'
+                              : 'text-[#15803D]'
                           }`}
                         >
                           {a.thesisDriftScore}/100
                         </span>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-mono font-semibold ${rBadge.cls}`}>
+                        <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-mono font-semibold ${rBadge.cls}`}>
                           {rBadge.label}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#0E1A36]">
+                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-[#0B3B2E]">
                         {a.recommendedFollowOnM > 0
                           ? formatMoneyM(a.recommendedFollowOnM, fundProfile.currency, 1)
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#0E7A55]">
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#15803D]">
                         {formatMoic(a.projectedExitMoic)}
                       </td>
                     </tr>
@@ -905,35 +902,35 @@ export function PortfolioReserveView({
             </table>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* Selected Company Detail Drawer: IC Underwriting vs Actual Thesis Drift */}
       {activeAssessment && activeCompany && (
-        <section data-gsap-card="" className="dossier-sheet rounded-2xl overflow-hidden border-2 border-[#0E1A36]/15">
-          <div className="bg-[#FBFBFC] border-b border-[#E3E6EE] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <section data-gsap-card="" className="dossier-sheet rounded-2xl overflow-hidden border-2 border-[#0B3B2E]/15">
+          <div className="bg-[#F7F7F3] border-b border-[#E2E4DD] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
-                  Company Drift Dossier · Entry {activeCompany.underwriting.committedAt.slice(0, 10)}
+                <span className="text-xs text-[#0B3B2E] font-semibold">
+                  Compared with the plan · Invested {activeCompany.underwriting.committedAt.slice(0, 10)}
                 </span>
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-mono font-semibold ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-mono font-semibold ${
                     HEALTH_BADGE[activeAssessment.healthStatus].cls
                   }`}
                 >
                   {HEALTH_BADGE[activeAssessment.healthStatus].label}
                 </span>
                 <span
-                  className={`rounded-md border px-2 py-0.5 text-[10px] font-mono font-semibold ${
+                  className={`rounded-md border px-2 py-0.5 text-xs font-mono font-semibold ${
                     RECOMMENDATION_BADGE[activeAssessment.recommendation].cls
                   }`}
                 >
                   {RECOMMENDATION_BADGE[activeAssessment.recommendation].label}
                 </span>
               </div>
-              <h3 className="font-serif text-2xl font-semibold text-[#121A2E] mt-1">
+              <h3 className="font-serif text-2xl font-semibold text-[#111715] mt-1">
                 {activeCompany.companyName}{' '}
-                <span className="text-sm font-sans font-normal text-[#5E6680]">
+                <span className="text-sm font-sans font-normal text-[#5F6B65]">
                   · Invested {formatMoneyM(activeCompany.investedM, fundProfile.currency, 1)} · Own{' '}
                   {formatPct(activeCompany.ownershipPct, 1)} · Valuation{' '}
                   {formatMoneyM(activeCompany.currentValuationM, fundProfile.currency, 1)}
@@ -942,13 +939,13 @@ export function PortfolioReserveView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9DCE5] bg-white px-2.5 py-1">
-                <UserCheck className="w-3.5 h-3.5 text-[#4A67E8]" />
-                <span className="text-[10px] font-mono uppercase text-[#5E6680]">Lead:</span>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E4DD] bg-white px-2.5 py-1">
+                <UserCheck className="w-3.5 h-3.5 text-[#0B3B2E]" />
+                <span className="text-xs text-[#5F6B65]">Lead:</span>
                 <select
                   value={activeCompany.partnerLeadId || ''}
                   onChange={(e) => onAssignPartnerLead(activeCompany.id, e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-[#121A2E] focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-semibold text-[#111715] focus:outline-none cursor-pointer"
                   aria-label="Assign Partner Lead"
                 >
                   <option value="">Unassigned</option>
@@ -966,9 +963,9 @@ export function PortfolioReserveView({
                   setEmailCompanyId(activeCompany.id);
                   setShowEmailDrawer(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-3 py-1.5 text-xs font-semibold"
               >
-                <Mail className="w-3.5 h-3.5 text-[#8EA2F7]" /> Log New Update
+                <Mail className="w-3.5 h-3.5 text-[#D6C39A]" /> Add an update
               </button>
               {activeCompany.source !== 'seeded' && (
                 <button
@@ -989,7 +986,7 @@ export function PortfolioReserveView({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {activeAssessment.silentKillerAlerts.length > 0 && (
                   <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-4 space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#B91C1C]">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#B91C1C]">
                       <AlertOctagon className="w-4 h-4" />
                       Silent-Killer Alerts ({activeAssessment.silentKillerAlerts.length})
                     </div>
@@ -1005,10 +1002,10 @@ export function PortfolioReserveView({
                 )}
 
                 {activeAssessment.missingDisclosures.length > 0 && (
-                  <div className="rounded-xl bg-[#EEF1FD] border border-[#FDE68A] p-4 space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#1E3FBF]">
+                  <div className="rounded-xl bg-[#ECF3F0] border border-[#FDE68A] p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#0B3B2E]">
                       <AlertTriangle className="w-4 h-4" />
-                      Missing Disclosure Audit ({activeAssessment.missingDisclosures.length})
+                      Left out by the founder ({activeAssessment.missingDisclosures.length})
                     </div>
                     <ul className="space-y-1.5 text-xs text-[#78350F]">
                       {activeAssessment.missingDisclosures.map((m, i) => (
@@ -1026,49 +1023,49 @@ export function PortfolioReserveView({
             {/* Underwriting vs Actual Drift Findings Table */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h4 className="font-serif text-lg font-semibold text-[#121A2E]">
-                  IC Underwriting Baseline vs. Live Actuals
+                <h4 className="font-serif text-lg font-semibold text-[#111715]">
+                  Plan against actual
                 </h4>
-                <span className="font-mono text-xs text-[#5E6680]">
-                  Thesis Drift Score:{' '}
-                  <strong className="text-[#121A2E]">{activeAssessment.thesisDriftScore}/100</strong>
+                <span className="font-mono text-xs text-[#5F6B65]">
+                  Off plan by:{' '}
+                  <strong className="text-[#111715]">{activeAssessment.thesisDriftScore}/100</strong>
                 </span>
               </div>
 
-              <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
+              <div className="overflow-x-auto border border-[#E2E4DD] rounded-xl">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+                  <thead className="bg-[#F7F7F3] border-b border-[#E2E4DD] text-xs text-[#5F6B65]">
                     <tr>
-                      <th className="px-4 py-2.5">Metric</th>
-                      <th className="px-3 py-2.5">IC Underwritten</th>
-                      <th className="px-3 py-2.5">Live Actual</th>
-                      <th className="px-3 py-2.5">Delta</th>
+                      <th className="px-4 py-2.5">Figure</th>
+                      <th className="px-3 py-2.5">Plan</th>
+                      <th className="px-3 py-2.5">Actual</th>
+                      <th className="px-3 py-2.5">Difference</th>
                       <th className="px-3 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Institutional Audit Note</th>
+                      <th className="px-4 py-2.5">Note</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EEF0F5]">
+                  <tbody className="divide-y divide-[#F0F1EC]">
                     {activeAssessment.driftFindings.map((f, i) => {
                       const sevCls =
                         f.severity === 'aligned'
-                          ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
+                          ? 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]'
                           : f.severity === 'watch'
-                          ? 'bg-[#EEF1FD] text-[#1E3FBF] border-[#FDE68A]'
+                          ? 'bg-[#ECF3F0] text-[#0B3B2E] border-[#FDE68A]'
                           : f.severity === 'drift'
                           ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
                           : 'bg-[#B91C1C] text-white border-[#B91C1C]';
                       return (
                         <tr key={`${f.metric}-${i}`}>
-                          <td className="px-4 py-2.5 font-semibold text-[#121A2E]">{f.metric}</td>
-                          <td className="px-3 py-2.5 font-mono text-[#3F4863]">{f.underwritten}</td>
-                          <td className="px-3 py-2.5 font-mono font-semibold text-[#121A2E]">{f.actual}</td>
-                          <td className="px-3 py-2.5 font-mono text-[#3F4863]">{f.deltaLabel}</td>
+                          <td className="px-4 py-2.5 font-semibold text-[#111715]">{f.metric}</td>
+                          <td className="px-3 py-2.5 font-mono text-[#4E5A54]">{f.underwritten}</td>
+                          <td className="px-3 py-2.5 font-mono font-semibold text-[#111715]">{f.actual}</td>
+                          <td className="px-3 py-2.5 font-mono text-[#4E5A54]">{f.deltaLabel}</td>
                           <td className="px-3 py-2.5">
                             <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-mono uppercase font-semibold ${sevCls}`}>
                               {f.severity}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-[#3F4863]">{f.explanation}</td>
+                          <td className="px-4 py-2.5 text-[#4E5A54]">{f.explanation}</td>
                         </tr>
                       );
                     })}
@@ -1079,12 +1076,12 @@ export function PortfolioReserveView({
 
             {/* Founder Call Intervention Agenda + Latest Update Text */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 rounded-xl bg-[#FBFBFC] border border-[#E3E6EE] p-5 space-y-3">
+              <div className="lg:col-span-7 rounded-xl bg-[#F7F7F3] border border-[#E2E4DD] p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <PhoneCall className="w-4 h-4 text-[#0E1A36]" />
-                    <h4 className="font-serif text-base font-semibold text-[#121A2E]">
-                      Founder Call Intervention Agenda
+                    <PhoneCall className="w-4 h-4 text-[#0B3B2E]" />
+                    <h4 className="font-serif text-base font-semibold text-[#111715]">
+                      What to raise with the founder
                     </h4>
                   </div>
                   <button
@@ -1096,47 +1093,47 @@ export function PortfolioReserveView({
                       );
                       onNotify('Copied Founder Call Intervention Agenda.', 'success');
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E1A36] hover:text-[#4A67E8]"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B3B2E] hover:text-[#0B3B2E]"
                   >
-                    <Copy className="w-3.5 h-3.5" /> Copy Agenda
+                    <Copy className="w-3.5 h-3.5" /> Copy
                   </button>
                 </div>
 
-                <ol className="space-y-2 text-xs text-[#1F2433]">
+                <ol className="space-y-2 text-xs text-[#111715]">
                   {activeAssessment.interventionAgenda.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <span className="font-mono font-bold text-[#4A67E8] shrink-0">0{idx + 1}</span>
+                      <span className="font-mono font-bold text-[#0B3B2E] shrink-0">0{idx + 1}</span>
                       <span className="leading-relaxed">{item}</span>
                     </li>
                   ))}
                 </ol>
 
                 {activeAssessment.portfolioLessonTag && (
-                  <div className="pt-2.5 border-t border-[#E3E6EE] flex items-center gap-2 text-xs">
-                    <CheckCircle2 className="w-4 h-4 text-[#0E7A55] shrink-0" />
-                    <span className="text-[#3F4863]">
-                      IC Precedent Feedback Tag:{' '}
-                      <strong className="text-[#0E1A36]">{activeAssessment.portfolioLessonTag}</strong>
+                  <div className="pt-2.5 border-t border-[#E2E4DD] flex items-center gap-2 text-xs">
+                    <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                    <span className="text-[#4E5A54]">
+                      Lesson:{' '}
+                      <strong className="text-[#0B3B2E]">{activeAssessment.portfolioLessonTag}</strong>
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="lg:col-span-5 rounded-xl bg-white border border-[#E3E6EE] p-5 space-y-2.5">
+              <div className="lg:col-span-5 rounded-xl bg-white border border-[#E2E4DD] p-5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680] font-semibold">
-                    Latest Founder Update Record
+                  <span className="text-xs text-[#5F6B65] font-semibold">
+                    Latest update
                   </span>
-                  <span className="font-mono text-[10px] text-[#5E6680]">
+                  <span className="font-mono text-xs text-[#5F6B65]">
                     {activeCompany.lastUpdatedAt.slice(0, 10)}
                   </span>
                 </div>
-                <p className="text-xs text-[#3F4863] leading-relaxed whitespace-pre-line">
+                <p className="text-xs text-[#4E5A54] leading-relaxed whitespace-pre-line">
                   {activeCompany.latestUpdateText}
                 </p>
-                <div className="pt-2 border-t border-[#EEF0F5] flex flex-wrap items-center gap-3 text-[11px] font-mono text-[#121A2E]">
+                <div className="pt-2 border-t border-[#F0F1EC] flex flex-wrap items-center gap-3 text-xs font-mono text-[#111715]">
                   <span className="inline-flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3 text-[#0E7A55]" />
+                    <TrendingUp className="w-3 h-3 text-[#15803D]" />
                     Bessemer Eff: {activeAssessment.bessemerEfficiency.toFixed(2)}
                   </span>
                   <span>NRR: {activeCompany.nrrPct}%</span>

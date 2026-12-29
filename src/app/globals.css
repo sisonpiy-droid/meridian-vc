@@ -14,7 +14,7 @@
   --rule-strong: #CFD3C8;
   --ink: #111715;
   --ink-secondary: #4E5A54;
-  --ink-muted: #7A857F;
+  --ink-muted: #5F6B65;
   --emerald: #0B3B2E;
   --emerald-hover: #082B21;
   --emerald-tint: #ECF3F0;
@@ -122,12 +122,12 @@
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
 .view-enter {
-  animation: viewEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Calm tactile spring-lift cards */

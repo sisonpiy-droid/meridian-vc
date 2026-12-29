@@ -86,8 +86,9 @@ function gapCost(line: string, a: number, b: number): number {
 /**
  * Figures belonging to `label` in one line. `kind` decides what counts as a figure.
  * A line listing several years yields one figure per year.
+ * `resultsOnly` ignores amounts being raised, targets and market sizes.
  */
-export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' | 'months'): ReadFigure[] {
+export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' | 'months', resultsOnly = true): ReadFigure[] {
   const lab = new RegExp(label.source, 'gi');
   const labels = [...line.matchAll(lab)].map((m) => ({ s: m.index!, e: m.index! + m[0].length }));
   if (labels.length === 0) return [];
@@ -132,6 +133,7 @@ export function readFigures(line: string, label: RegExp, kind: 'money' | 'pct' |
   const { f } = best;
   const near = years.map((y) => ({ y, d: dist(y, f) })).sort((a, b) => a.d - b.d)[0]?.y;
   if (near?.projected) return [];
+  if (!resultsOnly) return [make(f, near?.fy ?? null)];
   if (!near && (isProjected(line) || NOT_A_RESULT.test(line))) return [];
   if (NOT_A_RESULT.test(line.slice(Math.max(0, f.s - 24), f.s)) || /^\s*(?:tam|market)/i.test(line.slice(f.e))) return [];
   return [make(f, near?.fy ?? null)];

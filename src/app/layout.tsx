@@ -2,21 +2,21 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MeridianVC — Institutional VC Operating System',
+  title: 'MeridianVC: does the pitch deck match the accounts?',
   description:
-    'Closed-loop venture capital operating system uniting term sheet modeling, deal pipeline velocity, cross-document financial forensics, and underwriting-to-portfolio thesis drift detection.',
+    'Upload a startup’s pitch deck and accounts. See every number that disagrees, where it appears, and what to ask the founder.',
   openGraph: {
-    title: 'MeridianVC — Institutional VC Operating System',
+    title: 'MeridianVC: does the pitch deck match the accounts?',
     description:
-      'Model SAFEs, CCPS, and exit waterfalls, audit founder decks against real financials, and track every portfolio update against the memo you signed.',
+    'Upload a startup’s pitch deck and accounts. See every number that disagrees, where it appears, and what to ask the founder.',
     type: 'website',
     siteName: 'MeridianVC',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MeridianVC — Institutional VC Operating System',
+    title: 'MeridianVC: does the pitch deck match the accounts?',
     description:
-      'From term sheet math and IC diligence to portfolio thesis drift and follow-on reserve construction in one operating system.',
+    'Upload a startup’s pitch deck and accounts. See every number that disagrees, where it appears, and what to ask the founder.',
   },
 };
 

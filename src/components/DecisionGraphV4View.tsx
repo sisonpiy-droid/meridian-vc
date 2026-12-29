@@ -116,37 +116,37 @@ const ROLE_META: Record<
   supporting_evidence: {
     label: 'Supporting Evidence',
     col: 0,
-    fill: '#EBF7F5',
-    stroke: '#0E7A55',
-    badge: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
+    fill: '#ECF3F0',
+    stroke: '#15803D',
+    badge: 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]',
   },
   counterevidence: {
-    label: 'Counterevidence',
+    label: 'Evidence against',
     col: 0,
     fill: '#FEF2F2',
     stroke: '#B91C1C',
-    badge: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+    badge: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
   },
   unanswered_question: {
     label: 'Unanswered Question',
     col: 0,
-    fill: '#EEF1FD',
+    fill: '#ECF3F0',
     stroke: '#B45309',
-    badge: 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]',
+    badge: 'bg-[#ECF3F0] text-[#92400E] border-[#FDE68A]',
   },
   financial_assumption: {
     label: 'Financial Assumption',
     col: 1,
-    fill: '#EFF6FF',
-    stroke: '#1D4ED8',
-    badge: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    fill: '#ECF3F0',
+    stroke: '#0B3B2E',
+    badge: 'bg-[#ECF3F0] text-[#0B3B2E] border-[#B9CFC6]',
   },
   hypothesis: {
     label: 'Hypothesis',
     col: 1,
-    fill: '#FBFBFC',
-    stroke: '#0E1A36',
-    badge: 'bg-[#0E1A36] text-[#FBFBFC] border-[#0E1A36]',
+    fill: '#F7F7F3',
+    stroke: '#0B3B2E',
+    badge: 'bg-[#0B3B2E] text-[#F7F7F3] border-[#0B3B2E]',
   },
   diligence_finding: {
     label: 'Diligence Finding',
@@ -166,15 +166,15 @@ const ROLE_META: Record<
     label: 'Investment Condition',
     col: 3,
     fill: '#FEFCE8',
-    stroke: '#1E3FBF',
-    badge: 'bg-[#FEFCE8] text-[#1E3FBF] border-[#FDE68A]',
+    stroke: '#0B3B2E',
+    badge: 'bg-[#FEFCE8] text-[#0B3B2E] border-[#FDE68A]',
   },
   ic_decision: {
     label: 'IC Decision',
     col: 3,
-    fill: '#0E1A36',
-    stroke: '#2447E0',
-    badge: 'bg-[#0E1A36] text-[#B8C4F5] border-[#4A67E8]',
+    fill: '#0B3B2E',
+    stroke: '#0B3B2E',
+    badge: 'bg-[#0B3B2E] text-[#D6C39A] border-[#0B3B2E]',
   },
   portfolio_milestone: {
     label: 'Portfolio Milestone',
@@ -290,7 +290,7 @@ export function DecisionGraphV4View({
       }
       setGraph(data);
     } catch {
-      setErrorMsg('Network error fetching /api/decision-graph.');
+      setErrorMsg('Could not load. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -404,7 +404,7 @@ export function DecisionGraphV4View({
         error?: string;
       };
       if (!res.ok) {
-        setErrorMsg(data.error || 'Supersede & propagate failed.');
+        setErrorMsg(data.error || 'The change could not be saved.');
         return;
       }
       setSupersedeOpen(false);
@@ -413,7 +413,7 @@ export function DecisionGraphV4View({
       await loadGraph();
       if (data.newNode) setSelectedNodeId(data.newNode.id);
       onNotify?.(
-        'Created new node version preserving prior reasoning and propagated downstream revision proposals.',
+        'Saved. The old version is kept, and anything that relied on it is listed for you to review.',
         'success'
       );
     } finally {
@@ -482,35 +482,16 @@ export function DecisionGraphV4View({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
-                Ascension V4 · 11-Role Investment Decision Graph
-              </span>
-              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
-                Version-Preserving Incremental Propagation
-              </span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
-              Investment Decision Graph &amp; Revision Proposals
-            </h2>
-            <p className="text-xs text-[#C2C6D3] max-w-3xl">
-              Connects hypotheses, supporting &amp; counter evidence, financial assumptions, risks,
-              diligence findings, unanswered questions, investment conditions, IC decisions,
-              portfolio milestones, and actual outcomes without erasing historical reasoning.
-            </p>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             {!fixedDealRoomId && (
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#FBFBFC]"
+                className="rounded-lg border border-[#CFD3C8] bg-white px-3 py-2 text-xs text-[#111715]"
               >
-                <option value="">Select Deal Room…</option>
+                <option value="">Choose a deal room</option>
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.companyName} ({r.sector})
@@ -518,19 +499,19 @@ export function DecisionGraphV4View({
                 ))}
               </select>
             )}
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#263154] bg-[#0B0F1A] px-3 py-2 text-xs text-[#D3D6DE]">
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFD3C8] bg-white px-3 py-2 text-xs text-[#4E5A54]">
               <input
                 type="checkbox"
                 checked={includeSuperseded}
                 onChange={(e) => setIncludeSuperseded(e.target.checked)}
-                className="accent-[#2447E0]"
+                className="accent-[#0B3B2E]"
               />
-              Show Superseded
+              Show old versions
             </label>
             <button
               type="button"
               onClick={() => void loadGraph()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:border-[#0B3B2E] border border-[#CFD3C8] px-3 py-2 text-xs text-[#111715]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -539,40 +520,40 @@ export function DecisionGraphV4View({
         </div>
 
         {graph && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 pt-2 border-t border-[#1C233D] text-xs font-mono">
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Active Nodes</span>
-              <span className="text-base font-bold text-[#FBFBFC] tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 pt-2 border-t border-[#E2E4DD] text-xs font-mono">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Items</span>
+              <span className="text-base font-bold text-[#111715] tabular-nums">
                 {graph.stats.totalActiveNodes}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Edges</span>
-              <span className="text-base font-bold text-[#5EEAD4] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Links</span>
+              <span className="text-base font-bold text-[#0B3B2E] tabular-nums">
                 {graph.stats.totalEdges}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Hypotheses</span>
-              <span className="text-base font-bold text-[#B8C4F5] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Beliefs</span>
+              <span className="text-base font-bold text-[#0B3B2E] tabular-nums">
                 {graph.stats.hypothesesCount}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Counterevidence</span>
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Evidence against</span>
               <span className="text-base font-bold text-[#FCA5A5] tabular-nums">
                 {graph.stats.counterevidenceCount}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Prior Versions</span>
-              <span className="text-base font-bold text-[#FBFBFC] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Old versions</span>
+              <span className="text-base font-bold text-[#111715] tabular-nums">
                 {graph.stats.totalHistoricalSupersededNodes}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Pending Proposals</span>
-              <span className="text-base font-bold text-[#8EA2F7] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">To review</span>
+              <span className="text-base font-bold text-[#0B3B2E] tabular-nums">
                 {graph.stats.pendingRevisionProposals}
               </span>
             </div>
@@ -581,9 +562,9 @@ export function DecisionGraphV4View({
       </section>
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B] flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#B91C1C] flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
-          <button type="button" onClick={() => setErrorMsg(null)} className="font-mono text-[10px] underline">
+          <button type="button" onClick={() => setErrorMsg(null)} className="font-mono text-xs underline">
             Dismiss
           </button>
         </div>
@@ -591,13 +572,12 @@ export function DecisionGraphV4View({
 
       {!selectedRoomId ? (
         <div className="dossier-sheet rounded-2xl p-10 text-center space-y-2">
-          <Network className="w-7 h-7 text-[#1E3FBF] mx-auto" />
-          <div className="font-serif text-lg font-semibold text-[#121A2E]">
-            Select or Create a Deal Room
+          <Network className="w-7 h-7 text-[#0B3B2E] mx-auto" />
+          <div className="font-serif text-lg font-semibold text-[#111715]">
+            Choose a deal room
           </div>
-          <p className="text-xs text-[#4D5670] max-w-md mx-auto">
-            Every Deal Room has an isolated 11-role Investment Decision Graph tracking hypotheses,
-            evidence, assumptions, conditions, IC decisions, and actual outcomes.
+          <p className="text-xs text-[#4E5A54] max-w-md mx-auto">
+            Each deal room has its own map of evidence, assumptions and decisions.
           </p>
         </div>
       ) : (
@@ -608,14 +588,14 @@ export function DecisionGraphV4View({
               onSubmit={handleAddNode}
               className="lg:col-span-7 dossier-sheet rounded-2xl p-4 space-y-3"
             >
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-                <Plus className="w-3.5 h-3.5" /> Add Decision Graph Node
+              <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-semibold">
+                <Plus className="w-3.5 h-3.5" /> Add an item
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <select
                   value={nodeRole}
                   onChange={(e) => setNodeRole(e.target.value as DecisionRole)}
-                  className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs text-[#121A2E]"
+                  className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 text-xs text-[#111715]"
                 >
                   {ALL_ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -629,7 +609,7 @@ export function DecisionGraphV4View({
                   value={nodeLabel}
                   onChange={(e) => setNodeLabel(e.target.value)}
                   placeholder="Node label (e.g., Gross margin holds above 58%)"
-                  className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs text-[#121A2E]"
+                  className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs text-[#111715]"
                 />
               </div>
               <textarea
@@ -638,7 +618,7 @@ export function DecisionGraphV4View({
                 value={nodeContent}
                 onChange={(e) => setNodeContent(e.target.value)}
                 placeholder="Evidence-grounded statement, assumption details, or decision rationale…"
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-2 text-xs text-[#121A2E]"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-2 text-xs text-[#111715]"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
@@ -646,28 +626,28 @@ export function DecisionGraphV4View({
                   value={nodeLocation}
                   onChange={(e) => setNodeLocation(e.target.value)}
                   placeholder="Citation / Document Location (optional)"
-                  className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
+                  className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs"
                 />
                 <input
                   type="text"
                   value={falsificationCondition}
                   onChange={(e) => setFalsificationCondition(e.target.value)}
                   placeholder="Falsification trigger (optional)"
-                  className="rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
+                  className="rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={submittingNode}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   {submittingNode ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <Plus className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                    <Plus className="w-3.5 h-3.5 text-[#D6C39A]" />
                   )}
-                  Add Node
+                  Add
                 </button>
               </div>
             </form>
@@ -676,15 +656,15 @@ export function DecisionGraphV4View({
               onSubmit={handleLinkNodes}
               className="lg:col-span-5 dossier-sheet rounded-2xl p-4 space-y-3"
             >
-              <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-                <Link2 className="w-3.5 h-3.5" /> Connect Nodes (Typed Edge)
+              <div className="flex items-center gap-2 text-xs text-[#0B3B2E] font-semibold">
+                <Link2 className="w-3.5 h-3.5" /> Link two items
               </div>
               <select
                 value={fromNodeId}
                 onChange={(e) => setFromNodeId(e.target.value)}
-                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 text-xs"
               >
-                <option value="">From Node…</option>
+                <option value="">From…</option>
                 {(graph?.nodes ?? []).map((n) => (
                   <option key={n.id} value={n.id}>
                     [{ROLE_META[n.decisionRole]?.label}] {n.label}
@@ -694,7 +674,7 @@ export function DecisionGraphV4View({
               <select
                 value={edgeType}
                 onChange={(e) => setEdgeType(e.target.value)}
-                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 font-mono text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 font-mono text-xs"
               >
                 {EDGE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -705,9 +685,9 @@ export function DecisionGraphV4View({
               <select
                 value={toNodeId}
                 onChange={(e) => setToNodeId(e.target.value)}
-                className="w-full rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2.5 py-2 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 text-xs"
               >
-                <option value="">To Target Node…</option>
+                <option value="">To…</option>
                 {(graph?.nodes ?? []).map((n) => (
                   <option key={n.id} value={n.id}>
                     [{ROLE_META[n.decisionRole]?.label}] {n.label}
@@ -719,16 +699,16 @@ export function DecisionGraphV4View({
                 value={edgeRationale}
                 onChange={(e) => setEdgeRationale(e.target.value)}
                 placeholder="Rationale for causal/evidential edge…"
-                className="w-full rounded-lg border border-[#D9DCE5] bg-white px-3 py-1.5 text-xs"
+                className="w-full rounded-lg border border-[#E2E4DD] bg-white px-3 py-1.5 text-xs"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={linking || !fromNodeId || !toNodeId || fromNodeId === toNodeId}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
-                  {linking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5 text-[#8EA2F7]" />}
-                  Create Edge
+                  {linking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5 text-[#D6C39A]" />}
+                  Add link
                 </button>
               </div>
             </form>
@@ -736,11 +716,11 @@ export function DecisionGraphV4View({
 
           {/* View Mode Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] p-0.5 text-xs">
               {[
-                { id: 'both' as const, label: 'SVG + Structured List', icon: Network },
-                { id: 'svg' as const, label: 'SVG Graph Only', icon: GitBranch },
-                { id: 'list' as const, label: 'Accessible List Only', icon: ListTree },
+                { id: 'both' as const, label: 'Map and list', icon: Network },
+                { id: 'svg' as const, label: 'Map only', icon: GitBranch },
+                { id: 'list' as const, label: 'List only', icon: ListTree },
               ].map((m) => {
                 const Icon = m.icon;
                 return (
@@ -750,8 +730,8 @@ export function DecisionGraphV4View({
                     onClick={() => setViewMode(m.id)}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors ${
                       viewMode === m.id
-                        ? 'bg-[#0E1A36] text-[#FBFBFC]'
-                        : 'text-[#4D5670] hover:text-[#0E1A36]'
+                        ? 'bg-[#0B3B2E] text-[#F7F7F3]'
+                        : 'text-[#4E5A54] hover:text-[#0B3B2E]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -761,7 +741,7 @@ export function DecisionGraphV4View({
               })}
             </div>
             {selectedNode && (
-              <span className="text-xs font-mono text-[#0E7A55]">
+              <span className="text-xs font-mono text-[#15803D]">
                 Inspecting: {selectedNode.label} (v{selectedNode.version})
               </span>
             )}
@@ -771,21 +751,20 @@ export function DecisionGraphV4View({
           {(viewMode === 'both' || viewMode === 'svg') && (
             <section className="dossier-sheet rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#1E3FBF] font-semibold">
-                  Interactive Causal &amp; Evidential Graph (Click any node to inspect or supersede)
+                <span className=" text-xs text-[#0B3B2E] font-semibold">
+                  Click any box to read or change it
                 </span>
-                <span className="font-mono text-[10px] text-[#5E6680]">
+                <span className="font-mono text-xs text-[#5F6B65]">
                   {graph?.nodes.length ?? 0} nodes · {graph?.edges.length ?? 0} edges
                 </span>
               </div>
 
               {!graph || graph.nodes.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#D5CEBE] bg-[#FBFBFC] p-8 text-center text-xs text-[#4D5670]">
-                  No decision graph nodes recorded for this deal room yet. Add a Hypothesis,
-                  Supporting Evidence, or Financial Assumption above, or run 20-Check Forensics.
+                <div className="rounded-xl border border-dashed border-[#E2E4DD] bg-[#F7F7F3] p-8 text-center text-xs text-[#4E5A54]">
+                  Nothing here yet. Add a belief, a piece of evidence or an assumption above.
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-[#EEF0F5] bg-[#FBFBFC]">
+                <div className="overflow-x-auto rounded-xl border border-[#F0F1EC] bg-[#F7F7F3]">
                   <svg
                     width={svgLayout.width}
                     height={svgLayout.height}
@@ -803,7 +782,7 @@ export function DecisionGraphV4View({
                         refY="3"
                         orient="auto"
                       >
-                        <polygon points="0 0, 8 3, 0 6" fill="#5E6680" />
+                        <polygon points="0 0, 8 3, 0 6" fill="#5F6B65" />
                       </marker>
                       <marker
                         id="dg-arrow-red"
@@ -825,7 +804,7 @@ export function DecisionGraphV4View({
                         y={24}
                         fontSize="10"
                         fontWeight="700"
-                        fill="#1E3FBF"
+                        fill="#0B3B2E"
                         fontFamily="monospace"
                       >
                         {title}
@@ -850,7 +829,7 @@ export function DecisionGraphV4View({
                           <path
                             d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
                             fill="none"
-                            stroke={isRed ? '#B91C1C' : highlighted ? '#0E1A36' : '#94A3B8'}
+                            stroke={isRed ? '#B91C1C' : highlighted ? '#0B3B2E' : '#94A3B8'}
                             strokeWidth={highlighted ? 2.2 : 1.4}
                             strokeDasharray={isRed ? '4 3' : undefined}
                             markerEnd={isRed ? 'url(#dg-arrow-red)' : 'url(#dg-arrow)'}
@@ -860,7 +839,7 @@ export function DecisionGraphV4View({
                             y={(y1 + y2) / 2 - 4}
                             textAnchor="middle"
                             fontSize="9"
-                            fill={isRed ? '#991B1B' : '#4D5670'}
+                            fill={isRed ? '#B91C1C' : '#4E5A54'}
                             fontFamily="monospace"
                           >
                             {e.edgeType}
@@ -888,7 +867,7 @@ export function DecisionGraphV4View({
                             height={svgLayout.nodeH}
                             rx={10}
                             fill={meta.fill}
-                            stroke={isSelected ? '#2447E0' : meta.stroke}
+                            stroke={isSelected ? '#0B3B2E' : meta.stroke}
                             strokeWidth={isSelected ? 2.8 : 1.4}
                             opacity={n.supersededBy ? 0.55 : 1}
                           />
@@ -897,7 +876,7 @@ export function DecisionGraphV4View({
                             y={18}
                             fontSize="9"
                             fontWeight="700"
-                            fill={isDark ? '#B8C4F5' : meta.stroke}
+                            fill={isDark ? '#D6C39A' : meta.stroke}
                             fontFamily="monospace"
                           >
                             {meta.label.slice(0, 22).toUpperCase()} · v{n.version}
@@ -907,7 +886,7 @@ export function DecisionGraphV4View({
                             y={36}
                             fontSize="11"
                             fontWeight="600"
-                            fill={isDark ? '#FBFBFC' : '#121A2E'}
+                            fill={isDark ? '#F7F7F3' : '#111715'}
                           >
                             {n.label.length > 24 ? `${n.label.slice(0, 23)}…` : n.label}
                           </text>
@@ -915,11 +894,11 @@ export function DecisionGraphV4View({
                             x={10}
                             y={53}
                             fontSize="9"
-                            fill={isDark ? '#C2C6D3' : '#4D5670'}
+                            fill={isDark ? '#DDE3DC' : '#4E5A54'}
                             fontFamily="monospace"
                           >
                             {n.supersededBy
-                              ? 'SUPERSEDED (PRESERVED)'
+                              ? 'Old version'
                               : n.verificationStatus.slice(0, 24)}
                           </text>
                         </g>
@@ -931,23 +910,23 @@ export function DecisionGraphV4View({
 
               {/* Selected Node Inspector & Supersede Action */}
               {selectedNode && (
-                <div className="rounded-xl border border-[#4A67E8]/60 bg-[#FBFBFC] p-4 space-y-3">
+                <div className="rounded-xl border border-[#0B3B2E]/60 bg-[#F7F7F3] p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                          className={`rounded-full border px-2 py-0.5 font-mono text-xs font-semibold ${
                             ROLE_META[selectedNode.decisionRole]?.badge
                           }`}
                         >
                           {ROLE_META[selectedNode.decisionRole]?.label}
                         </span>
-                        <span className="font-mono text-[10px] text-[#5E6680]">
+                        <span className="font-mono text-xs text-[#5F6B65]">
                           v{selectedNode.version} · {selectedNode.epistemicClass} ·{' '}
                           {selectedNode.verificationStatus}
                         </span>
                       </div>
-                      <h4 className="font-serif text-base font-semibold text-[#0E1A36] mt-1">
+                      <h4 className="font-serif text-base font-semibold text-[#0B3B2E] mt-1">
                         {selectedNode.label}
                       </h4>
                     </div>
@@ -958,16 +937,16 @@ export function DecisionGraphV4View({
                           setSupersedeOpen((v) => !v);
                           setSupersedeContent(selectedNode.content);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-1.5 text-xs font-semibold"
                       >
-                        <GitBranch className="w-3.5 h-3.5 text-[#8EA2F7]" />
-                        Supersede &amp; Propagate Impact
+                        <GitBranch className="w-3.5 h-3.5 text-[#D6C39A]" />
+                        Change this and see what it affects
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-[#343A4E] leading-relaxed">{selectedNode.content}</p>
+                  <p className="text-xs text-[#4E5A54] leading-relaxed">{selectedNode.content}</p>
                   {selectedNode.documentLocation && (
-                    <div className="font-mono text-[11px] text-[#1E3FBF]">
+                    <div className="font-mono text-xs text-[#0B3B2E]">
                       Citation: {selectedNode.documentLocation}
                     </div>
                   )}
@@ -975,9 +954,9 @@ export function DecisionGraphV4View({
                   {supersedeOpen && (
                     <form
                       onSubmit={handleSupersedeAndPropagate}
-                      className="rounded-xl border border-[#D9DCE5] bg-white p-3.5 space-y-2.5"
+                      className="rounded-xl border border-[#E2E4DD] bg-white p-3.5 space-y-2.5"
                     >
-                      <div className="font-mono text-[10px] uppercase text-[#1E3FBF] font-semibold">
+                      <div className=" text-xs text-[#0B3B2E] font-semibold">
                         Create v{selectedNode.version + 1} (Preserves v{selectedNode.version} &amp; Generates Revision Proposals)
                       </div>
                       <textarea
@@ -986,30 +965,30 @@ export function DecisionGraphV4View({
                         value={supersedeContent}
                         onChange={(e) => setSupersedeContent(e.target.value)}
                         placeholder="New evidence-backed content…"
-                        className="w-full rounded-lg border border-[#D9DCE5] px-3 py-2 text-xs"
+                        className="w-full rounded-lg border border-[#E2E4DD] px-3 py-2 text-xs"
                       />
                       <input
                         type="text"
                         value={supersedeChangeDesc}
                         onChange={(e) => setSupersedeChangeDesc(e.target.value)}
                         placeholder="Why did this change? (e.g., Founder uploaded audited FY26 P&L)"
-                        className="w-full rounded-lg border border-[#D9DCE5] px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-[#E2E4DD] px-3 py-1.5 text-xs"
                       />
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setSupersedeOpen(false)}
-                          className="rounded-lg border border-[#D9DCE5] px-3 py-1.5 text-xs"
+                          className="rounded-lg border border-[#E2E4DD] px-3 py-1.5 text-xs"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={propagating}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
                         >
                           {propagating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                          Supersede &amp; Propagate
+                          Save the change
                         </button>
                       </div>
                     </form>
@@ -1022,31 +1001,31 @@ export function DecisionGraphV4View({
           {/* Accessible Structured List View */}
           {(viewMode === 'both' || viewMode === 'list') && graph && graph.nodes.length > 0 && (
             <section className="dossier-sheet rounded-2xl p-5 space-y-4">
-              <h3 className="font-serif text-lg font-semibold text-[#0E1A36]">
-                Structured Decision Ledger ({graph.nodes.length} Nodes)
+              <h3 className="font-serif text-lg font-semibold text-[#0B3B2E]">
+                As a list ({graph.nodes.length} Nodes)
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#EEF0F5] font-mono text-[10px] uppercase text-[#5E6680]">
+                    <tr className="border-b border-[#F0F1EC] text-xs text-[#5F6B65]">
                       <th className="py-2 pr-3">Role</th>
                       <th className="py-2 pr-3">Label &amp; Content</th>
-                      <th className="py-2 pr-3">Epistemic / Verification</th>
+                      <th className="py-2 pr-3">How sure we are</th>
                       <th className="py-2">Version</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EEF0F5]">
+                  <tbody className="divide-y divide-[#F0F1EC]">
                     {graph.nodes.map((n) => (
                       <tr
                         key={n.id}
                         onClick={() => setSelectedNodeId(n.id)}
-                        className={`cursor-pointer hover:bg-[#FBFBFC] ${
-                          selectedNodeId === n.id ? 'bg-[#FBFBFC]' : ''
+                        className={`cursor-pointer hover:bg-[#F7F7F3] ${
+                          selectedNodeId === n.id ? 'bg-[#F7F7F3]' : ''
                         }`}
                       >
                         <td className="py-2.5 pr-3 whitespace-nowrap align-top">
                           <span
-                            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                            className={`rounded-full border px-2 py-0.5 font-mono text-xs font-semibold ${
                               ROLE_META[n.decisionRole]?.badge
                             }`}
                           >
@@ -1054,22 +1033,22 @@ export function DecisionGraphV4View({
                           </span>
                         </td>
                         <td className="py-2.5 pr-3 align-top">
-                          <div className="font-semibold text-[#121A2E]">{n.label}</div>
-                          <div className="text-[#4F5361] mt-0.5">{n.content}</div>
+                          <div className="font-semibold text-[#111715]">{n.label}</div>
+                          <div className="text-[#4E5A54] mt-0.5">{n.content}</div>
                           {n.documentLocation && (
-                            <div className="font-mono text-[10px] text-[#1E3FBF] mt-0.5">
+                            <div className="font-mono text-xs text-[#0B3B2E] mt-0.5">
                               {n.documentLocation}
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 pr-3 font-mono text-[10px] text-[#4D5670] align-top">
+                        <td className="py-2.5 pr-3 font-mono text-xs text-[#4E5A54] align-top">
                           <div>{n.epistemicClass}</div>
-                          <div className="text-[#0E7A55]">{n.verificationStatus}</div>
+                          <div className="text-[#15803D]">{n.verificationStatus}</div>
                         </td>
-                        <td className="py-2.5 font-mono text-[11px] whitespace-nowrap align-top">
+                        <td className="py-2.5 font-mono text-xs whitespace-nowrap align-top">
                           v{n.version}
                           {n.supersededBy && (
-                            <span className="block text-[9px] text-[#92400E]">Superseded</span>
+                            <span className="block text-xs text-[#92400E]">Old version</span>
                           )}
                         </td>
                       </tr>
@@ -1083,44 +1062,43 @@ export function DecisionGraphV4View({
           {/* Revision Proposals Queue & Historical Version Chains */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 font-serif text-lg font-semibold text-[#0E1A36]">
-                <GitBranch className="w-4 h-4 text-[#4A67E8]" />
-                Incremental Revision Proposals ({graph?.proposals.length ?? 0})
+              <div className="flex items-center gap-2 font-serif text-lg font-semibold text-[#0B3B2E]">
+                <GitBranch className="w-4 h-4 text-[#0B3B2E]" />
+                To review ({graph?.proposals.length ?? 0})
               </div>
               {!graph || graph.proposals.length === 0 ? (
-                <p className="text-xs text-[#4D5670]">
-                  No revision proposals yet. Superseding an evidence or assumption node propagates
-                  downstream impact here for human review.
+                <p className="text-xs text-[#4E5A54]">
+                  Nothing to review. When you change evidence or an assumption, whatever relied on it appears here.
                 </p>
               ) : (
                 <div className="space-y-3">
                   {graph.proposals.map((p) => (
                     <div
                       key={p.id}
-                      className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3.5 space-y-2 text-xs"
+                      className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3.5 space-y-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] uppercase font-bold text-[#1E3FBF]">
+                        <span className=" text-xs font-bold text-[#0B3B2E]">
                           {p.materiality} materiality · {p.status.replace(/_/g, ' ')}
                         </span>
-                        <span className="font-mono text-[10px] text-[#5E6680]">
+                        <span className="font-mono text-xs text-[#5F6B65]">
                           {p.affectedNodeIds.length} downstream node(s)
                         </span>
                       </div>
-                      <p className="text-[#121A2E] font-medium">{p.summary}</p>
+                      <p className="text-[#111715] font-medium">{p.summary}</p>
                       {p.status === 'pending_review' && (
                         <div className="flex items-center gap-2 pt-1">
                           <button
                             type="button"
                             onClick={() => void handleReviewProposal(p.id, 'accepted')}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#0E1A36] text-[#FBFBFC] px-3 py-1 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-3 py-1 text-xs font-semibold"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#5EEAD4]" /> Accept Revision
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#D6C39A]" /> Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleReviewProposal(p.id, 'rejected')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] px-3 py-1 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] px-3 py-1 text-xs font-semibold"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Reject
                           </button>
@@ -1133,32 +1111,31 @@ export function DecisionGraphV4View({
             </section>
 
             <section className="dossier-sheet rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 font-serif text-lg font-semibold text-[#0E1A36]">
-                <History className="w-4 h-4 text-[#0E7A55]" />
-                Preserved Historical Version Chains ({graph?.historicalVersionChains.length ?? 0})
+              <div className="flex items-center gap-2 font-serif text-lg font-semibold text-[#0B3B2E]">
+                <History className="w-4 h-4 text-[#15803D]" />
+                Old versions ({graph?.historicalVersionChains.length ?? 0})
               </div>
               {!graph || graph.historicalVersionChains.length === 0 ? (
-                <p className="text-xs text-[#4D5670]">
-                  Superseded versions are retained immutably here so partners can audit how beliefs
-                  evolved as new diligence evidence arrived.
+                <p className="text-xs text-[#4E5A54]">
+                  Old versions stay here, so you can see how your view changed.
                 </p>
               ) : (
                 <div className="space-y-3">
                   {graph.historicalVersionChains.map((chain) => (
                     <div
                       key={chain.latestNodeId}
-                      className="rounded-xl border border-[#D9DCE5] bg-[#FBFBFC] p-3 space-y-1.5 text-xs"
+                      className="rounded-xl border border-[#E2E4DD] bg-[#F7F7F3] p-3 space-y-1.5 text-xs"
                     >
-                      <div className="font-semibold text-[#0E1A36]">{chain.label}</div>
+                      <div className="font-semibold text-[#0B3B2E]">{chain.label}</div>
                       {chain.versions.map((v) => (
                         <div
                           key={v.id}
-                          className="rounded-lg bg-white border border-[#EEF0F5] px-2.5 py-1.5 text-[11px]"
+                          className="rounded-lg bg-white border border-[#F0F1EC] px-2.5 py-1.5 text-xs"
                         >
-                          <span className="font-mono font-bold text-[#1E3FBF] mr-2">
+                          <span className="font-mono font-bold text-[#0B3B2E] mr-2">
                             v{v.version}
                           </span>
-                          <span className="text-[#343A4E]">{v.content}</span>
+                          <span className="text-[#4E5A54]">{v.content}</span>
                         </div>
                       ))}
                     </div>

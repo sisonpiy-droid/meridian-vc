@@ -10,8 +10,8 @@ interface ResearchEvalsViewProps {
 }
 
 const DOMAIN_LABELS: Record<EvalCaseOutcome['domain'], { label: string; cls: string }> = {
-  'ic-diligence': { label: 'IC Diligence', cls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]' },
-  'portfolio-drift': { label: 'Portfolio Drift', cls: 'bg-[#EEF1FD] text-[#1E3FBF] border-[#B8C4F5]' },
+  'ic-diligence': { label: 'IC Diligence', cls: 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]' },
+  'portfolio-drift': { label: 'Portfolio Drift', cls: 'bg-[#ECF3F0] text-[#0B3B2E] border-[#D6C39A]' },
   'guardrail-security': { label: 'Guardrail / SSRF', cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' },
 };
 
@@ -84,7 +84,7 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
     { key: 'missingDisclosureCatchPct', label: 'Missing Discl.' },
   ];
 
-  const armColors = ['#9C9FA7', '#4A67E8', '#0E1A36'];
+  const armColors = ['#9C9FA7', '#0B3B2E', '#0B3B2E'];
 
   const fullArm = arms[arms.length - 1];
   const naiveArm = arms[0];
@@ -95,19 +95,7 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
     <div ref={containerRef} className="space-y-6 pb-12">
       {/* Header */}
       <div data-gsap-card="" className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#1E3FBF] font-semibold">
-            Reproducible Benchmark · src/data/eval-results.json
-          </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#121A2E] mt-0.5">
-            Research Rigor &amp; 3-Arm Ablation Evaluation
-          </h1>
-          <p className="text-sm text-[#3F4863] mt-1 max-w-3xl">
-            Empirical comparison across adversarial VC failure modes: inflated top-down TAMs, subsidized GMV
-            aggregator traps, weak UI moats, silent margin compression, omitted burn/cash disclosures, and SSRF attacks.
-          </p>
-        </div>
-        <div className="text-right font-mono text-xs text-[#5E6680]">
+        <div className="text-right font-mono text-xs text-[#5F6B65]">
           <div>Engine v{evalReport.engineVersion}</div>
           <div>Generated {evalReport.generatedAt?.slice(0, 10) || '—'}</div>
         </div>
@@ -116,45 +104,45 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
       {/* Top KPI Strip */}
       <div data-gsap-card="" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+          <span className="text-xs text-[#5F6B65]">
             Benchmark Pass Rate
           </span>
-          <div className="font-mono text-3xl font-bold text-[#0E7A55] mt-1 tabular-nums">
+          <div className="font-mono text-3xl font-bold text-[#15803D] mt-1 tabular-nums">
             {evalReport.passRatePct.toFixed(1)}%
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">
+          <p className="text-xs text-[#4E5A54] mt-1">
             {evalReport.passedCases} / {evalReport.totalCases} test cases passing
           </p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+          <span className="text-xs text-[#5F6B65]">
             Ablation Lift vs. Baseline
           </span>
-          <div className="font-mono text-3xl font-bold text-[#0E1A36] mt-1 tabular-nums">
+          <div className="font-mono text-3xl font-bold text-[#0B3B2E] mt-1 tabular-nums">
             {liftOverNaive !== null ? `+${liftOverNaive}pp` : '—'}
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">Full Closed-Loop DAG vs. Single-Shot</p>
+          <p className="text-xs text-[#4E5A54] mt-1">Full Closed-Loop DAG vs. Single-Shot</p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+          <span className="text-xs text-[#5F6B65]">
             Evaluation Domains
           </span>
-          <div className="font-mono text-3xl font-bold text-[#121A2E] mt-1 tabular-nums">
+          <div className="font-mono text-3xl font-bold text-[#111715] mt-1 tabular-nums">
             3
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">IC Diligence · Portfolio Drift · Guardrails</p>
+          <p className="text-xs text-[#4E5A54] mt-1">IC Diligence · Portfolio Drift · Guardrails</p>
         </div>
 
         <div className="dossier-sheet rounded-xl p-4">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+          <span className="text-xs text-[#5F6B65]">
             Full DAG Avg Latency
           </span>
-          <div className="font-mono text-3xl font-bold text-[#1E3FBF] mt-1 tabular-nums">
+          <div className="font-mono text-3xl font-bold text-[#0B3B2E] mt-1 tabular-nums">
             {fullArm ? `${fullArm.avgLatencyMs.toFixed(1)}ms` : '—'}
           </div>
-          <p className="text-xs text-[#3F4863] mt-1">Deterministic local quant benchmark</p>
+          <p className="text-xs text-[#4E5A54] mt-1">Deterministic local quant benchmark</p>
         </div>
       </div>
 
@@ -162,11 +150,11 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
       <div data-gsap-card="" ref={chartRef} className="dossier-sheet rounded-2xl p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
+            <p className="text-xs text-[#5F6B65] font-semibold">
               Ablation Study · Metric Catch Rate (%)
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
-              3-Arm Architecture Comparison Across Adversarial Failure Modes
+            <h2 className="font-serif text-xl font-semibold text-[#111715]">
+              Three versions compared
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
@@ -176,15 +164,15 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                   className="w-3 h-3 rounded-sm shrink-0"
                   style={{ backgroundColor: armColors[idx % armColors.length] }}
                 />
-                <span className="font-medium text-[#121A2E]">{arm.label}</span>
+                <span className="font-medium text-[#111715]">{arm.label}</span>
               </div>
             ))}
           </div>
         </div>
 
         {arms.length === 0 ? (
-          <div className="rounded-xl bg-[#FBFBFC] border border-dashed border-[#D9DCE5] p-8 text-center text-sm text-[#5E6680]">
-            Run <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-[#D9DCE5]">npm run eval</code> to populate the 3-Arm Ablation dataset in{' '}
+          <div className="rounded-xl bg-[#F7F7F3] border border-dashed border-[#E2E4DD] p-8 text-center text-sm text-[#5F6B65]">
+            Run <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-[#E2E4DD]">npm run eval</code> to populate the 3-Arm Ablation dataset in{' '}
             <code className="font-mono">src/data/eval-results.json</code>.
           </div>
         ) : (
@@ -195,8 +183,8 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                 const y = 230 - (pct / 100) * 195;
                 return (
                   <g key={pct}>
-                    <line x1={48} x2={800} y1={y} y2={y} stroke="#E3E6EE" strokeWidth={1} />
-                    <text x={40} y={y + 3.5} textAnchor="end" className="fill-[#5E6680] text-[10px] font-mono tabular-nums">
+                    <line x1={48} x2={800} y1={y} y2={y} stroke="#E2E4DD" strokeWidth={1} />
+                    <text x={40} y={y + 3.5} textAnchor="end" className="fill-[#5F6B65] text-xs font-mono tabular-nums">
                       {pct}%
                     </text>
                   </g>
@@ -234,7 +222,7 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                             x={x + barW / 2}
                             y={Math.max(18, y - 5)}
                             textAnchor="middle"
-                            className="fill-[#121A2E] text-[9px] font-mono font-semibold tabular-nums"
+                            className="fill-[#111715] text-xs font-mono font-semibold tabular-nums"
                           >
                             {Math.round(val)}%
                           </text>
@@ -258,9 +246,9 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
 
         {/* Ablation Table */}
         {arms.length > 0 && (
-          <div className="mt-6 overflow-x-auto border border-[#E3E6EE] rounded-xl">
+          <div className="mt-6 overflow-x-auto border border-[#E2E4DD] rounded-xl">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+              <thead className="bg-[#F7F7F3] border-b border-[#E2E4DD] text-xs text-[#5F6B65]">
                 <tr>
                   <th className="px-4 py-3">Architecture Arm</th>
                   <th className="px-3 py-3 text-right">Overall</th>
@@ -272,11 +260,11 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                   <th className="px-4 py-3 text-right">Avg Latency</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF0F5]">
+              <tbody className="divide-y divide-[#F0F1EC]">
                 {arms.map((arm, idx) => {
                   const isBest = idx === arms.length - 1;
                   return (
-                    <tr key={arm.id} className={isBest ? 'bg-[#EBF7F5]/50 font-semibold' : 'bg-white'}>
+                    <tr key={arm.id} className={isBest ? 'bg-[#ECF3F0]/50 font-semibold' : 'bg-white'}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span
@@ -284,12 +272,12 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                             style={{ backgroundColor: armColors[idx % armColors.length] }}
                           />
                           <div>
-                            <div className="text-[#121A2E] font-semibold">{arm.label}</div>
-                            <div className="text-[11px] font-normal text-[#5E6680]">{arm.subtitle}</div>
+                            <div className="text-[#111715] font-semibold">{arm.label}</div>
+                            <div className="text-xs font-normal text-[#5F6B65]">{arm.subtitle}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#0E1A36]">
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#0B3B2E]">
                         {arm.overallPassRatePct.toFixed(1)}%
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums">{arm.tamInflationCatchPct.toFixed(0)}%</td>
@@ -297,7 +285,7 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                       <td className="px-3 py-3 text-right font-mono tabular-nums">{arm.weakMoatRejectionPct.toFixed(0)}%</td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums">{arm.thesisDriftCatchPct.toFixed(0)}%</td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums">{arm.missingDisclosureCatchPct.toFixed(0)}%</td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#5E6680]">
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#5F6B65]">
                         {arm.avgLatencyMs.toFixed(1)}ms
                       </td>
                     </tr>
@@ -313,34 +301,34 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
       <div data-gsap-card="" className="dossier-sheet rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5E6680] font-semibold">
+            <p className="text-xs text-[#5F6B65] font-semibold">
               Case-Level Audit Trail
             </p>
-            <h2 className="font-serif text-xl font-semibold text-[#121A2E]">
+            <h2 className="font-serif text-xl font-semibold text-[#111715]">
               {evalReport.totalCases}-Case Verification Ledger
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#8A8D98] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#5F6B65] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search cases..."
-                className="rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] pl-8 pr-3 py-1.5 text-xs text-[#121A2E] focus:border-[#0E1A36] focus:bg-white focus:outline-none"
+                className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] pl-8 pr-3 py-1.5 text-xs text-[#111715] focus:border-[#0B3B2E] focus:bg-white focus:outline-none"
               />
             </div>
 
-            <div className="inline-flex items-center rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] p-0.5 text-xs">
+            <div className="inline-flex items-center rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] p-0.5 text-xs">
               {(['all', 'ic-diligence', 'portfolio-drift', 'guardrail-security'] as const).map((dom) => (
                 <button
                   key={dom}
                   type="button"
                   onClick={() => setDomainFilter(dom)}
                   className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                    domainFilter === dom ? 'bg-[#0E1A36] text-[#FBFBFC]' : 'text-[#3F4863] hover:text-[#121A2E]'
+                    domainFilter === dom ? 'bg-[#0B3B2E] text-[#F7F7F3]' : 'text-[#4E5A54] hover:text-[#111715]'
                   }`}
                 >
                   {dom === 'all' ? 'All' : DOMAIN_LABELS[dom].label}
@@ -348,12 +336,12 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
               ))}
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[#D9DCE5] bg-[#FBFBFC] px-2 py-1 text-xs text-[#3F4863]">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2 py-1 text-xs text-[#4E5A54]">
               <Filter className="w-3 h-3" />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'pass' | 'fail')}
-                className="bg-transparent text-xs font-medium text-[#121A2E] focus:outline-none"
+                className="bg-transparent text-xs font-medium text-[#111715] focus:outline-none"
               >
                 <option value="all">All Status</option>
                 <option value="pass">Passed</option>
@@ -363,9 +351,9 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-[#E3E6EE] rounded-xl">
+        <div className="overflow-x-auto border border-[#E2E4DD] rounded-xl">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FBFBFC] border-b border-[#E3E6EE] text-[10px] font-mono uppercase tracking-wider text-[#5E6680]">
+            <thead className="bg-[#F7F7F3] border-b border-[#E2E4DD] text-xs text-[#5F6B65]">
               <tr>
                 <th className="px-4 py-3">Case ID</th>
                 <th className="px-3 py-3">Scenario</th>
@@ -376,13 +364,13 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                 <th className="px-4 py-3 text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF0F5]">
+            <tbody className="divide-y divide-[#F0F1EC]">
               {filteredCases.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#5E6680]">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#5F6B65]">
                     {cases.length === 0 ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <ShieldAlert className="w-4 h-4 text-[#4A67E8]" />
+                        <ShieldAlert className="w-4 h-4 text-[#0B3B2E]" />
                         Eval cases will appear here once <code className="font-mono">npm run eval</code> writes results.
                       </span>
                     ) : (
@@ -394,33 +382,33 @@ export function ResearchEvalsView({ evalReport }: ResearchEvalsViewProps) {
                 filteredCases.map((c) => {
                   const dom = DOMAIN_LABELS[c.domain] || {
                     label: c.domain,
-                    cls: 'bg-[#FBFBFC] text-[#3F4863] border-[#D9DCE5]',
+                    cls: 'bg-[#F7F7F3] text-[#4E5A54] border-[#E2E4DD]',
                   };
                   return (
-                    <tr key={c.id} className="hover:bg-[#FBFBFC]/70">
-                      <td className="px-4 py-3 font-mono font-semibold text-[#0E1A36] whitespace-nowrap">
+                    <tr key={c.id} className="hover:bg-[#F7F7F3]/70">
+                      <td className="px-4 py-3 font-mono font-semibold text-[#0B3B2E] whitespace-nowrap">
                         {c.id}
                       </td>
-                      <td className="px-3 py-3 font-medium text-[#121A2E]">{c.name}</td>
+                      <td className="px-3 py-3 font-medium text-[#111715]">{c.name}</td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-mono ${dom.cls}`}>
                           {dom.label}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-[#3F4863] max-w-[220px]">{c.expectedSignal}</td>
-                      <td className="px-3 py-3 font-mono text-[11px] text-[#121A2E] max-w-[240px]">
+                      <td className="px-3 py-3 text-[#4E5A54] max-w-[220px]">{c.expectedSignal}</td>
+                      <td className="px-3 py-3 font-mono text-xs text-[#111715] max-w-[240px]">
                         {c.observedSignal}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#5E6680] whitespace-nowrap">
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#5F6B65] whitespace-nowrap">
                         {c.latencyMs.toFixed(1)}ms
                       </td>
                       <td className="px-4 py-3 text-center">
                         {c.passed ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF7F5] border border-[#9CA8D2] px-2 py-0.5 text-[10px] font-mono font-semibold text-[#0E7A55]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECF3F0] border border-[#B9CFC6] px-2 py-0.5 text-xs font-mono font-semibold text-[#15803D]">
                             <CheckCircle2 className="w-3 h-3" /> PASS
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 text-[10px] font-mono font-semibold text-[#B91C1C]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 text-xs font-mono font-semibold text-[#B91C1C]">
                             <XCircle className="w-3 h-3" /> FAIL
                           </span>
                         )}

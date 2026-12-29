@@ -46,7 +46,7 @@ export function formatMoneyK(
     const lakhs =
       typeof explicitFxInrPerUsd === 'number' && explicitFxInrPerUsd > 0
         ? (abs * explicitFxInrPerUsd) / 100
-        : abs;
+        : abs / 10; // thousandths of a crore
     if (lakhs >= 100) {
       return `${sign}₹${(lakhs / 100).toFixed(2)} Cr`;
     }
@@ -218,7 +218,7 @@ export function parseDealCsv(csvText: string): DealInput[] {
       ? rawUrl.startsWith('http')
         ? rawUrl
         : `https://${rawUrl}`
-      : 'https://stripe.com';
+      : '';
     const gmvStr = col(r, 'gmvm', 'gmv');
     return {
       id: `csv-deal-${Date.now()}-${i}`,

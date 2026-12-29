@@ -80,7 +80,7 @@ interface ProviderCenterPayload {
 const STATUS_BADGE: Record<ProviderRowView['status'], { label: string; cls: string }> = {
   connected_verified: {
     label: 'Connected & Verified',
-    cls: 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]',
+    cls: 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]',
   },
   public_no_key_required: {
     label: 'Public Ready (No Key)',
@@ -88,15 +88,15 @@ const STATUS_BADGE: Record<ProviderRowView['status'], { label: string; cls: stri
   },
   configured_unverified: {
     label: 'Env Present (Unverified)',
-    cls: 'bg-[#EEF1FD] text-[#92400E] border-[#FDE68A]',
+    cls: 'bg-[#ECF3F0] text-[#92400E] border-[#FDE68A]',
   },
   unconnected: {
     label: 'Unconnected',
-    cls: 'bg-[#FBFBFC] text-[#5E6680] border-[#D9DCE5]',
+    cls: 'bg-[#F7F7F3] text-[#5F6B65] border-[#E2E4DD]',
   },
   error: {
     label: 'Connection Error',
-    cls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+    cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
   },
 };
 
@@ -126,7 +126,7 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
       }
       setData(payload);
     } catch {
-      setErrorMsg('Network error loading /api/providers.');
+      setErrorMsg('Could not load. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -184,31 +184,12 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
   return (
     <div className="space-y-6">
       {/* Masthead */}
-      <section className="rounded-2xl bg-[#0E1A36] border border-[#1C233D] p-6 text-[#FBFBFC] space-y-4">
+      <section>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#2A3A66] border border-[#4A67E8]/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B8C4F5]">
-                Ascension V4 · Section 32 Readiness Center
-              </span>
-              <span className="rounded-full bg-[#13192B] border border-[#273257] px-2.5 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
-                Honest Unconnected States · Zero Hardcoded Secrets
-              </span>
-            </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold">
-              Provider &amp; Integration Configuration Center
-            </h2>
-            <p className="text-xs text-[#C2C6D3] max-w-3xl">
-              Inspect live readiness across Neon PostgreSQL, Google-pinned OpenRouter &amp; optional
-              LLM adapters, lawful research registries, and VC workflow connectors (Affinity, Attio,
-              Carta, Google Drive, Box, DocSend). Unconnected services are labeled honestly with
-              their deterministic fallbacks.
-            </p>
-          </div>
           <button
             type="button"
             onClick={() => void loadMatrix()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1C2A52] hover:bg-[#1E2642] border border-[#273257] px-3 py-2 text-xs font-mono text-[#B8C4F5]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:border-[#0B3B2E] border border-[#CFD3C8] px-3 py-2 text-xs text-[#111715]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh Status
@@ -216,28 +197,28 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
         </div>
 
         {data && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#1C233D] font-mono text-xs">
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Total Catalog</span>
-              <span className="text-lg font-bold text-[#FBFBFC] tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#E2E4DD] font-mono text-xs">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Total Catalog</span>
+              <span className="text-lg font-bold text-[#111715] tabular-nums">
                 {data.summary.total}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Essential Configured</span>
-              <span className="text-lg font-bold text-[#8EA2F7] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Essential Configured</span>
+              <span className="text-lg font-bold text-[#0B3B2E] tabular-nums">
                 {data.summary.essentialConfigured} / {data.summary.essentialTotal}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Public No-Key Ready</span>
-              <span className="text-lg font-bold text-[#5EEAD4] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Public No-Key Ready</span>
+              <span className="text-lg font-bold text-[#0B3B2E] tabular-nums">
                 {data.summary.publicReady}
               </span>
             </div>
-            <div className="rounded-lg bg-[#0B0F1A] border border-[#1D253F] px-3 py-2">
-              <span className="text-[10px] text-[#8E94A6] uppercase block">Unconnected</span>
-              <span className="text-lg font-bold text-[#C2C6D3] tabular-nums">
+            <div className="rounded-lg bg-white border border-[#E2E4DD] px-3 py-2">
+              <span className="text-xs text-[#5F6B65] block">Unconnected</span>
+              <span className="text-lg font-bold text-[#4E5A54] tabular-nums">
                 {data.summary.unconnected}
               </span>
             </div>
@@ -246,7 +227,7 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
       </section>
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C]">
           {errorMsg}
         </div>
       )}
@@ -269,8 +250,8 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
               onClick={() => setCategoryFilter(cat.id)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors ${
                 active
-                  ? 'bg-[#0E1A36] text-[#FBFBFC] border-[#0E1A36]'
-                  : 'bg-[#FBFBFC] text-[#4D5670] border-[#D9DCE5] hover:text-[#0E1A36]'
+                  ? 'bg-[#0B3B2E] text-[#F7F7F3] border-[#0B3B2E]'
+                  : 'bg-[#F7F7F3] text-[#4E5A54] border-[#E2E4DD] hover:text-[#0B3B2E]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -290,24 +271,24 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
 
           return (
             <article key={prov.key} className="dossier-sheet rounded-2xl p-5 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EEF0F5] pb-3">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F0F1EC] pb-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-serif text-base font-semibold text-[#0E1A36]">
+                    <h3 className="font-serif text-base font-semibold text-[#0B3B2E]">
                       {prov.name}
                     </h3>
                     {prov.essential && (
-                      <span className="rounded bg-[#0E1A36] text-[#B8C4F5] px-1.5 py-0.5 font-mono text-[9px] uppercase">
+                      <span className="rounded bg-[#0B3B2E] text-[#D6C39A] px-1.5 py-0.5 text-xs ">
                         Essential
                       </span>
                     )}
                     {!prov.officialApiAvailable && (
-                      <span className="rounded bg-[#EEF1FD] border border-[#FDE68A] text-[#92400E] px-1.5 py-0.5 font-mono text-[9px] uppercase">
+                      <span className="rounded bg-[#ECF3F0] border border-[#FDE68A] text-[#92400E] px-1.5 py-0.5 text-xs ">
                         Manual Upload Only
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[10px] text-[#5E6680]">
+                  <div className="font-mono text-xs text-[#5F6B65]">
                     {prov.category.replace(/_/g, ' ')} · Auth: {prov.authMethod}
                   </div>
                 </div>
@@ -318,15 +299,15 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                 </span>
               </div>
 
-              <p className="text-xs text-[#343A4E] leading-relaxed">{prov.honestNote}</p>
+              <p className="text-xs text-[#4E5A54] leading-relaxed">{prov.honestNote}</p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] p-2.5">
-                  <div className="font-mono text-[9px] uppercase text-[#5E6680] font-semibold">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg border border-[#F0F1EC] bg-[#F7F7F3] p-2.5">
+                  <div className=" text-xs text-[#5F6B65] font-semibold">
                     Environment Variables
                   </div>
                   {prov.envVars.length === 0 ? (
-                    <div className="font-mono text-[10px] text-[#0E7A55] mt-0.5">
+                    <div className="font-mono text-xs text-[#15803D] mt-0.5">
                       None required
                     </div>
                   ) : (
@@ -338,8 +319,8 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                             key={v}
                             className={`rounded px-1.5 py-0.5 font-mono text-[10px] border ${
                               isSet
-                                ? 'bg-[#EBF7F5] text-[#0E7A55] border-[#9CA8D2]'
-                                : 'bg-white text-[#991B1B] border-[#FECACA]'
+                                ? 'bg-[#ECF3F0] text-[#15803D] border-[#B9CFC6]'
+                                : 'bg-white text-[#B91C1C] border-[#FECACA]'
                             }`}
                           >
                             {v} {isSet ? '✓' : 'missing'}
@@ -350,16 +331,16 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                   )}
                 </div>
 
-                <div className="rounded-lg border border-[#EEF0F5] bg-[#FBFBFC] p-2.5">
-                  <div className="font-mono text-[9px] uppercase text-[#5E6680] font-semibold">
-                    Deterministic Fallback
+                <div className="rounded-lg border border-[#F0F1EC] bg-[#F7F7F3] p-2.5">
+                  <div className=" text-xs text-[#5F6B65] font-semibold">
+                    Without it
                   </div>
-                  <div className="text-[#343A4E] mt-0.5">{prov.fallbackMode}</div>
+                  <div className="text-[#4E5A54] mt-0.5">{prov.fallbackMode}</div>
                 </div>
               </div>
 
-              <div className="text-[11px] text-[#4D5670]">
-                <strong className="font-mono text-[10px] uppercase text-[#1E3FBF] mr-1">
+              <div className="text-xs text-[#4E5A54]">
+                <strong className=" text-xs text-[#0B3B2E] mr-1">
                   Features:
                 </strong>
                 {prov.dependentFeatures.join(' · ')}
@@ -369,8 +350,8 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                 <div
                   className={`rounded-lg border px-3 py-2 text-xs flex items-start gap-2 ${
                     latestTest.ok
-                      ? 'border-[#9CA8D2] bg-[#EBF7F5] text-[#0E7A55]'
-                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+                      ? 'border-[#B9CFC6] bg-[#ECF3F0] text-[#15803D]'
+                      : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
                   }`}
                 >
                   {latestTest.ok ? (
@@ -382,7 +363,7 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                   )}
                   <div className="flex-1">
                     <div>{latestTest.message}</div>
-                    <div className="font-mono text-[10px] opacity-80 mt-0.5">
+                    <div className="font-mono text-xs opacity-80 mt-0.5">
                       Probe latency: {latestTest.latencyMs}ms · Status: {latestTest.status}
                     </div>
                   </div>
@@ -390,7 +371,7 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
               )}
 
               <div className="flex items-center justify-between pt-1">
-                <span className="font-mono text-[10px] text-[#7C808B]">
+                <span className="font-mono text-xs text-[#7C808B]">
                   Limit: {prov.rateLimitPolicy.requestsPerMinute} rpm · retries:{' '}
                   {prov.rateLimitPolicy.maxRetries}
                 </span>
@@ -398,12 +379,12 @@ export function ProviderCenterV4View({ onNotify }: ProviderCenterV4ViewProps) {
                   type="button"
                   disabled={isTesting}
                   onClick={() => void handleTestProvider(prov.key)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E1A36] hover:bg-[#1C2A52] text-[#FBFBFC] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] hover:bg-[#082B21] text-[#F7F7F3] px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   {isTesting ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8EA2F7]" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D6C39A]" />
                   ) : (
-                    <Zap className="w-3.5 h-3.5 text-[#8EA2F7]" />
+                    <Zap className="w-3.5 h-3.5 text-[#D6C39A]" />
                   )}
                   Test Connection
                 </button>

@@ -187,6 +187,9 @@ export function parseFounderUpdateEmail(
     companyName = subjMatch[1].trim();
   }
 
+  // A figure belongs to its own sentence: "revenue was 1.8 Cr. Net burn was 24 lakh" is two facts.
+  const sentences = text.replace(/\.\s+(?=[A-Z])/g, ';\n');
+
   // 1. MRR / Monthly Revenue (in native currency K)
   const mrrPatterns = [
     new RegExp(`${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?mrr\\b`, 'i'),
@@ -204,7 +207,7 @@ export function parseFounderUpdateEmail(
       'i'
     ),
   ];
-  const mrrMatch = matchFirstMoney(text, mrrPatterns, true);
+  const mrrMatch = matchFirstMoney(sentences, mrrPatterns, true);
   const parsedMrrK = mrrMatch ? round1(mrrMatch.amountInThousands) : undefined;
 
   // 2. MoM Growth (%)
@@ -235,7 +238,7 @@ export function parseFounderUpdateEmail(
       'i'
     ),
   ];
-  const burnMatch = matchFirstMoney(text, burnPatterns, false);
+  const burnMatch = matchFirstMoney(sentences, burnPatterns, false);
   const parsedBurnK = burnMatch ? round1(burnMatch.amountInThousands) : undefined;
 
   // 4. Cash on Hand (in native currency M)
@@ -249,7 +252,7 @@ export function parseFounderUpdateEmail(
       'i'
     ),
   ];
-  const cashMatch = matchFirstMoney(text, cashPatterns, false);
+  const cashMatch = matchFirstMoney(sentences, cashPatterns, false);
   const parsedCashM = cashMatch ? round2(cashMatch.amountInMillions) : undefined;
 
   const detectedCurrency = detectUpdateCurrencyFromText(text, [mrrMatch, burnMatch, cashMatch]);
@@ -354,6 +357,19 @@ export function parseFounderUpdateEmail(
     missingDisclosures,
     rawSnippet: text.slice(0, 260),
   };
+}
+
+/**
+ * The parser reports rupees in thousands and millions. A rupee fund keeps amounts in crores (and monthly
+ * amounts in thousandths of a crore), which are ten times larger units. Money in another currency than the
+ * fund's is dropped, because no exchange rate is assumed.
+ */
+export function toFundUnits(extracted: ExtractedUpdateMetrics, fundCurrency: string): ExtractedUpdateMetrics {
+  const cur = extracted.detectedCurrency;
+  if (cur && cur !== fundCurrency) return { ...extracted, parsedMrrK: undefined, parsedBurnK: undefined, parsedCashM: undefined };
+  if (fundCurrency !== 'INR') return extracted;
+  const tenth = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 10) / 100);
+  return { ...extracted, parsedMrrK: tenth(extracted.parsedMrrK), parsedBurnK: tenth(extracted.parsedBurnK), parsedCashM: tenth(extracted.parsedCashM) };
 }
 
 /**
@@ -636,7 +652,7 @@ function assessCompanyHealth(c: PortfolioCompany): {
     explanation:
       bmSev === 'aligned'
         ? 'Capital efficiency outperforming underwritten burn budget.'
-        : `Burning $${burnMultiple.toFixed(2)} per $1 of net new ARR vs ${u.targetBurnMultiple.toFixed(1)}x budget.`,
+        : `Uses ${burnMultiple.toFixed(2)} of cash for every 1 of new yearly revenue. The plan was ${u.targetBurnMultiple.toFixed(1)}.`,
   });
 
   // 4. MoM Growth Pace Drift
@@ -882,9 +898,9 @@ export async function runPortfolioAnalysis(
       );
     }
     const targetCompany = targetIdx >= 0 ? companies[targetIdx] : undefined;
-    extractedUpdate = parseFounderUpdateEmail(
-      input.rawUpdateEmail,
-      targetCompany?.companyName ?? 'Portfolio Company'
+    extractedUpdate = toFundUnits(
+      parseFounderUpdateEmail(input.rawUpdateEmail, targetCompany?.companyName ?? 'Portfolio Company'),
+      input.fundProfile.currency
     );
     if (targetIdx >= 0 && targetCompany) {
       companies[targetIdx] = applyExtractedUpdateToCompany(

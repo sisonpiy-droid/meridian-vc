@@ -1,7 +1,7 @@
 # MeridianVC — Institutional Venture Deal Room, Forensics & IC OS
 
 [![Live Production](https://img.shields.io/badge/Live_Production-meridian--vc.vercel.app-6D28D9?style=for-the-badge)](https://meridian-vc.vercel.app)
-[![Tests](https://img.shields.io/badge/Tests-65_Passing-0F766E?style=for-the-badge)](#verification--test-suite)
+[![Tests](https://img.shields.io/badge/Tests-68_Passing-0F766E?style=for-the-badge)](#verification--test-suite)
 [![API Routes](https://img.shields.io/badge/API_Routes-45_Endpoints-1E3A8A?style=for-the-badge)](#api-surface)
 [![Database](https://img.shields.io/badge/Database-Neon_PostgreSQL-7C3AED?style=for-the-badge)](#system-architecture)
 [![Governance](https://img.shields.io/badge/AI_Autonomous_Approval-FALSE_(Hard_Invariant)-BE123C?style=for-the-badge)](#governance--security-invariants)
@@ -82,7 +82,7 @@ sequenceDiagram
 npm install
 npm run db:migrate      # Applies Neon PostgreSQL migrations (with cold-start skip)
 npx tsc --noEmit        # Strict TypeScript check (0 errors)
-npm test                # 65 PASS (deck check, forensics, cap table, RBAC, restricted-room ACL, handoff)
+npm test                # 68 PASS (deck check, quick screen, forensics, cap table, RBAC, restricted-room ACL, handoff)
 npm run eval            # Closed-loop diligence ablation benchmark
 npm run eval:ascension  # 16/16 unseen adversarial evaluation suite
 npm run build           # Production Next.js 15 build
