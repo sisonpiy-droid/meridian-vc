@@ -13,7 +13,7 @@ import {
   type FxPolicy,
   type NativeMonetaryAmount,
 } from './currencyPolicy';
-import { fiscalYearOf } from './figureReader';
+import { fiscalYearOf, quarterOf } from './figureReader';
 import type {
   ExtractedDocumentFact,
   FinancialMetricCategory,
@@ -222,7 +222,7 @@ function isSamePeriodComparable(a: ExtractedDocumentFact, b: ExtractedDocumentFa
   if (ya !== null && yb !== null && ya !== yb) return false;
   if (a.metricCategory === 'cash_burn' || a.metricCategory === 'runway' || a.metricCategory === 'customer_count') return true;
   const part = (f: ExtractedDocumentFact) => f.periodKind === 'quarter' || f.periodKind === 'monthly';
-  return part(a) === part(b) && (!part(a) || a.period === b.period);
+  return part(a) === part(b) && (!part(a) || a.period === b.period || (quarterOf(a.period) !== null && quarterOf(a.period) === quarterOf(b.period)));
 }
 
 /** The accounts never state a unit, and one power of ten makes the two figures equal: a unit gap, not a mismatch. */

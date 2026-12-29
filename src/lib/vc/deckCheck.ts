@@ -15,6 +15,8 @@ export interface DeckCheckResult {
   facts: ExtractedDocumentFact[];
   deck: StoredDealDocument;
   accounts: StoredDealDocument;
+  /** Deck figures that describe one part of the business, so they are not compared with company accounts. */
+  partOf: Set<string>;
   /** Set when one file never names a currency and the other file's currency was used for it. */
   assumedCurrency: { fileName: string; currency: SupportedDocCurrency } | null;
 }
@@ -43,9 +45,16 @@ export async function checkDeckAgainstAccounts(input: { deck: DeckCheckFile; acc
     assumedCurrency = { fileName: input.deck.fileName, currency };
   }
 
+  // When a deck states a group-wide figure, its other figures for that metric and period are parts of the business.
+  const whole = /\bconsolidated\b|\bgroup[\s-]level\b/i;
+  const partOf = new Set(
+    deck.facts
+      .filter((f) => !whole.test(f.rawQuote) && deck.facts.some((g) => g.metricCategory === f.metricCategory && g.normalizedUnit === f.normalizedUnit && whole.test(g.rawQuote)))
+      .map((f) => f.id)
+  );
   const facts = [...deck.facts, ...accounts.facts];
-  const report = await runContradictionEngine({ dealRoomId: base.dealRoomId, facts, enableAiEnrichment: false });
-  return { report, facts, deck: deck.document, accounts: accounts.document, assumedCurrency };
+  const report = await runContradictionEngine({ dealRoomId: base.dealRoomId, facts: facts.filter((f) => !partOf.has(f.id)), enableAiEnrichment: false });
+  return { partOf, report, facts, deck: deck.document, accounts: accounts.document, assumedCurrency };
 }
 
 // ---------------------------------------------------------------------------
@@ -77,18 +86,20 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   };
   const side = (c: { rawValueFormatted: string; period: string; sourceLocation: string; rawQuote: string; inrCrores: number | null }): DeckCheckSide => ({
     // Both sides in crores, so 42 Cr is never set against 2,870 lakh.
-    value: c.inrCrores !== null && Math.abs(c.inrCrores) >= 1 ? `₹${Math.round(c.inrCrores * 100) / 100} Cr` : c.rawValueFormatted,
+    value: c.inrCrores !== null && Math.abs(c.inrCrores) >= 1 ? `₹${(Math.round(c.inrCrores * 100) / 100).toLocaleString('en-IN')} Cr` : c.rawValueFormatted,
     period: /unspecified/i.test(c.period) ? 'year not stated' : c.period,
     where: plainWhere(c.sourceLocation.split(' · ').slice(1).join(' · ') || c.sourceLocation),
     quote: c.rawQuote,
   });
+  const named = (metric: string, basis: string) =>
+    /^adjusted/i.test(basis) ? `Adjusted ${metric.replace(/^[A-Z](?=[a-z])/, (m) => m.toLowerCase())}` : metric;
   const seen = new Set<string>();
   const fresh = (key: string) => !seen.has(key) && Boolean(seen.add(key));
 
   const mismatches: DeckCheckMismatch[] = [];
   for (const c of report.contradictions) {
     if (c.claimA.documentId !== deck.id || !fresh(`x|${c.claimA.factId}`)) continue;
-    const metric = plainMetric(c.claimA.docCategory === 'pitch_deck' ? c.metricCategory : 'revenue', c.metricLabel);
+    const metric = named(plainMetric(c.metricCategory, c.metricLabel), c.claimA.accountingBasis);
     const d = side(c.claimA);
     const a = side(c.claimB);
     const gmv = facts.find(
@@ -102,13 +113,13 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
         : c.metricCategory === 'gross_margin'
           ? 'The deck may leave out costs such as packaging, delivery or payment fees.'
           : c.metricCategory === 'profitability' && /adjusted/i.test(c.claimA.accountingBasis)
-            ? 'The deck uses an adjusted figure that leaves some costs out.'
+            ? 'The deck uses an adjusted figure, which adds back or removes some costs. Ask for the bridge between the two.'
             : null;
     const q = c.quantitativeDelta;
-    const gap = q.unit === 'pp' ? `${q.absDelta} points` : q.unit === 'INR Cr' ? `₹${q.absDelta} Cr` : q.unit === 'USD M' ? `$${q.absDelta}M` : `${q.absDelta.toLocaleString('en-IN')} ${q.unit}`;
+    const gap = q.unit === 'pp' ? `${q.absDelta} points` : q.unit === 'INR Cr' ? `₹${q.absDelta.toLocaleString('en-IN')} Cr` : q.unit === 'USD M' ? `$${q.absDelta}M` : `${q.absDelta.toLocaleString('en-IN')} ${q.unit}`;
     mismatches.push({
       metric, deck: d, accounts: a, gap, possibleReason,
-      question: `${d.where} of your deck gives ${metric.toLowerCase().replace(/^(gmv|ebitda)/, (m) => m.toUpperCase())} as ${d.value}, but the accounts show ${a.value} (${a.where}). What explains the difference of ${gap}?`,
+      question: `${d.where} of your deck gives ${metric.toLowerCase().replace(/gmv|ebitda/, (m) => m.toUpperCase())} as ${d.value}, but the accounts show ${a.value} (${a.where}). What explains the difference of ${gap}?`,
     });
   }
   const order = Object.values(PLAIN);
@@ -117,15 +128,17 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
 
   const agreed = report.reconciledMatches
     .filter((m) => m.claimA.documentId === deck.id && fresh(`a|${m.claimA.factId}`))
-    .map((m) => ({ metric: plainMetric(m.metricCategory, m.metricLabel), deck: side(m.claimA), accounts: side(m.claimB) }));
+    .map((m) => ({ metric: named(plainMetric(m.metricCategory, m.metricLabel), m.claimA.accountingBasis), deck: side(m.claimA), accounts: side(m.claimB) }));
 
   const compared = new Set([...report.contradictions, ...report.reconciledMatches].map((m) => m.claimA.factId));
   const notCompared = facts
     .filter((f) => f.documentId === deck.id && !compared.has(f.id))
     .map((f) => ({
-      metric: plainMetric(f.metricCategory, f.metricLabel),
+      metric: named(plainMetric(f.metricCategory, f.metricLabel), f.accountingBasis),
       deck: side({ ...f, rawValueFormatted: f.nativeAmount?.formattedNative ?? `${f.rawValue}${f.rawUnit === '%' ? '%' : ` ${f.rawUnit}`}` }),
-      why: report.fxReconciliationRequired.some((x) => x.claimA.factId === f.id || x.claimB.factId === f.id)
+      why: result.partOf.has(f.id)
+        ? 'It looks like a figure for one part of the business, not the whole company.'
+        : report.fxReconciliationRequired.some((x) => x.claimA.factId === f.id || x.claimB.factId === f.id)
         ? 'The deck and the accounts use different currencies.'
         : 'The accounts have no matching figure for the same period.',
     }));
@@ -134,6 +147,7 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   if (result.assumedCurrency) notes.push(`${result.assumedCurrency.fileName} does not name a currency, so ${result.assumedCurrency.currency} was assumed from the other file.`);
   if (report.reconciledMatches.some((m) => /do not state their unit/.test(m.reconciliationNote))) notes.push('The accounts do not say whether figures are in rupees, lakhs or crores. They match the deck once a unit is assumed, so confirm it.');
   for (const doc of [result.deck, result.accounts]) {
+    notes.push(...doc.warnings.filter((w) => /could not be read reliably/.test(w)));
     if (doc.extractionStatus === 'partial') notes.push(`Some pages of ${doc.fileName} are images with no readable text, so figures on them were not checked.`);
   }
   return { mismatches, agreed, notCompared, notes };

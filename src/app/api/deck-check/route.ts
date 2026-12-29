@@ -8,7 +8,7 @@ export const maxDuration = 30;
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel rejects request bodies above 4.5 MB
 const DECK = /\.(pptx|pdf)$/i;
-const ACCOUNTS = /\.(xlsx|csv)$/i;
+const ACCOUNTS = /\.(xlsx|csv|pdf)$/i;
 
 export async function POST(req: NextRequest) {
   const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
   if (!(deck instanceof File) || !(accounts instanceof File)) return fail('Add a pitch deck and an accounts file.');
   if (!DECK.test(deck.name)) return fail('The deck must be a PowerPoint (.pptx) or PDF file.');
-  if (!ACCOUNTS.test(accounts.name)) return fail('The accounts must be an Excel (.xlsx) or CSV file.');
+  if (!ACCOUNTS.test(accounts.name)) return fail('The accounts must be an Excel (.xlsx), CSV or PDF file.');
   if (deck.size + accounts.size > MAX_BYTES) return fail('The two files together must be under 4 MB.', 413);
 
   const read = async (f: File): Promise<DeckCheckFile> => ({ fileName: f.name.slice(0, 120), buffer: Buffer.from(await f.arrayBuffer()), mimeType: f.type || undefined });

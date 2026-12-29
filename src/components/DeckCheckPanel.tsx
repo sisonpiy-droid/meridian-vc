@@ -107,7 +107,7 @@ export function DeckCheckPanel() {
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:max-w-4xl">
         <FilePick label="Pitch deck" hint="PowerPoint or PDF" accept=".pptx,.pdf" file={deck} icon={Presentation} onPick={pick(setDeck)} />
-        <FilePick label="Accounts" hint="Excel or CSV" accept=".xlsx,.csv" file={accounts} icon={FileSpreadsheet} onPick={pick(setAccounts)} />
+        <FilePick label="Accounts" hint="Excel, CSV or PDF" accept=".xlsx,.csv,.pdf" file={accounts} icon={FileSpreadsheet} onPick={pick(setAccounts)} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
@@ -125,6 +125,13 @@ export function DeckCheckPanel() {
         </button>
         <p className="text-sm text-[#4E5A54]">Your files are read once and never saved.</p>
       </div>
+
+      <p className="mt-7 max-w-[72ch] text-[15px] leading-[1.6] text-[#4E5A54]">
+        <span className="font-semibold text-[#111715]">Tried on a real filing.</span> In Eternal’s (Zomato’s parent) results for January to March 2026, the
+        shareholder letter quotes adjusted EBITDA of ₹429 Cr, while the results table works out to ₹486 Cr. Eternal says its adjusted figure takes out
+        rent and adds back share-based pay. Revenue agreed within 3%.{' '}
+        <a href="https://nsearchives.nseindia.com/corporate/ZOMATO_28042026151721_SHLSigned.pdf" target="_blank" rel="noreferrer" className="font-medium text-[#0B3B2E] underline underline-offset-4">Read the filing</a>
+      </p>
 
       {error ? <p role="alert" className="mt-5 max-w-[60ch] rounded-lg border border-[#B91C1C]/40 bg-white px-4 py-3 text-[15px] text-[#B91C1C]">{error}</p> : null}
 
@@ -177,7 +184,7 @@ export function DeckCheckPanel() {
                 <div>
                   <h3 className="font-semibold text-[#111715]">These agree</h3>
                   <ul className="mt-2 space-y-1.5 text-[#4E5A54]">
-                    {result.agreed.map((a, i) => <li key={i}>{a.metric}: {a.deck.value} ({a.deck.where}, {a.accounts.where})</li>)}
+                    {result.agreed.map((a, i) => <li key={i}>{a.metric}: {a.deck.value}{a.deck.value === a.accounts.value ? '' : ` in the deck, ${a.accounts.value} in the accounts`} ({a.deck.where}, {a.accounts.where})</li>)}
                   </ul>
                 </div>
               ) : null}

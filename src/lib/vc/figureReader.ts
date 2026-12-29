@@ -11,12 +11,18 @@ export function fiscalYearOf(text: string): number | null {
   const t = text.toLowerCase();
   let m = t.match(/(?:\bfy|financial year|fiscal(?: year)?)\s*['’]?\s*(?:20)?(\d{2})\s*[-–/]\s*(?:20)?(\d{2})(?!\d)/);
   if (m) return Number(m[2]);
-  m = t.match(/(?:\bfy|financial year|fiscal(?: year)?)\s*['’]?\s*(?:20)?(\d{2})(?!\d)/);
+  m = t.match(/(?:\bfy|q[1-4]\s?fy|financial year|fiscal(?: year)?)\s*['’]?\s*(?:20)?(\d{2})(?!\d)/);
   if (m) return Number(m[1]);
   m = t.match(/\b20(\d{2})\s*[-–/]\s*(?:20)?(\d{2})\b(?!\s*[-–/]\s*\d)/);
   if (m && (Number(m[1]) + 1) % 100 === Number(m[2])) return Number(m[2]);
   m = t.match(/\b20(\d{2})-03-31\b/) || t.match(/\bmar(?:ch)?\s*(?:31)?(?:st)?\s*[-,.' ]?\s*20(\d{2})\b/) || t.match(/\b31[-\s./]*(?:mar(?:ch)?|0?3)[-\s./,]*(?:20)?(\d{2})\b/);
   return m ? Number(m[1]) : null;
+}
+
+/** "Q4FY26", "Q4 FY2026" -> "Q4 FY26" */
+export function quarterOf(text: string): string | null {
+  const m = text.match(/\bQ([1-4])\s*['’]?\s*FY\s*['’]?(?:20)?(\d{2})(?!\d)/i);
+  return m ? `Q${m[1]} FY${m[2]}` : null;
 }
 
 /** Part-year periods must never be compared with a full year. */
@@ -144,7 +150,7 @@ export const LABELS = {
   runway: /\b(?:cash\s+)?runway\b/,
 } as const;
 
-export interface ColumnChoice { col: number; fy: number | null; part: boolean; total: boolean }
+export interface ColumnChoice { col: number; fy: number | null; part: boolean; total: boolean; quarter: string | null }
 
 /** Work out which spreadsheet columns hold which period. */
 export function readPeriodColumns(rows: Array<Array<{ col: number; text: string }>>): { cols: ColumnChoice[]; skip: Set<number>; months: number[] } {
@@ -164,7 +170,7 @@ export function readPeriodColumns(rows: Array<Array<{ col: number; text: string 
       const total = /total|full[\s-]?year|annual/i.test(c.text);
       const isMonth = !total && (new RegExp(`^\\s*(?:${MONTHS})[a-z]*[\\s\\-'’]*(?:20)?\\d{0,2}\\s*$`, 'i').test(c.text) || (isoMonths && /^20\d{2}-/.test(c.text)));
       if (isMonth) months.push(c.col);
-      cols.push({ col: c.col, fy: isMonth ? null : fiscalYearOf(c.text), part: isMonth || (!total && isPartYear(c.text)), total });
+      cols.push({ col: c.col, fy: isMonth ? null : fiscalYearOf(c.text), part: isMonth || (!total && isPartYear(c.text)), total, quarter: total ? null : quarterOf(c.text) });
     }
     return { cols, skip, months };
   }
