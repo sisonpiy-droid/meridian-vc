@@ -39,6 +39,29 @@ export function DeckCheckReport({ result, company, preparedBy, note }: {
         </>
       ) : null}
 
+      {result.deckConflicts.length > 0 ? (
+        <>
+          <h2>The deck disagrees with itself</h2>
+          <ol>{result.deckConflicts.map((c, i) => <li key={i}>{c.question}{c.note ? <em> {c.note}</em> : null}</li>)}</ol>
+        </>
+      ) : null}
+      {result.proofChecks.length > 0 ? (
+        <>
+          <h2>The accounts against GST returns and bank statements</h2>
+          <table>
+            <thead><tr><th>Revenue</th><th>Accounts show</th><th>Checked with</th><th>Result</th></tr></thead>
+            <tbody>
+              {result.proofChecks.map((c, i) => (
+                <tr key={i}>
+                  <td><strong>{c.period}</strong></td><td>{c.accounts}</td><td>{c.proof}<br /><small>{c.source}</small></td>
+                  <td>{c.status === 'agrees' ? 'Fits' : c.status === 'cannot' ? c.detail : <>{c.question}{c.possibleReason ? <em> Possible reason: {c.possibleReason}</em> : null}</>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+
       {result.agreed.length > 0 ? (
         <>
           <h2>Figures that agree</h2>
@@ -52,7 +75,7 @@ export function DeckCheckReport({ result, company, preparedBy, note }: {
         </>
       ) : null}
       <p className="foot">
-        {result.notes.join(' ')} A mismatch is a question to ask, not proof of wrongdoing. This check compares documents with each other. It does not verify that the accounts themselves are true.
+        {result.notes.join(' ')} A mismatch is a question to ask, not proof of wrongdoing. This check compares documents with each other. {result.proofChecks.length > 0 ? ' It is not an audit.' : ' It does not verify that the accounts themselves are true.'}
       </p>
     </article>
   );

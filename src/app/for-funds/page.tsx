@@ -21,7 +21,7 @@ export default function ForFunds() {
         <section>
           <h1 className="max-w-[17ch] font-serif text-[42px] leading-[1.06] tracking-[-0.024em] sm:text-[60px]">Check the deck before the partner meeting</h1>
           <p className="mt-6 max-w-[56ch] text-[19px] leading-[1.6] text-[#4E5A54]">
-            Meridian compares a founder’s pitch deck with the accounts and lists every number that disagrees, where it appears, and what to ask.
+            Meridian compares a founder’s pitch deck with the accounts and lists the numbers that disagree, where they appear, and what to ask. Add GST returns or bank statements and it checks the accounts too.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/" className="inline-flex min-h-[48px] items-center rounded-lg bg-[#0B3B2E] px-6 text-[16px] font-medium text-[#F7F7F3] hover:bg-[#082B21]">Try it on an example</Link>
@@ -37,6 +37,9 @@ export default function ForFunds() {
               ['A good month shown as a year', 'A run rate is a recent month multiplied by twelve. Meridian says so when the year’s accounts are lower.'],
               ['Margins with costs left out', 'The deck’s gross margin is higher than the one the accounts give.'],
               ['Less cash than it seems', 'Burn or runway on the slide does not match the cash report.'],
+              ['A deck that disagrees with itself', 'One page says ₹764 Cr, another says ₹640 Cr, for the same figure and year.'],
+              ['Sales that were never declared', 'The accounts show more revenue than the GST returns add up to, or than ever reached the bank.'],
+              ['A story that changed', 'In a deal room, each new deck is compared with the last one: what was restated, and what was quietly left out.'],
             ].map(([t, d]) => (
               <div key={t}><dt className="text-[17px] font-semibold">{t}</dt><dd className="mt-1 text-[17px] leading-[1.6] text-[#4E5A54]">{d}</dd></div>
             ))}
@@ -56,9 +59,10 @@ export default function ForFunds() {
         <section className="border-t border-[#CFD3C8] pt-12">
           <h2 className={h2}>What it cannot do</h2>
           <ul className="mt-4 max-w-[66ch] list-disc space-y-2.5 pl-5 text-[17px] leading-[1.6] text-[#4E5A54]">
-            <li>It compares documents with each other. If the accounts themselves are false, it will not know. It does not replace an audit or a finance team’s review.</li>
+            <li>It does not replace an audit or a finance team’s review. Without GST returns or bank statements it cannot tell whether the accounts themselves are true, and those papers can be edited too. Ask for them straight from the GST site and the bank.</li>
             <li>Figures inside pictures are read by software and shown to you to confirm. Charts without printed numbers are not read.</li>
             <li>We also ran it on nine listed Indian companies. At first it did badly: on seven of them it raised five flags, all wrong, and on two kept aside for a second test it raised two more, also wrong. We fixed what caused them. Across all nine it now raises five flags, and each one checked out as a real difference. One company still gives it nothing to compare. Those nine were used to improve it, so your own past deals are the fair test.</li>
+            <li>Reading GST returns and bank statements has been tested only on made-up files so far, laid out like the real ones.</li>
             <li>On ten made-up deals written before the check was run on them, it caught 7 of 8 planted mismatches and raised 1 false alarm.</li>
           </ul>
         </section>

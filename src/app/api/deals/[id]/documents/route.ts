@@ -11,7 +11,7 @@ import { getDb } from '@/lib/platform/db';
 import { computeEvidenceHash } from '@/lib/platform/evidence';
 import { insertSingleAuditLogRow, insertSingleEvidenceRow } from '@/lib/platform/store';
 import type { EvidenceRecord } from '@/lib/platform/types';
-import { runContradictionEngine } from '@/lib/vc/contradictionEngine';
+import { refreshRoomMismatches } from '@/lib/vc/roomMismatches';
 import { getDealRoom, saveDealRoom } from '@/lib/vc/dealRoomStore';
 import {
   ingestDocumentBuffer,
@@ -186,31 +186,7 @@ export async function POST(
     newlyExtractedFacts.push(...ingested.facts);
   }
 
-  // Re-run Contradiction Engine automatically across latest version of each document filename
-  const latestDocIdByName = new Map<string, string>();
-  for (const d of room.documents) {
-    const key = d.fileName.toLowerCase();
-    if (!latestDocIdByName.has(key)) latestDocIdByName.set(key, d.id);
-  }
-  const activeDocIds = new Set(latestDocIdByName.values());
-  const activeFacts = room.extractedFacts.filter((f) => activeDocIds.has(f.documentId));
-
-  const contradictionReport = await runContradictionEngine({
-    dealRoomId: room.id,
-    facts: activeFacts,
-    enableAiEnrichment: true,
-  });
-
-  // Preserve any existing human resolution decisions
-  const prevRes = new Map(
-    room.contradictions.map((c) => [`${c.metricCategory}::${c.claimA.sourceLocation}::${c.claimB.sourceLocation}`, c.resolution])
-  );
-  room.contradictions = contradictionReport.contradictions.map((c) => {
-    const k = `${c.metricCategory}::${c.claimA.sourceLocation}::${c.claimB.sourceLocation}`;
-    const existing = prevRes.get(k);
-    return existing ? { ...c, resolution: existing } : c;
-  });
-  room.contradictionReport = { ...contradictionReport, contradictions: room.contradictions };
+  const activeFacts = await refreshRoomMismatches(room, true);
 
   // Refresh unedited v1 memo sections with newly extracted citations & contradictions
   const freshSections = buildInitialMemoSections({

@@ -8,11 +8,13 @@
 
 ## Does the pitch deck match the accounts?
 
-Upload a startup's pitch deck (PowerPoint or PDF) and its accounts (Excel, CSV or PDF). MeridianVC lists every number that disagrees, where each one appears, and what to ask the founder. No sign-in. The check runs in the browser, so the files are never uploaded. The comparison is plain code; no AI model does the reading or the arithmetic.
+Upload a startup's pitch deck (PowerPoint or PDF) and its accounts (Excel, CSV or PDF). MeridianVC lists the numbers that disagree, where each one appears, and what to ask the founder. No sign-in. The check runs in the browser, so the files are never uploaded. The comparison is plain code; no AI model does the reading or the arithmetic.
 
 - **Made-up deals the check had not seen:** 7 of 8 planted mismatches caught, 1 false alarm (10 deals). An earlier batch of 12 scored 7 of 10 with 1 false alarm, before fixes. All 28 deals now pass and run as a regression test: `npm run eval:deck`. The deals were written by the author, so this is not an independent evaluation.
 - **One real filing:** Eternal (Zomato's parent), January to March 2026. The letter's adjusted EBITDA of Rs 429 Cr against Rs 486 Cr worked out from the results table, a gap the company explains by its own definition. Revenue agreed within 3%.
 - **Nine listed Indian companies, FY26 investor documents against their filed results:** the first version did badly. On the first seven it flagged 5 mismatches and all 5 were wrong. The causes were fixed. On two more companies kept aside for a blind run, it then raised 2 wrong flags on one and compared nothing on the other. After fixing those too, it agrees on 51 figures and flags 5. Each of the 5 was checked against the page and is a real difference, usually one the company explains. One company still gives nothing to compare. All nine have now been used for tuning, so this is not a blind score.
+- **The deck against itself:** flags a figure that two pages give differently. On the nine company decks it found four such figures in one deck, each checked against the page, and none in the other eight.
+- **The accounts against GST returns and bank statements (optional):** adds up GSTR-3B sales and customer receipts for the same months as the accounts. Loans, refunds and own transfers are left out, and a statement whose balances do not follow is reported. Tested only on made-up files laid out like the real ones: `test/proof-and-changes.test.mjs`.
 - **Limits:** files up to 60 MB each. Picture-only PDF pages are read in the browser (Tesseract) and shown for a person to confirm; charts without printed numbers are not read. Scanned accounts are used only where revenue and other income add up to total income.
 
 The rest of the workspace is below.

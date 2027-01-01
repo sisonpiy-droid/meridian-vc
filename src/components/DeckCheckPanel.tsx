@@ -2,23 +2,26 @@
 
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Check, Copy, FileSpreadsheet, Loader2, Presentation, Printer } from 'lucide-react';
+import { ArrowRight, Check, Copy, FileSpreadsheet, Landmark, Loader2, Presentation, Printer } from 'lucide-react';
 import type { DeckCheckSummary, DeckCheckSide } from '@/lib/vc/deckCheck';
 import { ConfirmFigures, type PendingFigures } from './ConfirmFigures';
 import { DeckCheckReport } from './DeckCheckReport';
 
-const EXAMPLE = { deck: '/samples/kesar-foods-deck.pptx', accounts: '/samples/kesar-foods-accounts.xlsx' };
+const EXAMPLE = { deck: '/samples/kesar-foods-deck.pptx', accounts: '/samples/kesar-foods-accounts.xlsx', proof: ['/samples/kesar-foods-gst-returns.json', '/samples/kesar-foods-bank-statement.csv'] };
 
 const DECK = /\.(pptx|pdf)$/i;
 const ACCOUNTS = /\.(xlsx|csv|pdf)$/i;
+const PROOF = /\.(pdf|xlsx|csv|json)$/i;
 const MAX_MB = 60;
 
 /** Everything happens on this computer: the files are read here and never uploaded. */
-async function checkHere(deck: File, accounts: File[], onProgress: (message: string) => void): Promise<PendingFigures> {
+async function checkHere(deck: File, accounts: File[], proof: File[], onProgress: (message: string) => void): Promise<PendingFigures> {
   if (!DECK.test(deck.name)) throw new Error(/\.ppt$/i.test(deck.name) ? 'This is an old PowerPoint file. Save it as .pptx or PDF and add it again.' : 'The deck must be a PowerPoint (.pptx) or PDF file.');
   const odd = accounts.find((a) => !ACCOUNTS.test(a.name));
   if (odd) throw new Error(/\.xls$/i.test(odd.name) ? `${odd.name} is an old Excel file. Save it as .xlsx and add it again.` : `${odd.name} is not an Excel (.xlsx), CSV or PDF file.`);
-  const big = [deck, ...accounts].find((f) => f.size > MAX_MB * 1024 * 1024);
+  const oddProof = proof.find((a) => !PROOF.test(a.name));
+  if (oddProof) throw new Error(`${oddProof.name} cannot be read. GST returns and bank statements must be PDF, Excel (.xlsx), CSV or JSON files.`);
+  const big = [deck, ...accounts, ...proof].find((f) => f.size > MAX_MB * 1024 * 1024);
   if (big) throw new Error(`${big.name} is over ${MAX_MB} MB. Save a smaller copy and try again.`);
 
   onProgress('Reading the files');
@@ -31,6 +34,7 @@ async function checkHere(deck: File, accounts: File[], onProgress: (message: str
   const reading = await readDeckAndAccounts({
     deck: await open(deck),
     accounts: await Promise.all(accounts.map(open)),
+    proof: await Promise.all(proof.map(open)),
     readImagePages: imagePageReader((done, total) => onProgress(`Reading picture ${done} of ${total}. This is the slow part`), (key, url) => pictures.set(key, url)),
   });
   for (const doc of [reading.deck, ...reading.accounts]) {
@@ -41,22 +45,22 @@ async function checkHere(deck: File, accounts: File[], onProgress: (message: str
 }
 
 function FilePick({ label, hint, accept, files, many, icon: Icon, onPick }: {
-  label: string; hint: string; accept: string; files: File[]; many?: boolean; icon: typeof Presentation; onPick: (f: File[]) => void;
+  label: string; hint: string; accept: string; files: File[]; many?: number; icon: typeof Presentation; onPick: (f: File[]) => void;
 }) {
   const [over, setOver] = useState(false);
   return (
     <label
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
-      onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onPick([...e.dataTransfer.files].slice(0, many ? 6 : 1)); }}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onPick([...e.dataTransfer.files].slice(0, many ?? 1)); }}
       className={`flex min-w-0 cursor-pointer items-center gap-3.5 rounded-xl border bg-white px-4 py-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0B3B2E] ${over ? 'border-[#0B3B2E] bg-[#ECF3F0]' : 'border-[#CFD3C8] hover:border-[#0B3B2E]'}`}
     >
       <Icon className="h-6 w-6 shrink-0 text-[#0B3B2E]" aria-hidden />
       <span className="min-w-0">
         <span className="block text-[15px] font-medium text-[#111715]">{label}</span>
-        <span className="block truncate text-sm text-[#4E5A54]">{files.length > 0 ? files.map((f) => f.name).join(', ') : hint}</span>
+        <span className="block truncate text-sm text-[#4E5A54]">{files.length > 2 ? `${files.length} files` : files.length > 0 ? files.map((f) => f.name).join(', ') : hint}</span>
       </span>
-      <input type="file" accept={accept} multiple={many} className="sr-only" onChange={(e) => { if (e.target.files?.length) onPick([...e.target.files].slice(0, many ? 6 : 1)); e.target.value = ''; }} />
+      <input type="file" accept={accept} multiple={Boolean(many)} className="sr-only" onChange={(e) => { if (e.target.files?.length) onPick([...e.target.files].slice(0, many ?? 1)); e.target.value = ''; }} />
     </label>
   );
 }
@@ -74,6 +78,7 @@ function Side({ title, side, strong }: { title: string; side: DeckCheckSide; str
 export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
   const [deck, setDeck] = useState<File | null>(null);
   const [accounts, setAccounts] = useState<File[]>([]);
+  const [proof, setProof] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [pending, setPending] = useState<PendingFigures | null>(null);
@@ -95,11 +100,11 @@ export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
     requestAnimationFrame(() => { resultRef.current?.focus({ preventScroll: true }); resultRef.current?.scrollIntoView({ block: 'start' }); });
   };
 
-  const run = async (d: File, a: File[], example: boolean) => {
+  const run = async (d: File, a: File[], g: File[], example: boolean) => {
     setBusy(true); setError(null); setPending(null); setResult(null); setCopied(false); setIsExample(example);
     if (example) setCompany('Kesar Foods (made-up example)');
     try {
-      const read = await checkHere(d, a, setProgress);
+      const read = await checkHere(d, a, g, setProgress);
       if (read.figures.length > 0) setPending(read); else await compare(read.reading);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'The check could not run. Please try again.');
@@ -116,18 +121,20 @@ export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
         if (!r.ok) throw new Error();
         return new File([await r.blob()], url.split('/').pop()!);
       };
-      const [d, a] = await Promise.all([get(EXAMPLE.deck), get(EXAMPLE.accounts)]);
-      setDeck(d); setAccounts([a]);
-      await run(d, [a], true);
+      const [d, a, ...g] = await Promise.all([EXAMPLE.deck, EXAMPLE.accounts, ...EXAMPLE.proof].map(get));
+      setDeck(d); setAccounts([a]); setProof(g);
+      await run(d, [a], g, true);
     } catch {
       setBusy(false);
       setError('The example could not be loaded. Please try again.');
     }
   };
 
+  const questions = result ? [...result.mismatches.map((m) => m.question), ...result.deckConflicts.map((c) => c.question), ...result.proofChecks.flatMap((c) => c.question ?? [])] : [];
+
   const copyQuestions = async () => {
     try {
-      await navigator.clipboard.writeText(result!.mismatches.map((m, i) => `${i + 1}. ${m.question}`).join('\n'));
+      await navigator.clipboard.writeText(questions.map((q, i) => `${i + 1}. ${q}`).join('\n'));
       setCopied(true);
     } catch {
       setError('Copying was blocked by the browser. Select the questions and copy them by hand.');
@@ -143,18 +150,19 @@ export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
         Does the pitch deck match the accounts?
       </h1>
       <p className="mt-5 max-w-[58ch] text-[17px] leading-[1.6] text-[#4E5A54]">
-        Add a startup’s deck and its accounts. You get every number that disagrees, where each one appears, and what to ask the founder.
+        Add a startup’s deck and its accounts. You get the numbers that disagree, where each one appears, and what to ask the founder. Add GST returns or bank statements to check the accounts themselves.
       </p>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:max-w-4xl">
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:max-w-5xl lg:grid-cols-3">
         <FilePick label="Pitch deck" hint="PowerPoint or PDF" accept=".pptx,.pdf" files={deck ? [deck] : []} icon={Presentation} onPick={([f]) => { setDeck(f); changed(); }} />
-        <FilePick label="Accounts" hint="Excel, CSV or PDF. Add up to six" accept=".xlsx,.csv,.pdf" many files={accounts} icon={FileSpreadsheet} onPick={(f) => { setAccounts(f); changed(); }} />
+        <FilePick label="Accounts" hint="Excel, CSV or PDF. Add up to six" accept=".xlsx,.csv,.pdf" many={6} files={accounts} icon={FileSpreadsheet} onPick={(f) => { setAccounts(f); changed(); }} />
+        <FilePick label="GST returns, bank statements" hint="Optional. Add every month you have" accept=".pdf,.xlsx,.csv,.json" many={60} files={proof} icon={Landmark} onPick={(f) => { setProof(f); changed(); }} />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
           disabled={!deck || accounts.length === 0 || busy}
-          onClick={() => deck && void run(deck, accounts, isExample)}
+          onClick={() => deck && void run(deck, accounts, proof, isExample)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0B3B2E] px-5 text-[15px] font-medium text-[#F7F7F3] transition-colors hover:bg-[#082B21] disabled:cursor-not-allowed disabled:bg-[#CFD3C8] disabled:text-[#4E5A54]"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
@@ -189,10 +197,11 @@ export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
                 {read === 0
                   ? 'The figures may be inside charts. Try the original PowerPoint file.'
                   : `${read} ${read === 1 ? 'figure was' : 'figures were'} read from the deck: ${n} differ, ${result.agreed.length} agree, ${result.notCompared.length} had nothing to compare with.${n === 0 && result.agreed.length < 3 ? ' That is too few to say the deck is right.' : ''}`}
+                {result.deckConflicts.length > 0 ? ` ${result.deckConflicts.length === 1 ? 'One figure appears' : `${result.deckConflicts.length} figures appear`} twice with different values.` : ''}
                 {isExample ? ' Kesar Foods is a made-up company.' : ''}
               </p>
             </div>
-            {n > 0 ? (
+            {questions.length > 0 ? (
               <button type="button" onClick={() => void copyQuestions()} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#CFD3C8] bg-white px-4 text-[15px] font-medium text-[#111715] transition-colors hover:border-[#0B3B2E]">
                 {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
                 {copied ? 'Copied' : 'Copy founder questions'}
@@ -219,6 +228,56 @@ export function DeckCheckPanel({ onAddDeal }: { onAddDeal: () => void }) {
                 </li>
               ))}
             </ul>
+          ) : null}
+
+          {result.deckConflicts.length > 0 ? (
+            <section aria-labelledby="self-title" className="mt-8">
+              <h3 id="self-title" className="font-serif text-[24px] leading-tight text-[#111715]">The deck disagrees with itself</h3>
+              <ul className="mt-4 divide-y divide-[#E2E4DD] rounded-xl border border-[#E2E4DD] bg-white">
+                {result.deckConflicts.map((c, i) => (
+                  <li key={i} className="grid gap-6 px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
+                    <div>
+                      <h4 className="text-[17px] font-semibold text-[#111715]">{c.metric}</h4>
+                      <div className="mt-3 grid grid-cols-2 gap-5"><Side title="One page says" side={c.first} /><Side title="Another says" side={c.second} /></div>
+                    </div>
+                    <div className="text-[15px] leading-[1.6]">
+                      <div className="text-sm text-[#4E5A54]">Ask the founder</div>
+                      <p className="mt-0.5 max-w-[60ch] text-[#111715]">{c.question}</p>
+                      {c.note ? <p className="mt-3 max-w-[60ch] text-[#4E5A54]">{c.note}</p> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {result.proofChecks.length > 0 ? (
+            <section aria-labelledby="proof-title" className="mt-8">
+              <h3 id="proof-title" className="font-serif text-[24px] leading-tight text-[#111715]">Can the accounts be trusted?</h3>
+              <ul className="mt-4 divide-y divide-[#E2E4DD] rounded-xl border border-[#E2E4DD] bg-white">
+                {result.proofChecks.map((c, i) => (
+                  <li key={i} className="grid gap-6 px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
+                    <div>
+                      <h4 className="text-[17px] font-semibold text-[#111715]">Revenue, {c.period}</h4>
+                      <div className="mt-3 grid grid-cols-2 gap-5">
+                        {[['Accounts show', c.accounts, 'text-[#0B3B2E]'], [c.source, c.proof, c.status === 'differs' ? 'text-[#B91C1C]' : c.status === 'cannot' ? 'text-[#4E5A54]' : 'text-[#0B3B2E]']].map(([title, value, tone]) => (
+                          <div key={title} className="min-w-0">
+                            <div className="text-sm text-[#4E5A54]">{title}</div>
+                            <div className={`mt-0.5 font-serif leading-tight tabular-nums ${c.status === 'cannot' && title === c.source ? 'text-[22px]' : 'text-[30px]'} ${tone}`}>{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="text-[15px] leading-[1.6]">
+                      <div className="text-sm text-[#4E5A54]">{c.status === 'agrees' ? 'These fit together' : c.status === 'differs' ? 'Ask the founder' : 'Could not be compared yet'}</div>
+                      {c.question ? <p className="mt-0.5 max-w-[60ch] text-[#111715]">{c.question}</p> : null}
+                      <p className={`max-w-[60ch] ${c.question ? 'mt-3 text-[#4E5A54]' : 'mt-0.5 text-[#111715]'}`}>{c.detail}</p>
+                      {c.possibleReason ? <p className="mt-3 max-w-[60ch] text-[#4E5A54]">Possible reason: {c.possibleReason}</p> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
 
           {result.agreed.length + result.notCompared.length > 0 ? (

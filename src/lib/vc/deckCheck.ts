@@ -1,6 +1,8 @@
 // Compare one pitch deck with one set of accounts. Pure: reads the two files, stores nothing, calls no AI.
 
-import { plainGap, plainValue } from './plainValue';
+import { PLAIN, plainGap, plainMetric, plainValue } from './plainValue';
+import { checkProof, readProofFiles, type ProofCheck, type ProofReading } from './proof';
+import { findDeckConflicts, type DeckConflict } from './selfCheck';
 import { runContradictionEngine, type ContradictionEngineResult } from './contradictionEngine';
 import {
   ingestDocumentBuffer,
@@ -10,6 +12,8 @@ import {
   type StoredDealDocument,
   type SupportedDocCurrency,
 } from './documentIngestor';
+
+export { plainMetric };
 
 export interface DeckCheckFile { fileName: string; buffer: Uint8Array; mimeType?: string }
 
@@ -22,6 +26,10 @@ export interface DeckCheckResult {
   notCompared: Map<string, string>;
   /** Set when one file never names a currency and the other file's currency was used for it. */
   assumedCurrency: { fileName: string; currency: SupportedDocCurrency } | null;
+  /** Pages of the deck that give two figures for the same thing. */
+  conflicts: Array<DeckConflict<ExtractedDocumentFact>>;
+  /** The accounts against GST returns and bank statements, when those were added. */
+  proof: { checks: ProofCheck[]; notes: string[] };
 }
 
 const NAMES_A_CURRENCY = /₹|\$|€|£|\b(?:INR|Rs|USD|EUR|GBP|SGD|AED|JPY|crores?|cr|lakhs?|lacs?)\b/i;
@@ -33,6 +41,7 @@ export interface DeckReading {
   deckFacts: ExtractedDocumentFact[];
   accountFacts: ExtractedDocumentFact[];
   assumedCurrency: DeckCheckResult['assumedCurrency'];
+  proof: ProofReading | null;
 }
 
 export const fromPicture = (f: ExtractedDocumentFact): boolean => /read from a picture/.test(f.sourceLocation);
@@ -52,6 +61,8 @@ export async function checkDeckAgainstAccounts(input: Parameters<typeof readDeck
 export async function readDeckAndAccounts(input: {
   deck: DeckCheckFile;
   accounts: DeckCheckFile | DeckCheckFile[];
+  /** GST returns and bank statements. */
+  proof?: DeckCheckFile[];
   readImagePages?: ImagePageReader;
 }): Promise<DeckReading> {
   const base = { dealRoomId: 'deck-check', orgId: 'none', uploadedBy: 'visitor', readImagePages: input.readImagePages };
@@ -80,7 +91,7 @@ export async function readDeckAndAccounts(input: {
     }
   }
 
-  return { deck: deck.document, accounts: books.map((b) => b.document), deckFacts: deck.facts, accountFacts: books.flatMap((b) => b.facts), assumedCurrency };
+  return { deck: deck.document, accounts: books.map((b) => b.document), deckFacts: deck.facts, accountFacts: books.flatMap((b) => b.facts), assumedCurrency, proof: input.proof?.length ? await readProofFiles(input.proof) : null };
 }
 
 const near = (a: ExtractedDocumentFact, b: ExtractedDocumentFact, pct = 1, money = 0.035) =>
@@ -91,7 +102,7 @@ const near = (a: ExtractedDocumentFact, b: ExtractedDocumentFact, pct = 1, money
  * A mismatch is an accusation, so it is made only when the deck is clear about what the figure is.
  * Everything else is listed as not compared, with the reason.
  */
-export async function compareDeckWithAccounts(reading: DeckReading): Promise<DeckCheckResult> {
+export async function compareFairly(reading: { dealRoomId: string; deckFacts: ExtractedDocumentFact[]; accountFacts: ExtractedDocumentFact[]; aiNotes?: boolean }) {
   const { accountFacts } = reading;
   const notCompared = new Map<string, string>();
   const adjusted = (f: ExtractedDocumentFact) => /adjusted/i.test(f.accountingBasis);
@@ -118,7 +129,7 @@ export async function compareDeckWithAccounts(reading: DeckReading): Promise<Dec
   }
 
   const facts = [...deckFacts, ...accountFacts];
-  const compare = () => runContradictionEngine({ dealRoomId: 'deck-check', facts: facts.filter((f) => !notCompared.has(f.id)), enableAiEnrichment: false });
+  const compare = (ai = false) => runContradictionEngine({ dealRoomId: reading.dealRoomId, facts: facts.filter((f) => !notCompared.has(f.id)), enableAiEnrichment: ai });
   let report = await compare();
 
   // Several different deck figures for one metric and period: if one agrees with the accounts, the others describe
@@ -141,8 +152,16 @@ export async function compareDeckWithAccounts(reading: DeckReading): Promise<Dec
       changed = true;
     }
   }
-  if (changed) report = await compare();
-  return { notCompared, report, facts, deck: reading.deck, accounts: reading.accounts, assumedCurrency: reading.assumedCurrency };
+  if (changed || reading.aiNotes) report = await compare(reading.aiNotes);
+  return { notCompared, report, facts, deckFacts };
+}
+
+export async function compareDeckWithAccounts(reading: DeckReading): Promise<DeckCheckResult> {
+  const { accountFacts } = reading;
+  const { notCompared, report, facts, deckFacts } = await compareFairly({ dealRoomId: 'deck-check', deckFacts: reading.deckFacts, accountFacts });
+  const conflicts = findDeckConflicts(deckFacts);
+  const proof = reading.proof ? checkProof(reading.proof, accountFacts) : { checks: [], notes: [] };
+  return { notCompared, report, facts, deck: reading.deck, accounts: reading.accounts, assumedCurrency: reading.assumedCurrency, conflicts, proof };
 }
 
 // ---------------------------------------------------------------------------
@@ -156,14 +175,13 @@ export interface DeckCheckSummary {
   mismatches: DeckCheckMismatch[];
   agreed: Array<{ metric: string; deck: DeckCheckSide; accounts: DeckCheckSide }>;
   notCompared: Array<{ metric: string; deck: DeckCheckSide; why: string }>;
+  /** The deck against itself. */
+  deckConflicts: Array<{ metric: string; first: DeckCheckSide; second: DeckCheckSide; note: string | null; question: string }>;
+  /** The accounts against GST returns and bank statements. */
+  proofChecks: ProofCheck[];
   notes: string[];
 }
 
-const PLAIN: Record<string, string> = {
-  revenue: 'Revenue', arr: 'Annual recurring revenue', gmv: 'GMV', revenue_growth: 'Revenue growth', gross_margin: 'Gross margin',
-  cash_burn: 'Monthly burn', runway: 'Runway', customer_count: 'Customers',
-};
-export const plainMetric = (category: string, label: string) => PLAIN[category] ?? label.replace(/\s*[(%].*$/, '').replace(/ ([A-Z])([a-z])/g, (_, a, b) => ` ${a.toLowerCase()}${b}`);
 
 export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   const { report, facts, deck } = result;
@@ -226,19 +244,32 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
     .filter((m) => m.claimA.documentId === deck.id && fresh(`a|${m.claimA.factId}`))
     .map((m) => ({ metric: named(plainMetric(m.metricCategory, m.metricLabel), m.claimA.accountingBasis), deck: side(m.claimA), accounts: side(m.claimB) }));
 
+  const shown = (f: ExtractedDocumentFact) => side({ ...f, rawValueFormatted: f.nativeAmount?.formattedNative ?? `${f.rawValue}${f.rawUnit === '%' ? '%' : ` ${f.rawUnit}`}` });
+  const deckConflicts = result.conflicts.map(({ first, second }) => {
+    const metric = named(plainMetric(first.metricCategory, first.metricLabel), first.accountingBasis);
+    const [a, b] = [shown(first), shown(second)];
+    const right = [first, second].findIndex((f) => settled.has(f.id));
+    return {
+      metric, first: a, second: b,
+      note: right < 0 ? null : `The accounts match ${(right === 0 ? a : b).where}.`,
+      question: `${a.where} of your deck gives ${metric.replace(/^[A-Z](?=[a-z])/, (m) => m.toLowerCase())} for ${a.period} as ${a.value}, and ${b.where} gives ${b.value}. Which one is right, and why do they differ?`,
+    };
+  });
+  const inConflict = new Set(result.conflicts.flatMap((c) => [c.first.id, c.second.id]));
+
   const compared = new Set([...report.contradictions, ...report.reconciledMatches].map((m) => m.claimA.factId));
   const notCompared = facts
-    .filter((f) => f.documentId === deck.id && !compared.has(f.id))
+    .filter((f) => f.documentId === deck.id && !compared.has(f.id) && !inConflict.has(f.id))
     .map((f) => ({
       metric: named(plainMetric(f.metricCategory, f.metricLabel), f.accountingBasis),
-      deck: side({ ...f, rawValueFormatted: f.nativeAmount?.formattedNative ?? `${f.rawValue}${f.rawUnit === '%' ? '%' : ` ${f.rawUnit}`}` }),
+      deck: shown(f),
       why: result.notCompared.get(f.id)
         ?? (report.fxReconciliationRequired.some((x) => x.claimA.factId === f.id || x.claimB.factId === f.id)
         ? 'The deck and the accounts use different currencies.'
         : 'The accounts have no matching figure for the same period.'),
     }));
 
-  const notes: string[] = [];
+  const notes: string[] = [...result.proof.notes];
   if (result.assumedCurrency) notes.push(`${result.assumedCurrency.fileName} does not name a currency, so ${result.assumedCurrency.currency} was assumed from the other file.`);
   if (report.reconciledMatches.some((m) => /do not state their unit/.test(m.reconciliationNote))) notes.push('The accounts do not say whether figures are in rupees, lakhs or crores. They match the deck once a unit is assumed, so confirm it.');
   for (const doc of [result.deck, ...result.accounts]) {
@@ -248,5 +279,5 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
   if ([deck, ...result.accounts].some((d) => d.segments.some((g) => g.fromImage))) {
     notes.push('Some pages were pictures. Their figures were read automatically and confirmed by eye.');
   }
-  return { files: { deck: deck.fileName, accounts: result.accounts.map((a) => a.fileName) }, mismatches, agreed, notCompared, notes };
+  return { files: { deck: deck.fileName, accounts: result.accounts.map((a) => a.fileName) }, mismatches, agreed, notCompared, deckConflicts, proofChecks: result.proof.checks, notes };
 }

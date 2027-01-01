@@ -14,6 +14,7 @@
 //   3. Strict file upload validation (allowed extensions, size limit, no path traversal).
 //   4. Submissions trigger ONLY relevant affected diligence workflows incrementally.
 
+import { refreshRoomMismatches } from './roomMismatches';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { getRelationalDb } from '@/lib/platform/db';
@@ -761,6 +762,7 @@ export async function submitToFounderPortal(
     if (room) {
       room.documents.unshift(ingested.document);
       room.extractedFacts.unshift(...ingested.facts);
+      await refreshRoomMismatches(room);
       await saveDealRoom(internalPrincipal, room);
     }
   }

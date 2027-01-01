@@ -4,3 +4,9 @@ export const plainValue = (c: { rawValueFormatted: string; inrCrores: number | n
 
 export const plainGap = (q: { absDelta: number; unit: string }) =>
   q.unit === 'pp' ? `${q.absDelta} points` : q.unit === 'INR Cr' ? `₹${q.absDelta.toLocaleString('en-IN')} Cr` : q.unit === 'USD M' ? `$${q.absDelta}M` : `${q.absDelta.toLocaleString('en-IN')} ${q.unit}`;
+
+export const PLAIN: Record<string, string> = {
+  revenue: 'Revenue', arr: 'Annual recurring revenue', gmv: 'GMV', revenue_growth: 'Revenue growth', gross_margin: 'Gross margin',
+  cash_burn: 'Monthly burn', runway: 'Runway', customer_count: 'Customers',
+};
+export const plainMetric = (category: string, label: string) => PLAIN[category] ?? label.replace(/\s*[(%].*$/, '').replace(/ ([A-Z])([a-z])/g, (_, a, b) => ` ${a.toLowerCase()}${b}`);

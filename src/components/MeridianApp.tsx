@@ -87,6 +87,7 @@ import { PortfolioReserveView } from './PortfolioReserveView';
 import { type SettingsSubTab, SettingsView } from './SettingsView';
 import { TermSheetLabView } from './TermSheetLabView';
 import type { UxLayer } from '@/lib/platform/types';
+import { readIncoming, type IncomingStartup } from '@/lib/vc/incoming';
 
 const MERIDIAN_PLATFORM_THEME: PlatformTheme = {
   mode: 'light',
@@ -156,6 +157,19 @@ export function MeridianApp() {
   }, []);
 
   const [activeView, setActiveView] = useState<WorkspaceView>('home');
+  const [incoming, setIncoming] = useState<IncomingStartup | null>(null);
+  useEffect(() => {
+    const open = () => {
+      const startup = readIncoming(window.location.hash);
+      if (!startup) return;
+      history.replaceState(null, '', window.location.pathname);
+      setIncoming(startup);
+      setActiveView('deal-rooms');
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   const [hasWorked, setHasWorked] = useState(false);
   const [onboardingMeta, setOnboardingMeta] = useState<OnboardingProgressMeta>({
     brandedFund: false,
@@ -1254,7 +1268,10 @@ export function MeridianApp() {
             <PageIntro info={VIEW_INFO[activeView]} />
           )}
           {activeView !== 'home' && VIEW_INFO[activeView].needsSignIn && account === null && (
-            <SignInToUse info={VIEW_INFO[activeView]} onTryDeckCheck={() => navigate('home')} />
+            <>
+              {activeView === 'deal-rooms' && incoming ? <p className="mb-4 rounded-xl border border-[#0B3B2E] bg-[#ECF3F0] px-5 py-4 text-[17px] text-[#111715]">{incoming.companyName} has arrived from ThesisRadar. Sign in to add it.</p> : null}
+              <SignInToUse info={VIEW_INFO[activeView]} onTryDeckCheck={() => navigate('home')} />
+            </>
           )}
           {activeView === 'home' && (
             <HomeView onNavigate={navigate} onAddDeal={handleNewDealCta} />
@@ -1276,7 +1293,7 @@ export function MeridianApp() {
           )}
 
           {activeView === 'deal-rooms' && account && (
-            <AscensionV3Workspace onNotify={notify} />
+            <AscensionV3Workspace onNotify={notify} incoming={incoming} onIncomingDone={() => setIncoming(null)} />
           )}
 
           {activeView === 'ic' && (

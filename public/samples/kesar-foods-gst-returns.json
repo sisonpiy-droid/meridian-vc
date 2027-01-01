@@ -1,0 +1,302 @@
+[
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "042025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 19000000,
+    "iamt": 2280000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "052025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 19500000,
+    "iamt": 2340000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "062025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 20500000,
+    "iamt": 2460000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "072025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 21000000,
+    "iamt": 2520000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "082025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 22000000,
+    "iamt": 2640000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "092025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 23500000,
+    "iamt": 2820000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "102025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 29000000,
+    "iamt": 3480000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "112025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 27500000,
+    "iamt": 3300000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "122025",
+  "sup_details": {
+   "osup_det": {
+    "txval": 25000000,
+    "iamt": 3000000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "012026",
+  "sup_details": {
+   "osup_det": {
+    "txval": 24000000,
+    "iamt": 2880000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "022026",
+  "sup_details": {
+   "osup_det": {
+    "txval": 25500000,
+    "iamt": 3060000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ },
+ {
+  "gstin": "29AAAAA0000A1Z5",
+  "ret_period": "032026",
+  "sup_details": {
+   "osup_det": {
+    "txval": 27500000,
+    "iamt": 3300000,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   "osup_zero": {
+    "txval": 0
+   },
+   "osup_nil_exmp": {
+    "txval": 0
+   },
+   "isup_rev": {
+    "txval": 0
+   },
+   "osup_nongst": {
+    "txval": 0
+   }
+  }
+ }
+]

@@ -12,6 +12,7 @@ const WORDS: Array<[string, string]> = [
   ['Burn', 'How much cash the company loses each month.'],
   ['Runway', 'How many months until the cash runs out.'],
   ['Run rate', 'One recent month multiplied by twelve. It is a guess at a year, not a result.'],
+  ['GST return', 'The sales a company declares to the government each month. The form is called GSTR-3B.'],
   ['Term sheet', 'The main terms of an investment, agreed before the legal papers.'],
   ['Dilution', 'How much smaller your share gets when new shares are issued.'],
   ['Investment committee', 'The partners who vote on whether the fund invests.'],
@@ -26,6 +27,7 @@ export function GuideView({ onNavigate }: { onNavigate: (view: WorkspaceView) =>
         <ol className="mt-3 max-w-[68ch] list-decimal space-y-2.5 pl-6 marker:font-semibold marker:text-[#0B3B2E]">
           <li><button type="button" className={link} onClick={() => onNavigate('home')}>Open the deck check</button> and press “Try an example”. You will see three numbers in a made-up startup’s deck that its accounts do not support.</li>
           <li>Do the same with your own files. Nothing is saved.</li>
+          <li>If you have the startup’s GST returns or bank statements, add them in the third box. Meridian then checks the accounts themselves.</li>
           <li>If the startup is worth tracking, <button type="button" className={link} onClick={() => onNavigate('pipeline')}>add it to your pipeline</button>.</li>
           <li>To keep files, vote with partners or message founders, sign in from the top right.</li>
         </ol>

@@ -45,6 +45,7 @@ import {
   Sparkles,
   Upload,
   X,
+  GitCompareArrows,
   KeyRound,
 } from 'lucide-react';
 import {
@@ -56,7 +57,10 @@ import {
   type FinancialStudioModelResult,
 } from '@/lib/vc/financialStudio';
 import { FounderPortalManagerView } from './FounderPortalManagerView';
+import { findChanges } from '@/lib/vc/changes';
+import type { IncomingStartup } from '@/lib/vc/incoming';
 import { plainGap, plainValue } from '@/lib/vc/plainValue';
+import type { Figure } from '@/lib/vc/selfCheck';
 import { FinancialForensicsV4View } from './FinancialForensicsV4View';
 
 export type DealRoomTabId =
@@ -66,6 +70,7 @@ export type DealRoomTabId =
   | 'forensics'
   | 'diligence'
   | 'founder'
+  | 'changes'
   | 'risks'
   | 'memo'
   | 'ic'
@@ -91,20 +96,17 @@ interface StoredDealDocumentView {
   fxInrPerUsd?: number | null;
 }
 
-interface ExtractedFactView {
+interface ExtractedFactView extends Figure {
   id: string;
   documentId: string;
   documentName: string;
   documentVersion: number;
   docCategory: string;
   documentOrigin?: string;
-  metricCategory: string;
   metricLabel: string;
   sourceLocation: string;
   rawQuote: string;
-  currency: string;
   normalizedValue: number;
-  nativeAmount?: { formattedNative: string } | null;
   period: string;
   accountingBasis: string;
   confidence: number;
@@ -388,6 +390,7 @@ const TEN_TABS: Array<{
   { id: 'documents', label: 'Files', icon: FileText },
   { id: 'financials', label: 'Model', icon: Calculator },
   { id: 'forensics', label: 'Mismatches', icon: FileSearch },
+  { id: 'changes', label: 'What changed', icon: GitCompareArrows },
   { id: 'diligence', label: 'Full review', icon: ClipboardList },
   { id: 'founder', label: 'Ask the founder', icon: KeyRound },
   { id: 'risks', label: 'Risks', icon: ShieldAlert },
@@ -397,6 +400,9 @@ const TEN_TABS: Array<{
 ];
 
 export interface DealRoomV4WorkspaceProps {
+  /** A startup sent here from ThesisRadar, waiting for a yes. */
+  incoming?: IncomingStartup | null;
+  onIncomingDone?: () => void;
   onNotify?: (msg: string, tone?: 'success' | 'info' | 'warn') => void;
 }
 
@@ -425,6 +431,8 @@ function modelInputFromFiles(room: {
 }
 
 export function DealRoomV4Workspace({
+  incoming,
+  onIncomingDone,
   onNotify,
 }: DealRoomV4WorkspaceProps) {
   const [rooms, setRooms] = useState<DealRoomView[]>([]);
@@ -716,15 +724,16 @@ export function DealRoomV4Workspace({
   const handleImportHandoff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!handoffJson.trim()) return;
+    try {
+      await importStartup(JSON.parse(handoffJson));
+    } catch {
+      notify('That does not look like a ThesisRadar file.', 'error');
+    }
+  };
+
+  const importStartup = async (parsed: unknown) => {
     setImportingHandoff(true);
     try {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(handoffJson);
-      } catch {
-        notify('That does not look like a ThesisRadar file.', 'error');
-        return;
-      }
       const res = await fetch('/api/handoff/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -742,6 +751,7 @@ export function DealRoomV4Workspace({
         setShowHandoffModal(false);
         await loadRooms();
         if (data.dealRoomId) setSelectedRoomId(data.dealRoomId);
+        onIncomingDone?.();
         notify(
           data.deduplicated
             ? 'Already imported.'
@@ -1062,6 +1072,7 @@ export function DealRoomV4Workspace({
     }
   };
 
+  const changes = selectedRoom ? findChanges(selectedRoom.documents, selectedRoom.extractedFacts) : [];
   const openContradictionsCount = selectedRoom
     ? selectedRoom.contradictions.filter((c) => c.resolution.status === 'open').length
     : 0;
@@ -1147,6 +1158,9 @@ export function DealRoomV4Workspace({
                     <span className="font-mono text-xs opacity-80">
                       ({selectedRoom.documents.length})
                     </span>
+                  )}
+                  {t.id === 'changes' && changes.length > 0 && (
+                    <span className="rounded-full bg-[#B91C1C] text-white px-1.5 text-xs font-mono">{changes.length}</span>
                   )}
                   {t.id === 'forensics' && openContradictionsCount > 0 && (
                     <span className="rounded-full bg-[#B91C1C] text-white px-1.5 text-xs font-mono">
@@ -1255,6 +1269,23 @@ export function DealRoomV4Workspace({
         </form>
       )}
 
+      {incoming ? (
+        <section aria-labelledby="incoming-title" className="rounded-2xl border border-[#0B3B2E] bg-[#ECF3F0] px-5 py-6 sm:px-7">
+          <h2 id="incoming-title" className="font-serif text-[24px] leading-tight text-[#111715]">Add {incoming.companyName} from ThesisRadar?</h2>
+          <p className="mt-1.5 max-w-[70ch] text-[15px] leading-[1.6] text-[#111715]">
+            {[incoming.sector, incoming.stage, incoming.geography].filter(Boolean).join(', ')}. {incoming.signals.length} {incoming.signals.length === 1 ? 'finding' : 'findings'} from your research will come with it.
+          </p>
+          {incoming.pitchSummary ? <p className="mt-2 line-clamp-3 max-w-[70ch] text-[15px] leading-[1.6] text-[#4E5A54]">{incoming.pitchSummary}</p> : null}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" disabled={importingHandoff} onClick={() => void importStartup(incoming)} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0B3B2E] px-5 text-[15px] font-medium text-[#F7F7F3] transition-colors hover:bg-[#082B21] disabled:opacity-60">
+              {importingHandoff ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+              Create its deal room
+            </button>
+            <button type="button" onClick={onIncomingDone} className="inline-flex min-h-[44px] items-center rounded-lg border border-[#CFD3C8] bg-white px-5 text-[15px] font-medium text-[#111715] transition-colors hover:border-[#0B3B2E]">Not now</button>
+          </div>
+        </section>
+      ) : null}
+
       {/* ThesisRadar Handoff Import Panel */}
       {showHandoffModal && (
         <form onSubmit={handleImportHandoff} className="dossier-sheet rounded-2xl p-5 space-y-3">
@@ -1285,7 +1316,7 @@ export function DealRoomV4Workspace({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B3B2E] text-[#F7F7F3] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {importingHandoff && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Import &amp; Provision Deal Room
+              Create its deal room
             </button>
           </div>
         </form>
@@ -2190,6 +2221,40 @@ export function DealRoomV4Workspace({
                         </div>
                       )}
                     </div>
+                  )}
+                </section>
+              )}
+
+              {activeTab === 'changes' && (
+                <section className="dossier-sheet rounded-2xl p-5 sm:p-6">
+                  <h3 className="font-serif text-xl font-semibold text-[#0B3B2E]">What changed between files</h3>
+                  <p className="mt-1 max-w-[70ch] text-[15px] leading-[1.6] text-[#4E5A54]">
+                    Each new file is compared with the older ones of the same kind: a deck with the last deck, accounts with the last accounts.
+                  </p>
+                  {changes.length === 0 ? (
+                    <p className="mt-5 text-[15px] text-[#111715]">
+                      {selectedRoom.documents.length < 2 ? 'Nothing to compare yet. When the founder sends a newer deck or update, add it under Files.' : 'No figure has changed between the files here.'}
+                    </p>
+                  ) : (
+                    <ul className="mt-5 divide-y divide-[#E2E4DD] border-y border-[#E2E4DD]">
+                      {changes.map((c, i) => (
+                        <li key={i} className="grid gap-x-10 gap-y-3 py-5 lg:grid-cols-2">
+                          <div>
+                            <div className="text-[15px] font-semibold text-[#111715]">{c.metric}{c.period && !/unspecified/i.test(c.period) ? `, ${c.period}` : ''}</div>
+                            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 font-serif text-[24px] tabular-nums">
+                              <span className="text-[#4E5A54]">{c.before.value}</span>
+                              <span aria-hidden className="text-[#4E5A54]">→</span>
+                              <span className={c.after ? 'text-[#0B3B2E]' : 'text-[#B91C1C]'}>{c.after ? c.after.value : 'left out'}</span>
+                            </div>
+                            <div className="mt-1 text-sm text-[#4E5A54]">{c.before.file}, {c.before.where}{c.after ? ` → ${c.after.file}, ${c.after.where}` : ''}</div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-[#4E5A54]">{c.kind === 'restated' ? 'A past figure was changed. Ask the founder' : 'Ask the founder'}</div>
+                            <p className="mt-0.5 max-w-[60ch] text-[15px] leading-[1.6] text-[#111715]">{c.question}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </section>
               )}
