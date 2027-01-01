@@ -1633,7 +1633,7 @@ export function DealRoomV4Workspace({
                                   </span>
                                 </td>
                                 <td className="py-2.5 pr-3 font-mono text-xs text-[#15803D]">
-                                  {f.extractionAccuracy || 'high'} ({Math.round(f.confidence * 100)}%)
+                                  {f.extractionAccuracy || 'high'} ({Math.round(f.confidence)}%)
                                 </td>
                                 <td className="py-2.5">
                                   <span

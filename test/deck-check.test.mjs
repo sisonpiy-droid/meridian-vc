@@ -154,3 +154,35 @@ test('a deck is accused only of what it clearly says', async () => {
   const same = summariseDeckCheck(await checkDeckAgainstAccounts({ deck: text('deck.txt', 'FY26 results\nEBITDA: INR 6 Cr'), accounts: below }));
   assert.equal(same.agreed.length, 1);
 });
+
+test('a number on a picture slide survives a badly read rupee sign', async () => {
+  const { readOcrWord } = await import('../src/lib/vc/readImagePages.ts');
+  const word = (confidence, ...symbols) => ({ text: symbols.map(([t]) => t).join(''), confidence, symbols: symbols.map(([text, c]) => ({ text, confidence: c })) });
+  // Scores as the reader gave them for "₹42", "₹28.7", "₹142" and "₹7Cr" in common fonts.
+  assert.equal(readOcrWord(word(44, ['¥', 92], ['4', 97], ['2', 98])), '₹42');
+  assert.equal(readOcrWord(word(90, ['X', 98], ['2', 98], ['8', 99], ['.', 99], ['7', 99])), '₹28.7');
+  assert.equal(readOcrWord(word(35, ['?', 90], ['1', 98], ['4', 98], ['2', 98])), '₹142');
+  assert.equal(readOcrWord(word(40, ['X', 97], ['7', 98], ['C', 98], ['r', 98])), '₹7Cr');
+  assert.equal(readOcrWord(word(42, ['4', 91], ['2', 99])), '42');
+  assert.equal(readOcrWord(word(30, ['x', 40], ['7', 50])), null);
+});
+
+test('a founder update in everyday Indian English is read in full', async () => {
+  const { parseFounderUpdateEmail } = await import('../src/lib/vc/portfolio.ts');
+  const u = parseFounderUpdateEmail('Monthly revenue Rs 2.1 Cr, growth 3% month on month. Gross margin slipped to 44%. Burn Rs 60 lakh a month, Rs 4.8 Cr in the bank, 8 months of runway.');
+  assert.equal(u.parsedMomGrowthPct, 3);
+  assert.equal(u.parsedCashM, 48);
+  assert.deepEqual(u.missingDisclosures, []);
+  assert.equal(parseFounderUpdateEmail('Revenue fell 4% month on month.').parsedMomGrowthPct, -4);
+  assert.match(parseFounderUpdateEmail('Burn Rs 60 lakh. Gross margin 40%. 8 months of runway.').missingDisclosures.join(), /lasts 8 months/);
+});
+
+test('the investor report keeps a rupee fund in rupees', async () => {
+  const { buildLpReportHtml } = await import('../src/lib/vc/exporter.ts');
+  const a = { companyName: 'Kesar', sector: 'Snacks', arrM: 25.2, annualizedGrowthPct: 40, runwayMonths: 8, burnMultiple: 1, thesisDriftScore: 28, healthStatus: 'WATCHLIST', recommendation: 'DO_NOT_FOLLOW_ON', recommendedFollowOnM: 0, interventionAgenda: [] };
+  const html = buildLpReportHtml({ fund: { fundName: 'F', currency: 'INR', stageFocus: 'Seed', targetTvpi: 3 }, createdAt: '2027-01-02', engineVersion: '1', runId: 'r', traceId: 't', activePortfolioLessons: [], assessments: [a],
+    reservePlan: { winnerWeightPct: 75, totalFundSizeM: 36, totalReservePoolM: 14.4, optimizedTvpi: 0.9, baselineTvpi: 1.02, tvpiLiftDelta: -0.12, projectedDpi: 0.5, projectedNetIrrPct: -1.6, powerLawConcentrationPct: 100, allocatedToWinnersM: 0, allocatedToBridgesM: 0, unallocatedDryPowderM: 14.4 } });
+  assert.match(html, /₹36\.0 Cr/);
+  assert.match(html, /₹25\.2 Cr/);
+  assert.doesNotMatch(html.replace(/<style>[\s\S]*<\/style>/, ''), /\$|\+-/);
+});

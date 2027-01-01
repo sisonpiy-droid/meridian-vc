@@ -423,7 +423,7 @@ test('14. Printable HTML IC Memo, LP Report HTML (with XSS escaping) & Carta CSV
     winnerWeightPct: 75,
   });
   const lpHtml = buildLpReportHtml(port);
-  assert.ok(lpHtml.includes('Limited Partner Quarterly Report'));
+  assert.ok(lpHtml.includes('Quarterly report for investors'));
   assert.ok(lpHtml.includes('Kestrel Ledger'));
 
   const csv = buildCartaPortfolioCsv(SEEDED_PORTFOLIO, port.assessments);

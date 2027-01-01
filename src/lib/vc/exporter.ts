@@ -22,13 +22,15 @@ function escapeCsvCell(val: string | number | boolean | undefined | null): strin
   return s;
 }
 
+/** Amounts are kept in the fund's own unit: crores for a rupee fund, millions for a dollar fund. Nothing is converted. */
 function fmtCurrencyM(valM: number, currency: 'USD' | 'INR'): string {
-  if (currency === 'INR') {
-    const cr = valM * 8.33;
-    return `₹${cr.toFixed(1)} Cr ($${valM.toFixed(2)}M)`;
-  }
+  if (currency === 'INR') return `₹${valM.toFixed(1)} Cr`;
   return `$${valM.toFixed(2)}M`;
 }
+
+const HEALTH_WORDS: Record<CompanyHealthAssessment['healthStatus'], string> = {
+  OUTPERFORMER: 'Ahead of plan', ON_TRACK: 'On track', WATCHLIST: 'Keep an eye on', CRITICAL_CLIFF: 'Under 9 months of cash',
+};
 
 function decisionBadgeColors(decision: DiligenceResult['icDecision']): {
   bg: string;
@@ -49,7 +51,7 @@ function decisionBadgeColors(decision: DiligenceResult['icDecision']): {
  */
 export function buildIcMemoHtml(result: Omit<DiligenceResult, 'icMemoHtml'>): string {
   const badge = decisionBadgeColors(result.icDecision);
-  const curr = result.fundSnapshot.currency;
+  const curr = 'USD'; // the scored screen works in dollars only
   const finalCritic = result.criticPasses[result.criticPasses.length - 1];
 
   const scenarioRows = result.fundReturner.waterfallScenarios
@@ -279,12 +281,12 @@ export function buildLpReportHtml(result: Omit<PortfolioAnalysisResult, 'lpRepor
       (a) => `
       <tr>
         <td><strong>${escapeHtml(a.companyName)}</strong><br/><span class="sub">${escapeHtml(a.sector)}</span></td>
-        <td class="num">$${a.arrM.toFixed(2)}M</td>
+        <td class="num">${escapeHtml(fmtCurrencyM(a.arrM, curr))}</td>
         <td class="num">${a.annualizedGrowthPct.toFixed(0)}%</td>
         <td class="num">${a.runwayMonths >= 60 ? '60+ mo' : `${a.runwayMonths.toFixed(1)} mo`}</td>
         <td class="num">${a.burnMultiple.toFixed(2)}x</td>
         <td class="num">${a.thesisDriftScore}/100</td>
-        <td><span class="pill pill-${escapeHtml(a.healthStatus.toLowerCase())}">${escapeHtml(a.healthStatus.replace(/_/g, ' '))}</span></td>
+        <td><span class="pill pill-${escapeHtml(a.healthStatus.toLowerCase())}">${escapeHtml(HEALTH_WORDS[a.healthStatus])}</span></td>
         <td>${escapeHtml(a.recommendation.replace(/_/g, ' '))}</td>
         <td class="num">${escapeHtml(fmtCurrencyM(a.recommendedFollowOnM, curr))}</td>
       </tr>`
@@ -294,14 +296,14 @@ export function buildLpReportHtml(result: Omit<PortfolioAnalysisResult, 'lpRepor
   const lessonsHtml =
     result.activePortfolioLessons.length > 0
       ? `<ul>${result.activePortfolioLessons.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`
-      : '<p>No critical portfolio drift lessons triggered this quarter — all holdings tracking underwriting baselines.</p>';
+      : '<p>Nothing new this quarter.</p>';
 
   const agendaCards = result.assessments
     .filter((a) => a.healthStatus === 'CRITICAL_CLIFF' || a.healthStatus === 'WATCHLIST')
     .map(
       (a) => `
       <div class="agenda-card">
-        <strong>${escapeHtml(a.companyName)} — ${escapeHtml(a.healthStatus.replace(/_/g, ' '))} (Runway ${a.runwayMonths.toFixed(1)} mo, Drift ${a.thesisDriftScore}/100)</strong>
+        <strong>${escapeHtml(a.companyName)}: ${escapeHtml(HEALTH_WORDS[a.healthStatus].toLowerCase())} (${a.runwayMonths.toFixed(1)} months of cash, off plan by ${a.thesisDriftScore}/100)</strong>
         <ul>${a.interventionAgenda.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
       </div>`
     )
@@ -312,7 +314,7 @@ export function buildLpReportHtml(result: Omit<PortfolioAnalysisResult, 'lpRepor
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Quarterly LP Portfolio Letter — ${escapeHtml(result.fund.fundName)}</title>
+<title>Quarterly report for investors: ${escapeHtml(result.fund.fundName)}</title>
 <style>
   :root { --ink: #0f172a; --muted: #475569; --line: #cbd5e1; --tint: #f8fafc; }
   * { box-sizing: border-box; }
@@ -350,61 +352,61 @@ export function buildLpReportHtml(result: Omit<PortfolioAnalysisResult, 'lpRepor
   <article class="sheet">
     <header>
       <div>
-        <div class="eyebrow">Confidential · Limited Partner Quarterly Report</div>
+        <div class="eyebrow">Confidential · Quarterly report for investors</div>
         <h1>${escapeHtml(result.fund.fundName)}</h1>
         <div class="sub">${escapeHtml(result.fund.stageFocus)} Mandate · Generated ${escapeHtml(result.createdAt.slice(0, 10))}</div>
       </div>
       <div class="sub" style="text-align:right">
-        Target TVPI: <strong>${result.fund.targetTvpi.toFixed(1)}x</strong><br/>
-        Winner Reserve Weight: <strong>${r.winnerWeightPct}%</strong>
+        Target value per 1 paid in: <strong>${result.fund.targetTvpi.toFixed(1)}x</strong><br/>
+        Follow-on money going to winners: <strong>${r.winnerWeightPct}%</strong>
       </div>
     </header>
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-label">Fund Size / Reserve Pool</div>
+        <div class="kpi-label">Fund size</div>
         <div class="kpi-val">${escapeHtml(fmtCurrencyM(r.totalFundSizeM, curr))}</div>
-        <div class="kpi-sub">Reserves: ${escapeHtml(fmtCurrencyM(r.totalReservePoolM, curr))}</div>
+        <div class="kpi-sub">Kept for later rounds: ${escapeHtml(fmtCurrencyM(r.totalReservePoolM, curr))}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Optimized vs Baseline TVPI</div>
-        <div class="kpi-val">${r.optimizedTvpi.toFixed(2)}x <span style="font-size:12px;color:#047857">(+${r.tvpiLiftDelta.toFixed(2)}x)</span></div>
-        <div class="kpi-sub">Equal-weight baseline: ${r.baselineTvpi.toFixed(2)}x</div>
+        <div class="kpi-label">Fund value per 1 paid in</div>
+        <div class="kpi-val">${r.optimizedTvpi.toFixed(2)}x <span style="font-size:12px;color:${r.tvpiLiftDelta < 0 ? '#9f1239' : '#047857'}">(${r.tvpiLiftDelta < 0 ? '' : '+'}${r.tvpiLiftDelta.toFixed(2)}x)</span></div>
+        <div class="kpi-sub">If spread evenly: ${r.baselineTvpi.toFixed(2)}x</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Projected DPI / Net IRR</div>
+        <div class="kpi-label">Cash paid out per 1 paid in / yearly return</div>
         <div class="kpi-val">${r.projectedDpi.toFixed(2)}x / ${r.projectedNetIrrPct.toFixed(1)}%</div>
-        <div class="kpi-sub">Power-Law Top-2 Share: ${r.powerLawConcentrationPct.toFixed(0)}%</div>
+        <div class="kpi-sub">In the top two companies: ${r.powerLawConcentrationPct.toFixed(0)}%</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Reserve Deployment Plan</div>
+        <div class="kpi-label">Planned for winners</div>
         <div class="kpi-val">${escapeHtml(fmtCurrencyM(r.allocatedToWinnersM, curr))}</div>
-        <div class="kpi-sub">Winners · Bridges: ${escapeHtml(fmtCurrencyM(r.allocatedToBridgesM, curr))} · Dry Powder: ${escapeHtml(fmtCurrencyM(r.unallocatedDryPowderM, curr))}</div>
+        <div class="kpi-sub">Short-term help: ${escapeHtml(fmtCurrencyM(r.allocatedToBridgesM, curr))} · Left to invest: ${escapeHtml(fmtCurrencyM(r.unallocatedDryPowderM, curr))}</div>
       </div>
     </div>
 
-    <h2>1. Portfolio Health, Thesis Drift &amp; Follow-On Allocation Schedule</h2>
+    <h2>1. How each company is doing</h2>
     <table>
       <thead>
         <tr>
           <th>Company</th>
-          <th class="num">ARR</th>
-          <th class="num">YoY Pace</th>
-          <th class="num">Runway</th>
-          <th class="num">Burn Mult</th>
-          <th class="num">Drift</th>
+          <th class="num">Yearly revenue rate</th>
+          <th class="num">Yearly growth</th>
+          <th class="num">Months of cash</th>
+          <th class="num">Cash per 1 of growth</th>
+          <th class="num">Off plan by</th>
           <th>Health</th>
-          <th>Reserve Action</th>
-          <th class="num">Allocation</th>
+          <th>Invest more?</th>
+          <th class="num">Suggested cheque</th>
         </tr>
       </thead>
       <tbody>${companyRows}</tbody>
     </table>
 
-    <h2>2. Active Board Intervention &amp; Watchlist Agendas</h2>
-    ${agendaCards || '<p style="font-size:13px;">No critical interventions required this cycle.</p>'}
+    <h2>2. Companies to watch</h2>
+    ${agendaCards || '<p style="font-size:13px;">No company needs action this quarter.</p>'}
 
-    <h2>3. Closed-Loop Institutional Lessons (Fed Back Into Pre-Investment IC)</h2>
+    <h2>3. What we learned</h2>
     <div style="font-size:13px;">${lessonsHtml}</div>
 
     <footer>

@@ -215,13 +215,15 @@ export function parseFounderUpdateEmail(
   const momPatterns = [
     /([+-]?\d+(?:\.\d+)?)\s*%\s*mom\b/i,
     /mom\s*(?:growth|up|down)?[^0-9+-]{0,16}([+-]?\d+(?:\.\d+)?)\s*%/i,
+    /([+-]?\d+(?:\.\d+)?)\s*%\s*(?:m-?o-?m|m\/m|month[\s-]+(?:on|over)[\s-]+month|(?:a|per|this|over last)\s+month)\b/i,
   ];
   for (const re of momPatterns) {
     const m = text.match(re);
     if (m?.[1]) {
       const val = parseFloat(m[1]);
       if (!Number.isNaN(val)) {
-        parsedMomGrowthPct = round1(val);
+        const falling = /\b(?:down|fell|fallen|declin\w+|dropp?\w*|shr[aiu]nk|decreas\w+)\b[^.;\n]{0,20}$/i.test(text.slice(0, m.index! + m[0].search(/[+-]?\d/)));
+        parsedMomGrowthPct = round1(falling ? -Math.abs(val) : val);
         break;
       }
     }
@@ -243,6 +245,8 @@ export function parseFounderUpdateEmail(
 
   // 4. Cash on Hand (in native currency M)
   const cashPatterns = [
+    new RegExp(`${MONEY_EXPR_SRC}\\s*(?:left\\s+)?(?:in|at)\\s+(?:the\\s+|our\\s+)?bank\\b`, 'i'),
+    new RegExp(`\\bbank\\s+balance\\b(?:(?!\\.\\s)[^,\\n;]){0,20}?${MONEY_EXPR_SRC}`, 'i'),
     new RegExp(
       `${MONEY_EXPR_SRC}\\s*(?:in\\s+|of\\s+)?cash\\b(?!\\s*(?:burn|outflow|flow|out\\b))(?:\\s+(?:on\\s+hand|in\\s+the\\s+bank|left|remaining|balance|reserves?))?`,
       'i'
@@ -323,7 +327,8 @@ export function parseFounderUpdateEmail(
     missingDisclosures.push('Monthly net burn omitted from founder update');
   }
   if (parsedCashM === undefined) {
-    missingDisclosures.push('Cash on hand / runway liquidity omitted from founder update');
+    const runway = text.match(/(\d+(?:\.\d+)?)\s*months?(?:'|’)?\s*(?:of\s+)?(?:runway|cash)|runway\b[^0-9\n.]{0,20}(\d+(?:\.\d+)?)\s*months?/i);
+    missingDisclosures.push(runway ? `Cash in the bank not given. They say it lasts ${runway[1] ?? runway[2]} months` : 'Cash on hand / runway liquidity omitted from founder update');
   }
   if (
     parsedBurnK === undefined &&

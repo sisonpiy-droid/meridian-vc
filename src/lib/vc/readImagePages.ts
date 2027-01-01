@@ -6,13 +6,19 @@ import type { PdfText } from './pdfAccounts';
 const SCALE = 2.5;
 const MIN_CONFIDENCE = 55;
 
+interface OcrWord { text: string; confidence: number; symbols: Array<{ text: string; confidence: number }> }
+
 /**
- * The reader does not know the rupee sign and turns it into a digit or letter. When the first mark of a number is
- * much less certain than the rest, treat it as the sign. A person confirms every figure read this way.
+ * The text of one word, or null when it is too unclear to use.
+ * The reader does not know the rupee sign and turns it into a digit or letter. That one bad mark lowers the score of
+ * the whole word, so a number is kept when its digits are clear. A person confirms every figure read this way.
  */
-function fixRupee(w: { text: string; symbols: Array<{ text: string; confidence: number }> }): string {
-  if (!/^[^\s\d.,]?\d[\d,.]*$|^[^\s]\d[\d,.]*$/.test(w.text) || w.symbols.length < 2) return w.text;
+export function readOcrWord(w: OcrWord): string | null {
   const [first, ...rest] = w.symbols;
+  const digits = rest.filter((k) => /\d/.test(k.text));
+  const clearNumber = digits.length > 0 && digits.every((k) => k.confidence >= 85);
+  if (w.confidence < MIN_CONFIDENCE && !clearNumber) return null;
+  if (!/^[^\s]?\d[\d,.]*(?:cr|crores?|lakhs?|l|mn|m|k)?$/i.test(w.text) || rest.length === 0) return w.text;
   const others = rest.reduce((t, k) => t + k.confidence, 0) / rest.length;
   if (/[$€£₹(~+-]/.test(first.text)) return w.text;
   return !/\d/.test(first.text) || first.confidence < others - 8 ? `₹${w.text.slice(first.text.length)}` : w.text;
@@ -37,8 +43,9 @@ export function imagePageReader(onPage: (done: number, total: number) => void, o
         const words: PdfText[] = [];
         for (const b of data.blocks ?? []) for (const p of b.paragraphs) for (const l of p.lines) for (const w of l.words) {
           // Back to page units, measured from the bottom like the PDF's own text.
-          if (w.confidence >= MIN_CONFIDENCE) {
-            words.push({ s: fixRupee(w), x: w.bbox.x0 / SCALE, y: (canvas.height - w.bbox.y1) / SCALE, w: (w.bbox.x1 - w.bbox.x0) / SCALE, h: (w.bbox.y1 - w.bbox.y0) / SCALE });
+          const s = readOcrWord(w);
+          if (s !== null) {
+            words.push({ s, x: w.bbox.x0 / SCALE, y: (canvas.height - w.bbox.y1) / SCALE, w: (w.bbox.x1 - w.bbox.x0) / SCALE, h: (w.bbox.y1 - w.bbox.y0) / SCALE });
           }
         }
         out.set(n, words);
