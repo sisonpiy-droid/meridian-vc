@@ -1074,11 +1074,11 @@ export function DealPipelineView({
                             </select>
 
                             {/* Handoff & Delete Row */}
-                            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-[#F0F1EC]">
+                            <div className="flex items-center justify-between pt-1 border-t border-[#F0F1EC]">
                               <button
                                 type="button"
                                 onClick={() => onScreenInQuickIc(buildQuickIcDealFromPipeline(deal))}
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#0B3B2E] hover:bg-[#ECF3F0] transition-colors"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-0.5 py-1 text-xs font-medium text-[#0B3B2E] hover:bg-[#ECF3F0] transition-colors"
                               >
                                 <ShieldCheck className="w-3 h-3" />
                                 <span>Quick screen</span>
@@ -1086,15 +1086,15 @@ export function DealPipelineView({
                               <button
                                 type="button"
                                 onClick={onOpenDealRooms}
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#4E5A54] hover:bg-[#F0F1EC] hover:text-[#111715] transition-colors"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-0.5 py-1 text-xs font-medium text-[#4E5A54] hover:bg-[#F0F1EC] hover:text-[#111715] transition-colors"
                               >
-                                <span>Deal Room</span>
+                                <span>Deal room</span>
                                 <ArrowRight className="w-3 h-3" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteDeal(deal)}
-                                className="p-1 rounded-md text-[#5F6B65] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
+                                className="px-0.5 py-1 rounded-md text-[#5F6B65] hover:text-[#B91C1C] hover:bg-[#FEF2F2]"
                                 aria-label={`Delete ${deal.companyName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

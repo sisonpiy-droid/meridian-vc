@@ -1,26 +1,15 @@
-export type NavGroupId = 'home' | 'deals' | 'models' | 'portfolio' | 'more';
+// Six pages. A page with more than one view shows them as tabs.
+export type NavGroupId = 'home' | 'deals' | 'rooms' | 'terms' | 'portfolio' | 'settings';
 
 export type WorkspaceView =
   | 'home'
-  | 'guide'
-  // Group 1: Deals
   | 'pipeline'
-  | 'deal-rooms'
   | 'ic'
-  | 'founder-portal'
-  // Group 2: Models & Forensics
+  | 'deal-rooms'
+  | 'memory'
   | 'term-sheet'
-  | 'fund-lab'
-  | 'forensics'
-  // Group 3: Portfolio
   | 'portfolio'
   | 'interventions'
-  // Group 4: More (Graph, Memory, Operations, Admin)
-  | 'decision-graph'
-  | 'studio'
-  | 'memory'
-  | 'providers'
+  | 'settings'
   | 'integrations'
-  | 'evals'
-  | 'architecture'
-  | 'settings';
+  | 'guide';

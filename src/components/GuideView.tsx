@@ -49,7 +49,7 @@ export function GuideView({ onNavigate }: { onNavigate: (view: WorkspaceView) =>
         <h2 className="font-serif text-[28px]">What it will not do</h2>
         <ul className="mt-3 max-w-[68ch] list-disc space-y-2 pl-6 text-[#4E5A54]">
           <li>It never approves an investment. People vote; it only shows what it found.</li>
-          <li>It cannot read numbers inside images or charts.</li>
+          <li>It cannot read a chart that does not print its numbers.</li>
           <li>A mismatch is a question to ask, not proof that anyone did something wrong.</li>
         </ul>
       </section>

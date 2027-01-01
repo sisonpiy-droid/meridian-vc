@@ -34,7 +34,6 @@ import {
   Import,
   LayoutDashboard,
   Loader2,
-  Network,
   PauseCircle,
   Play,
   Plus,
@@ -46,6 +45,7 @@ import {
   Sparkles,
   Upload,
   X,
+  KeyRound,
 } from 'lucide-react';
 import {
   computeCapTableIntelligence,
@@ -55,7 +55,8 @@ import {
   type CapTableIntelligenceResult,
   type FinancialStudioModelResult,
 } from '@/lib/vc/financialStudio';
-import { DecisionGraphV4View } from './DecisionGraphV4View';
+import { FounderPortalManagerView } from './FounderPortalManagerView';
+import { plainGap, plainValue } from '@/lib/vc/plainValue';
 import { FinancialForensicsV4View } from './FinancialForensicsV4View';
 
 export type DealRoomTabId =
@@ -64,7 +65,7 @@ export type DealRoomTabId =
   | 'financials'
   | 'forensics'
   | 'diligence'
-  | 'decision-graph'
+  | 'founder'
   | 'risks'
   | 'memo'
   | 'ic'
@@ -123,6 +124,7 @@ interface ContradictionItemView {
     documentName: string;
     sourceLocation: string;
     rawValueFormatted: string;
+    inrCrores: number | null;
     period: string;
     accountingBasis: string;
   };
@@ -130,10 +132,11 @@ interface ContradictionItemView {
     documentName: string;
     sourceLocation: string;
     rawValueFormatted: string;
+    inrCrores: number | null;
     period: string;
     accountingBasis: string;
   };
-  quantitativeDelta: { summary: string };
+  quantitativeDelta: { summary: string; absDelta: number; unit: string };
   plausibleBenignExplanations: string[];
   resolution: {
     status: string;
@@ -386,7 +389,7 @@ const TEN_TABS: Array<{
   { id: 'financials', label: 'Model', icon: Calculator },
   { id: 'forensics', label: 'Mismatches', icon: FileSearch },
   { id: 'diligence', label: 'Full review', icon: ClipboardList },
-  { id: 'decision-graph', label: 'Decision map', icon: Network },
+  { id: 'founder', label: 'Ask the founder', icon: KeyRound },
   { id: 'risks', label: 'Risks', icon: ShieldAlert },
   { id: 'memo', label: 'Memo', icon: FileSpreadsheet },
   { id: 'ic', label: 'Vote', icon: Gavel },
@@ -395,7 +398,6 @@ const TEN_TABS: Array<{
 
 export interface DealRoomV4WorkspaceProps {
   onNotify?: (msg: string, tone?: 'success' | 'info' | 'warn') => void;
-  onOpenFounderPortal?: () => void;
 }
 
 /** Start the model from the company's own accounts. Anything not in them is named as a placeholder. */
@@ -424,7 +426,6 @@ function modelInputFromFiles(room: {
 
 export function DealRoomV4Workspace({
   onNotify,
-  onOpenFounderPortal,
 }: DealRoomV4WorkspaceProps) {
   const [rooms, setRooms] = useState<DealRoomView[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState('');
@@ -1433,15 +1434,13 @@ export function DealRoomV4Workspace({
                         >
                           Run the full review
                         </button>
-                        {onOpenFounderPortal && (
-                          <button
-                            type="button"
-                            onClick={onOpenFounderPortal}
-                            className="rounded-lg border border-[#0B3B2E] bg-[#F7F7F3] px-3 py-2 text-xs font-semibold text-[#0B3B2E]"
-                          >
-                            Ask the founder
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('founder')}
+                          className="rounded-lg border border-[#0B3B2E] bg-[#F7F7F3] px-3 py-2 text-xs font-semibold text-[#0B3B2E]"
+                        >
+                          Ask the founder
+                        </button>
                       </div>
                     </section>
                   </div>
@@ -1947,11 +1946,11 @@ export function DealRoomV4Workspace({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span className="rounded bg-[#B91C1C] text-white px-2 py-0.5 text-xs ">
-                                  {c.materiality}
+                                  {c.materiality === 'critical' ? 'Ask first' : c.materiality === 'high' ? 'Important' : 'Minor'}
                                 </span>
                                 <strong className="text-sm text-[#0B3B2E]">{c.metricLabel}</strong>
                                 <span className="font-mono text-xs text-[#B91C1C]">
-                                  {c.quantitativeDelta.summary}
+                                  {plainGap(c.quantitativeDelta)} apart
                                 </span>
                               </div>
                               <span className="rounded-full bg-white border border-[#E2E4DD] px-2.5 py-0.5 font-mono text-xs text-[#4E5A54]">
@@ -1965,7 +1964,7 @@ export function DealRoomV4Workspace({
                                   Deck or first file · {c.claimA.sourceLocation}
                                 </div>
                                 <div className="font-mono font-bold text-[#0B3B2E] mt-0.5">
-                                  {c.claimA.rawValueFormatted} ({c.claimA.period})
+                                  {plainValue(c.claimA)} ({c.claimA.period})
                                 </div>
                               </div>
                               <div className="rounded-lg bg-white border border-[#F0F1EC] p-3">
@@ -1973,7 +1972,7 @@ export function DealRoomV4Workspace({
                                   Accounts or second file · {c.claimB.sourceLocation}
                                 </div>
                                 <div className="font-mono font-bold text-[#0B3B2E] mt-0.5">
-                                  {c.claimB.rawValueFormatted} ({c.claimB.period})
+                                  {plainValue(c.claimB)} ({c.claimB.period})
                                 </div>
                               </div>
                             </div>
@@ -2195,9 +2194,8 @@ export function DealRoomV4Workspace({
                 </section>
               )}
 
-              {/* TAB 6: HYPOTHESES & DECISION GRAPH */}
-              {activeTab === 'decision-graph' && (
-                <DecisionGraphV4View dealRoomId={selectedRoom.id} onNotify={onNotify} />
+              {activeTab === 'founder' && (
+                <FounderPortalManagerView key={selectedRoom.id} dealRoomId={selectedRoom.id} onNotify={onNotify} />
               )}
 
               {/* TAB 7: RISKS */}

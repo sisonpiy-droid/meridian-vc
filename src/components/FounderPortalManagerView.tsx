@@ -343,7 +343,7 @@ export function FounderPortalManagerView({
                 onClick={async () => {
                   const ok = await copyToClipboard(issuedLink.url);
                   onNotify?.(
-                    ok ? 'Copied expiring Founder Portal link to clipboard.' : 'Clipboard blocked.',
+                    ok ? 'Link copied.' : 'Clipboard blocked.',
                     ok ? 'success' : 'warn'
                   );
                 }}
@@ -359,7 +359,7 @@ export function FounderPortalManagerView({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B3B2E] bg-white text-[#0B3B2E] hover:bg-[#F7F7F3] px-3 py-1.5 text-xs font-semibold"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Open External Portal
+                See what the founder sees
               </a>
             </div>
           </div>
@@ -436,7 +436,7 @@ export function FounderPortalManagerView({
               ) : (
                 <Plus className="w-3.5 h-3.5 text-[#D6C39A]" />
               )}
-              Create Request
+              Add request
             </button>
           </div>
         </form>
@@ -459,17 +459,17 @@ export function FounderPortalManagerView({
               onChange={(e) => setExpiresHours(Number(e.target.value))}
               className="rounded-lg border border-[#E2E4DD] bg-[#F7F7F3] px-2.5 py-2 font-mono text-xs"
             >
-              <option value={24}>Expires in 24 hours</option>
-              <option value={72}>Expires in 72 hours (3 days)</option>
-              <option value={168}>Expires in 168 hours (7 days)</option>
-              <option value={336}>Expires in 336 hours (14 days)</option>
+              <option value={24}>Link works for 1 day</option>
+              <option value={72}>Link works for 3 days</option>
+              <option value={168}>Link works for 7 days</option>
+              <option value={336}>Link works for 14 days</option>
             </select>
           </div>
 
           {requests.length > 0 && (
             <div className="space-y-1.5">
               <div className=" text-xs text-[#5F6B65]">
-                Scope Specific Requests (Leave Unchecked for All Room Requests)
+                Choose what this link shows. Leave all unticked to show everything.
               </div>
               <div className="max-h-24 overflow-y-auto rounded-lg border border-[#F0F1EC] bg-[#F7F7F3] p-2 space-y-1">
                 {requests.map((r) => (

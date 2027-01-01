@@ -11,20 +11,18 @@ type Tool = Exclude<WorkspaceView, 'home'>;
 
 export const TOOL_GROUPS: Array<{ title: string; tools: Array<{ id: Tool; ask: string }> }> = [
   {
-    title: 'Before you invest',
+    title: 'Find and sort',
     tools: [
       { id: 'pipeline', ask: 'Which startups am I looking at?' },
       { id: 'ic', ask: 'Is this one worth a closer look?' },
-      { id: 'deal-rooms', ask: 'Where do its files and our votes go?' },
-      { id: 'founder-portal', ask: 'What do I still need from the founder?' },
     ],
   },
   {
-    title: 'Work out the numbers',
+    title: 'Check and decide',
     tools: [
+      { id: 'deal-rooms', ask: 'What did we find, and how do we vote?' },
       { id: 'term-sheet', ask: 'Who gets what if the company is sold?' },
-      { id: 'fund-lab', ask: 'How many companies can the fund back?' },
-      { id: 'forensics', ask: 'Do the accounts hold up?' },
+      { id: 'memory', ask: 'Have we seen this before?' },
     ],
   },
   {
@@ -32,7 +30,6 @@ export const TOOL_GROUPS: Array<{ title: string; tools: Array<{ id: Tool; ask: s
     tools: [
       { id: 'portfolio', ask: 'Which companies are off plan?' },
       { id: 'interventions', ask: 'What did we do about it?' },
-      { id: 'memory', ask: 'Have we seen this before?' },
     ],
   },
 ];

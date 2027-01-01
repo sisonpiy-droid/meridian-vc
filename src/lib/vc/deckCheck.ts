@@ -1,5 +1,6 @@
 // Compare one pitch deck with one set of accounts. Pure: reads the two files, stores nothing, calls no AI.
 
+import { plainGap, plainValue } from './plainValue';
 import { runContradictionEngine, type ContradictionEngineResult } from './contradictionEngine';
 import {
   ingestDocumentBuffer,
@@ -173,8 +174,7 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
     return `${cells[0].sheet} sheet, ${cells.length > 1 ? 'cells' : 'cell'} ${cells.map((x) => x.cell).join(' and ')}`;
   };
   const side = (c: { rawValueFormatted: string; period: string; sourceLocation: string; rawQuote: string; inrCrores: number | null }): DeckCheckSide => ({
-    // Both sides in crores, so 42 Cr is never set against 2,870 lakh.
-    value: c.inrCrores !== null && Math.abs(c.inrCrores) >= 1 ? `₹${(Math.round(c.inrCrores * 100) / 100).toLocaleString('en-IN')} Cr` : c.rawValueFormatted,
+    value: plainValue(c),
     period: /unspecified/i.test(c.period) ? 'year not stated' : c.period,
     where: plainWhere(c.sourceLocation.split(' · ').slice(1).join(' · ') || c.sourceLocation),
     quote: c.rawQuote,
@@ -212,8 +212,7 @@ export function summariseDeckCheck(result: DeckCheckResult): DeckCheckSummary {
           : /adjusted/i.test(c.claimA.accountingBasis)
             ? 'The deck uses an adjusted figure, which adds back or removes some costs. Ask for the bridge between the two.'
             : null;
-    const q = c.quantitativeDelta;
-    const gap = q.unit === 'pp' ? `${q.absDelta} points` : q.unit === 'INR Cr' ? `₹${q.absDelta.toLocaleString('en-IN')} Cr` : q.unit === 'USD M' ? `$${q.absDelta}M` : `${q.absDelta.toLocaleString('en-IN')} ${q.unit}`;
+    const gap = plainGap(c.quantitativeDelta);
     mismatches.push({
       metric, deck: d, accounts: a, gap, possibleReason,
       question: `${d.where} of your deck gives ${metric.toLowerCase().replace(/gmv|ebitda/, (m) => m.toUpperCase())} as ${d.value}, but the accounts show ${a.value} (${a.where}). What explains the difference of ${gap}?`,
